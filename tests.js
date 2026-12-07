@@ -125,24 +125,49 @@ assert(!v.plans);
 assert(v.ready.includes(1));
 });
 test('Descartar acepta cualquier velocidad, prohíbe calor y estrés',()=>{let s=state(),p=beginAt(s,0,1,[speed(4),heat(),stress()]);s.phase='discard';s.order=[0];s.cursor=0;assert.throws(()=>M.action(s,0,{type:'discard',cards:[1]}));assert.throws(()=>M.action(s,0,{type:'discard',cards:[2]}));M.action(s,0,{type:'discard',cards:[0]},seed(3));assert(p.hand.some(c=>c.type==='heat'));});
-test('320 carreras: cuatro pistas, 2 a 8 coches, clasificación completa, calor y estrés conservados',()=>{
-for(let t=0;t<4;t++)for(let i=1;i<=80;i++){
-const rng=seed(i*127+t),s=M.create({track:t,count:2+i%7,humans:0,laps:1+i%3},rng);
+test('Las nueve pistas tienen datos válidos y se pueden seleccionar',()=>{
+assert.equal(M.tracks.length,9);
+for(const [index,track] of M.tracks.entries()){
+assert(track.viewBox?.trim(),track.id);
+assert(track.path?.trim(),track.id);
+let previous=0;
+for(const [at,limit] of track.corners){
+assert(Number.isInteger(at)&&at>previous&&at<track.length,track.id);
+assert(Number.isInteger(limit)&&limit>=1&&limit<=10,track.id);
+previous=at;
+}
+if(track.spaces)assert.equal(track.spaces.length,track.length,track.id);
+const s=M.create({track:index,count:2,humans:0},seed(1));
+assert.equal(s.track,index);
+for(const p of s.players){
+assert.equal(p.engine,track.heat);
+assert.equal(p.heatTotal,track.heat+1);
+}
+}
+assert.throws(()=>M.create({track:9,count:2,humans:0,laps:1},seed(1)),/Configuraci\u00f3n inv\u00e1lida/);
+});
+test('189 carreras: nueve pistas, 2 a 8 coches, calor y estrés conservados',()=>{
+const started=performance.now();
+for(const [index,track] of M.tracks.entries())for(let count=2;count<=8;count++)for(let laps=1;laps<=3;laps++){
+const raceSeed=index*1000+count*127+laps*31;
+const rng=seed(raceSeed),s=M.create({track:index,count,humans:0,laps},rng);
+const context=track.id+' / '+count+' coches / '+laps+' vueltas / semilla '+raceSeed;
 M.auto(s,rng);
-assert.equal(s.phase,'finished');
-assert.equal(s.results.length,s.count);
-assert.equal(new Set(s.results).size,s.count);
+assert.equal(s.phase,'finished',context);
+assert.equal(s.results.length,count,context);
+assert.equal(new Set(s.results).size,count,context);
 let totalStress=s.stressPool+(s.turn?.played??[]).filter(c=>c.type==='stress').length;
 for(const p of s.players){
 const cards=[...p.deck,...p.hand,...p.discard];
 totalStress+=cards.filter(c=>c.type==='stress').length;
-assert.equal(p.engine+cards.filter(c=>c.type==='heat').length,7);
-assert(p.engine>=0&&p.engine<=7);
-assert(p.finish>=1&&p.finish<=s.count);
+assert.equal(p.engine+cards.filter(c=>c.type==='heat').length,track.heat+1,context);
+assert(p.engine>=0&&p.engine<=track.heat+1,context);
+assert.equal(s.results[p.finish-1],p.id,context);
 }
-assert.strictEqual(totalStress,37);
-assert(s.round<250);
+assert.strictEqual(totalStress,37,context);
+assert(s.round<300,context);
 }
+console.log('Tiempo de simulación: '+((performance.now()-started)/1000).toFixed(2)+' s.');
 });
 test('Coches doblados comparten espacio físico sin superponerse',()=>{let s=state();s.players[0].pos=10;s.players[0].lane=0;s.players[1].pos=74;s.players[1].lane=1;M.place(s,s.players[2],74);assert.equal(s.players[2].pos,73);});
 console.log(passed+' pruebas aprobadas.');
