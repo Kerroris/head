@@ -12,7 +12,7 @@ Juego de carreras táctico por turnos de **2 a 8 pilotos** inspirado en *Heat: P
    ```bash
    npm install
    ```
-2. En una terminal, levanta la API local (puerto `4317`):
+2. En una terminal, levanta la API local en memoria (puerto `4317`):
    ```bash
    npm run dev:api
    ```
@@ -22,17 +22,21 @@ Juego de carreras táctico por turnos de **2 a 8 pilotos** inspirado en *Heat: P
    ```
 4. Abre la URL local que muestra Vite (por defecto `http://localhost:5173`). Las peticiones a `/api/*` se redirigen automáticamente hacia `http://127.0.0.1:4317`.
 
-Para jugar con amigos en la misma red local, comparte la dirección IP de tu equipo o usa una sala compartida en el despliegue en Vercel.
+Para servir la versión compilada y la API desde un solo proceso, ejecuta `npm run build` y después `npm start`. El servidor escucha en `127.0.0.1:4317` por defecto. Puedes cambiar el puerto con `PORT`. Para jugar en la misma red local, configura `HOST=0.0.0.0` antes de ejecutar `npm start` y comparte la dirección de tu equipo en esa red con el puerto correspondiente.
+
+Las salas locales se pierden al reiniciar el servidor. No necesitas credenciales para jugar en local.
 
 ### En línea (Vercel + Upstash Redis)
 
-1. Configura las variables de entorno en Vercel (puedes usar `.env.example` como plantilla):
+1. Crea una base de datos en Upstash Redis o conecta la integración de Upstash Redis al proyecto en Vercel.
+2. Configura las variables de entorno del proyecto en Vercel para cada ambiente que vayas a desplegar. Usa `.env.example` como plantilla:
    - `UPSTASH_REDIS_REST_URL`
    - `UPSTASH_REDIS_REST_TOKEN`
-2. Despliega el proyecto en Vercel:
+   La API también acepta el par `KV_REST_API_URL` y `KV_REST_API_TOKEN`. Si ambos pares están completos, se usa el de Upstash. Sin un par completo, las operaciones de sala en Vercel devuelven 503.
+3. Despliega el proyecto en Vercel:
    - El frontend estático se construye con `npm run build` hacia `dist/`.
    - Las rutas `/api/*` se ejecutan como funciones Serverless de Vercel respaldadas por **Upstash Redis** para almacenar el estado de las salas con atomicidad y baja latencia.
-3. Crea una sala desde **Nueva carrera → Crear sala**, comparte el código de sala y cada piloto se une desde su propio navegador viendo únicamente sus cartas.
+4. Crea una sala desde **Nueva carrera → Crear sala**, comparte el código de sala y cada piloto se une desde su propio navegador viendo únicamente sus cartas.
 
 ### Reglas rápidas de ronda
 
@@ -52,6 +56,7 @@ Para jugar con amigos en la misma red local, comparte la dirección IP de tu equ
 | `npm run dev:api` | `node server.js` | Levanta el servidor API local en Node.js (`http://127.0.0.1:4317`). |
 | `npm run build` | `vite build` | Genera el bundle de producción en `dist/`. |
 | `npm test` | `node tests.js` | Ejecuta la batería de 19 pruebas unitarias y de simulación del motor (`engine.js`). |
+| `npm run test:api` | `node tests-api.js` | Prueba la lógica de salas y los manejadores HTTP con memoria y Redis simulado, sin levantar un servidor. |
 | `npm run test:network` | `node tests-network.js` | Prueba flujo multijugador de 8 clientes contra la API local en `127.0.0.1:4317`. |
 | `npm run test:simultaneous` | `node tests-concurrent.js` | Prueba confirmaciones simultáneas de 8 pilotos contra la API local. |
 | `npm run optimize:assets` | `node scripts/optimize-assets.cjs` | Regenera las versiones WebP optimizadas en `public/assets/` a partir de `assets/`. |
@@ -63,8 +68,10 @@ Para jugar con amigos en la misma red local, comparte la dirección IP de tu equ
 - **Frontend**: React + Vite (`vite.config.mjs`), Tailwind CSS v4 (`@tailwindcss/vite`), Framer Motion y Lucide Icons (`lucide-react`).
 - **Motor de juego**: `engine.js` en CommonJS/UMD, compartido entre el navegador, el servidor local y las pruebas automatizadas en Node.js.
 - **Backend / Estado**:
-  - **Local**: `server.js` (Node HTTP nativo en puerto `4317` con persistencia efímera en `.local/`).
-  - **Producción (Vercel)**: Serverless Functions (`/api/*`) + `@upstash/redis` para gestión de salas y turnos concurrentes.
+  - **Local**: `server.js` usa Node HTTP y un almacén en memoria con capacidad de 500 salas.
+  - **Producción (Vercel)**: las funciones en `/api/*` usan `@upstash/redis` para actualizar el estado de las salas de forma atómica.
+  - Ambos comparten la lógica de `lib/rooms.js`. Las salas vencen 6 horas después de la última escritura, o 2 horas después de terminar la carrera.
+  - En `POST /api/room/:code`, el campo `revision` del comando `action` lleva `state.revision` y el campo `round` del comando `plan` lleva `state.round`. La propiedad `revision` en la raíz de la respuesta corresponde a la sala.
 - **Assets web optimizados**: `public/assets/card-art.webp` y `public/assets/tracks/*.webp` generados con `sharp` a partir de los archivos maestros de `assets/`.
 
 ---

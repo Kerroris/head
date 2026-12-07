@@ -1,15 +1,91 @@
-const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),os=require('os'),M=require('./engine');
-const root=__dirname,port=Number(process.env.PORT||4317),store=path.join(root,'.local'),db=path.join(store,'rooms.json');fs.mkdirSync(store,{recursive:true});let rooms={};try{rooms=JSON.parse(fs.readFileSync(db,'utf8'));}catch{}
-const token=()=>crypto.randomBytes(24).toString('hex');function save(){fs.writeFileSync(db+'.tmp',JSON.stringify(rooms));fs.renameSync(db+'.tmp',db);}
-function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
-function view(room,key){const seat=room.seats.find(p=>p.token===key);if(!seat)throw Error('Acceso de jugador no válido.');return {code:room.code,status:room.state?'racing':'lobby',host:seat.id===0,me:seat.id,count:room.config.count,seats:room.seats.map(({id,name})=>({id,name})),state:room.state?M.publicState(room.state,seat.id):null,revision:room.revision};}
-function body(req){return new Promise((resolve,reject)=>{let data='';req.on('data',c=>{data+=c;if(data.length>32768){reject(Error('Petición demasiado grande.'));req.destroy();}});req.on('end',()=>{try{resolve(JSON.parse(data||'{}'));}catch{reject(Error('Datos no válidos.'));}});req.on('error',reject);});}
-const allowed=new Set(['index.html','engine.js','app.js','board.js','style.css','rules.html','assets/card-art.png']);
-const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://local');if(url.pathname==='/api/info'){const ips=Object.values(os.networkInterfaces()).flat().filter(i=>i.family==='IPv4'&&!i.internal&&!i.address.startsWith('172.')).map(i=>'http://'+i.address+':'+port);let publicUrl=null;try{publicUrl=JSON.parse(fs.readFileSync(path.join(store,'shared.json'),'utf8')).url;}catch{}return json(res,200,{app:'motor-rojo',version:2,local:'http://localhost:'+port,publicUrl,addresses:publicUrl?[publicUrl]:ips});}
-if(url.pathname==='/api/create'&&req.method==='POST'){const data=await body(req),config={track:Number(data.track),laps:Number(data.laps),count:Number(data.count)};M.create({...config,humans:1});if(Object.keys(rooms).length>=50)throw Error('Se alcanzó el límite de salas locales.');let code;do{code=crypto.randomBytes(3).toString('hex').toUpperCase();}while(rooms[code]);const key=token(),room={code,config,seats:[{id:0,name:String(data.name||'Piloto 1').trim().slice(0,24)||'Piloto 1',token:key}],revision:0,state:null};rooms[code]=room;save();return json(res,200,{token:key,...view(room,key)});}
-if(url.pathname==='/api/join'&&req.method==='POST'){const data=await body(req),room=rooms[String(data.code).toUpperCase()];if(!room)throw Error('No existe esa sala en esta computadora.');if(room.state)throw Error('La carrera ya comenzó.');if(room.seats.length>=room.config.count)throw Error('La sala está llena.');const key=token();room.seats.push({id:room.seats.length,name:String(data.name||'Piloto').trim().slice(0,24)||'Piloto',token:key});room.revision++;save();return json(res,200,{token:key,...view(room,key)});}
-if(url.pathname.startsWith('/api/room/')){const code=url.pathname.split('/').pop().toUpperCase(),room=rooms[code],key=(req.headers.authorization||'').replace(/^Bearer /,'');if(!room)throw Error('Sala no encontrada.');const seat=room.seats.find(p=>p.token===key);if(!seat)throw Error('Acceso de jugador no válido.');if(req.method==='GET')return json(res,200,view(room,key));if(req.method!=='POST')return json(res,405,{error:'Método no permitido.'});const data=await body(req);if(data.type==='transferHost'){if(seat.id!==0)throw Error('Solo el anfitrión puede transferir el control.');if(room.state)throw Error('Solo se puede transferir antes de empezar.');const target=room.seats.find(p=>p.id===Number(data.targetId)&&p!==seat);if(!target)throw Error('Jugador no encontrado.');const remaining=room.seats.filter(p=>p!==seat&&p!==target);room.seats=[target,...remaining];room.seats.forEach((p,i)=>p.id=i);room.revision++;save();return json(res,200,{ok:true,code:room.code,host:target.name});}if(data.type==='start'){if(seat.id!==0)throw Error('Solo el anfitrión puede iniciar.');if(room.state)throw Error('La carrera ya comenzó.');room.state=M.create({...room.config,humans:room.seats.length,names:room.seats.map(p=>p.name)});M.auto(room.state);}else{if(!room.state)throw Error('La sala aún no ha comenzado.');if(data.type==='plan'?data.round!==room.state.round:data.revision!==room.state.revision)throw Error('La ronda cambió. Se actualizará la pantalla; vuelve a elegir.');const next=JSON.parse(JSON.stringify(room.state));if(data.type==='plan')M.submit(next,seat.id,data.plan);else if(data.type==='action')M.action(next,seat.id,data.action);else throw Error('Acción no válida.');M.auto(next);room.state=next;}room.revision++;save();return json(res,200,view(room,key));}
-if(req.method!=='GET'){res.writeHead(405);return res.end();}const file=url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1));if(!allowed.has(file)){res.writeHead(404);return res.end('No encontrado');}const mime=file.endsWith('.html')?'text/html':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'image/png';fs.readFile(path.join(root,file),(err,data)=>{if(err){res.writeHead(404);return res.end('No encontrado');}res.writeHead(200,{'Content-Type':mime+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(data);});
-}catch(e){if(!res.headersSent)json(res,400,{error:e.message});}});
-server.listen(port,'0.0.0.0',()=>{fs.writeFileSync(path.join(store,'server.pid'),String(process.pid));console.log('Motor Rojo v2 · http://localhost:'+port+' · red local habilitada');});server.on('error',e=>{console.error(e.message);process.exit(1);});
+'use strict';
+// Local development server: the same API as the Vercel functions (in-memory store)
+// plus the built frontend from dist/ when it exists.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { createApi, send } = require('./lib/http');
+const { createRoomService } = require('./lib/rooms');
+const { createMemoryStore } = require('./lib/store-memory');
 
+const port = Number(process.env.PORT || 4317);
+const host = process.env.HOST || '127.0.0.1';
+const dist = path.join(__dirname, 'dist');
+const api = createApi(createRoomService(createMemoryStore()), { trustProxy: process.env.TRUST_PROXY === '1' });
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+};
+const STATIC_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+};
+
+function routeApi(pathname, req, res) {
+  if (pathname === '/api/health') return api.health(req, res);
+  if (pathname === '/api/create') return api.create(req, res);
+  if (pathname === '/api/join') return api.join(req, res);
+  const room = /^\/api\/room\/([^/]+)$/.exec(pathname);
+  if (room) return api.room(req, res, room[1]);
+  return send(res, 404, { error: 'Ruta no encontrada.' });
+}
+
+// Resolves a URL path inside dist/ (never outside it); paths without an extension fall back to index.html.
+function staticFile(pathname) {
+  const file = path.resolve(dist, '.' + path.posix.normalize('/' + pathname));
+  if (file !== dist && !file.startsWith(dist + path.sep)) return null;
+  try {
+    const root = fs.realpathSync(dist);
+    let target = file;
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      if (path.extname(file)) return null;
+      target = path.join(dist, 'index.html');
+    }
+    const resolved = fs.realpathSync(target);
+    const relative = path.relative(root, resolved);
+    if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) return null;
+    return fs.statSync(resolved).isFile() ? resolved : null;
+  } catch {
+    return null;
+  }
+}
+
+function serveStatic(pathname, req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { Allow: 'GET, HEAD' });
+    return res.end();
+  }
+  const file = pathname.includes('\0') ? null : staticFile(pathname);
+  if (!file) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...STATIC_HEADERS });
+    return res.end('No encontrado');
+  }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ...STATIC_HEADERS });
+  if (req.method === 'HEAD') return res.end();
+  return fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+}
+
+const server = http.createServer((req, res) => {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
+  } catch {
+    return send(res, 400, { error: 'Ruta no válida.' });
+  }
+  if (pathname === '/api' || pathname.startsWith('/api/')) return routeApi(pathname, req, res);
+  return serveStatic(pathname, req, res);
+});
+
+server.listen(port, host, () => {
+  const ui = fs.existsSync(path.join(dist, 'index.html')) ? 'sirviendo dist/' : 'sin dist/ (usa npm run dev o npm run build)';
+  console.log('Motor Rojo · API local en http://' + host + ':' + port + ' · ' + ui);
+});
+server.on('error', error => {
+  console.error(error.message);
+  process.exit(1);
+});

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "start": "node server.js",
     "test": "node tests.js",
+    "test:api": "node tests-api.js",
     "test:network": "node tests-network.js",
     "test:simultaneous": "node tests-concurrent.js",
     "optimize:assets": "node scripts/optimize-assets.cjs"

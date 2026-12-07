@@ -1,0 +1,350 @@
+// API tests without a server: lib/rooms with the memory store and with the Upstash store
+// driven by a fake Redis client that interleaves calls and forces CAS conflicts.
+const assert = require('assert'), { Readable } = require('stream'), M = require('./engine');
+const { createRoomService, cleanName, TTL, LIMITS } = require('./lib/rooms');
+const { createMemoryStore } = require('./lib/store-memory');
+const { createUpstashStore } = require('./lib/store-upstash');
+const { selectStore } = require('./lib/store');
+const { createApi } = require('./lib/http');
+
+const tests = []; let passed = 0;
+const test = (name, fn) => tests.push([name, fn]);
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const PRIVATE_KEYS = /"(hash|token|deck|discard|plans)":/;
+
+function fakeRedis(redisStats, now = Date.now) {
+  return class FakeRedis {
+    constructor(options) { assert.equal(options.automaticDeserialization, false); this.data = new Map(); }
+    value(key) { const entry = this.data.get(key); if (!entry || entry.expires <= now()) return null; return entry.value; }
+    write(key, value, ttl, expires = now() + ttl * 1000) {
+      assert(Number.isInteger(ttl) && ttl > 0, 'Redis requiere un TTL entero y positivo en cada escritura');
+      this.data.set(key, { value, expires });
+    }
+    async get(key) { await tick(); return this.value(key); }
+    async set(key, value, { nx, ex }) { await tick(); if (nx && this.value(key) !== null) return null; this.write(key, value, ex); return 'OK'; }
+    createScript(source) {
+      const counter = source.includes('INCR');
+      assert(counter ? source.includes("'EXPIRE'") : source.includes("'EX'"));
+      const run = counter ? this.hit : this.cas;
+      return { exec: async (keys, args) => { await tick(); return run.call(this, keys, args); } };
+    }
+    cas([key], [expected, json, ttl]) {
+      const current = this.value(key);
+      if (current === null) return -1;
+      if (redisStats.forced > 0 || String(JSON.parse(current).revision) !== expected) { redisStats.forced = Math.max(0, redisStats.forced - 1); redisStats.conflicts++; return 0; }
+      this.write(key, json, Number(ttl));
+      return 1;
+    }
+    hit([key], [windowSec]) {
+      const time = now(), entry = this.data.get(key);
+      const active = entry && entry.expires > time;
+      const count = active ? Number(entry.value) + 1 : 1;
+      const expires = active ? entry.expires : time + Number(windowSec) * 1000;
+      const ttl = Math.ceil((expires - time) / 1000);
+      this.write(key, String(count), ttl, expires);
+      return [count, ttl];
+    }
+  };
+}
+
+// Counts every store call and records the TTL of every write.
+function counted(store) {
+  const stats = { calls: 0, ttls: [] }, wrapped = { stats };
+  for (const name of ['read', 'create', 'cas', 'hit']) wrapped[name] = async (...args) => {
+    stats.calls++;
+    if (name === 'create') stats.ttls.push(args[2]);
+    if (name === 'cas') stats.ttls.push(args[3]);
+    return store[name](...args);
+  };
+  return wrapped;
+}
+
+const STORES = {
+  memoria: (_forced, now) => ({ store: counted(createMemoryStore({ now })), redis: null }),
+  'Upstash simulado': (forced = 0, now) => {
+    const redis = { forced, conflicts: 0 };
+    return { store: counted(createUpstashStore({ url: 'https://redis.invalid', token: 'test', Redis: fakeRedis(redis, now) })), redis };
+  },
+};
+
+async function status(promise, expected) {
+  try { await promise; } catch (error) { assert.equal(error.status, expected, error.message); return error; }
+  return assert.fail('Se esperaba el estado ' + expected);
+}
+
+async function room(service, ip, count = 8, laps = 1) {
+  const host = await service.create(ip, { name: 'Anfitrión', track: 0, laps, count });
+  const seats = [host];
+  for (let i = 1; i < count; i++) seats.push(await service.join(ip, { code: host.code, name: 'Piloto ' + (i + 1) }));
+  return seats;
+}
+
+async function eightPlans(service, ip) {
+  const seats = await room(service, ip), code = seats[0].code;
+  await service.act(ip, code, seats[0].token, { type: 'start' });
+  const views = await Promise.all(seats.map(s => service.view(ip, code, s.token)));
+  const before = views[0].revision;
+  await Promise.all(views.map((v, i) => service.act(ip, code, seats[i].token, { type: 'plan', round: v.state.round, plan: M.aiPlan(v.state, v.state.players[i]) })));
+  const after = await service.view(ip, code, seats[0].token);
+  assert.equal(after.revision, before + 8, 'cada plan escribe exactamente una vez');
+  assert.notEqual(after.state.phase, 'planning', 'los ocho planes llegaron y la ronda se resolvió');
+}
+
+async function playToFinish(service, ip, seats) {
+  const code = seats[0].code;
+  let state = (await service.act(ip, code, seats[0].token, { type: 'start' })).state, guard = 0;
+  while (state.phase !== 'finished' && guard++ < 4000) {
+    if (state.phase === 'planning') {
+      for (const seat of seats) {
+        const s = (await service.view(ip, code, seat.token)).state, p = s.players[seat.me];
+        if (p.finish === null && !s.ready.includes(seat.me)) state = (await service.act(ip, code, seat.token, { type: 'plan', round: s.round, plan: M.aiPlan(s, p) })).state;
+      }
+      continue;
+    }
+    const seat = seats[state.active], s = (await service.view(ip, code, seat.token)).state;
+    const act = s.phase === 'react' ? { type: 'finishReact' } : s.phase === 'slip' ? { type: 'slip', use: false } : { type: 'discard', cards: [] };
+    state = (await service.act(ip, code, seat.token, { type: 'action', action: act, revision: s.revision })).state;
+  }
+  return state;
+}
+
+function fakeRes() {
+  return { statusCode: 0, headers: {}, body: '', setHeader(name, value) { this.headers[name.toLowerCase()] = value; }, end(body) { this.body = body || ''; } };
+}
+
+function streamReq(text, headers = {}) {
+  return Object.assign(Readable.from([Buffer.from(text)]), { method: 'POST', url: '/api/create', headers: { 'content-type': 'application/json', ...headers }, socket: { remoteAddress: '10.0.0.9' } });
+}
+
+for (const [label, make] of Object.entries(STORES)) {
+  test(label + ': ocho planes simultáneos, ninguno perdido ni duplicado', async () => {
+    const { store, redis } = make(3);
+    await eightPlans(createRoomService(store), '10.0.0.1');
+    if (redis) assert(redis.conflicts >= 3, 'hubo conflictos de CAS y se reintentó');
+  });
+
+  test(label + ': TTL de 6 h por escritura y 2 h al terminar la carrera', async () => {
+    const { store } = make();
+    const service = createRoomService(store), seats = await room(service, '10.0.0.2', 2);
+    assert.deepEqual(store.stats.ttls, [TTL.active, TTL.active]);
+    assert.equal(TTL.active, 21600); assert.equal(TTL.finished, 7200);
+    const state = await playToFinish(service, '10.0.0.2', seats);
+    assert.equal(state.phase, 'finished');
+    assert.equal(store.stats.ttls[store.stats.ttls.length - 1], TTL.finished);
+    assert(store.stats.ttls.slice(0, -1).every(ttl => ttl === TTL.active));
+  });
+
+  test(label + ': límites por IP (crear, unirse, búsquedas fallidas) con Retry-After', async () => {
+    let time = 0;
+    const service = createRoomService(make(0, () => time).store), config = { name: 'A', track: 0, laps: 1, count: 8 };
+    for (let i = 0; i < 10; i++) await service.create('1.1.1.1', config);
+    const limited = await status(service.create('1.1.1.1', config), 429);
+    assert(Number(limited.headers['Retry-After']) > 0);
+    const host = await service.create('2.2.2.2', { ...config, count: 2 }), missing = host.code === 'ZZZZZZ' ? 'YYYYYY' : 'ZZZZZZ';
+    for (let i = 0; i < 20; i++) await status(service.join('3.3.3.3', { code: missing }), 404);
+    time += 123500;
+    const missingLimit = await status(service.join('3.3.3.3', { code: missing }), 429);
+    assert.equal(missingLimit.headers['Retry-After'], '477');
+    time += 476499;
+    const finalSecond = await status(service.join('3.3.3.3', { code: missing }), 429);
+    assert.equal(finalSecond.headers['Retry-After'], '1');
+    time += 1;
+    await status(service.join('3.3.3.3', { code: missing }), 404);
+    for (let i = 0; i < 21; i++) await status(service.view('5.5.5.5', host.code, 'a'.repeat(64)), 401);
+    assert.equal((await service.view('5.5.5.5', host.code, host.token)).code, host.code);
+    assert.equal((await service.view('6.6.6.6', host.code, host.token)).code, host.code);
+    assert.equal((await service.join('7.7.7.7', { code: host.code })).me, 1);
+    for (let i = 1; i < 30; i++) await status(service.join('7.7.7.7', { code: host.code }), 409);
+    await status(service.join('7.7.7.7', { code: host.code }), 429);
+  });
+
+  test(label + ': código con formato inválido da 400 sin tocar el almacén', async () => {
+    const { store } = make(), service = createRoomService(store);
+    const host = await service.create('8.8.8.8', { name: 'A', track: 0, laps: 1, count: 2 }), calls = store.stats.calls;
+    for (const code of ['abc', 'ABCDE1', 'ABCDEO', 'ABCDEFG', 123, null]) {
+      await status(service.join('8.8.8.8', { code }), 400);
+      await status(service.view('8.8.8.8', code, host.token), 400);
+      await status(service.act('8.8.8.8', code, host.token, { type: 'start' }), 400);
+    }
+    assert.equal(store.stats.calls, calls);
+    assert.equal((await service.view('8.8.8.8', host.code.toLowerCase(), host.token)).code, host.code);
+  });
+
+  test(label + ': token ausente o incorrecto 401, no anfitrión 403, conflictos 409', async () => {
+    const service = createRoomService(make().store), seats = await room(service, '9.9.9.9', 3), code = seats[0].code;
+    await status(service.view('9.9.9.9', code, null), 401);
+    await status(service.view('9.9.9.9', code, 'b'.repeat(64)), 401);
+    await status(service.view('9.9.9.9', code, 'no-es-hex'), 401);
+    await status(service.act('9.9.9.9', code, seats[1].token, { type: 'start' }), 403);
+    await status(service.act('9.9.9.9', code, seats[1].token, { type: 'transferHost', targetId: 2 }), 403);
+    await status(service.join('9.9.9.9', { code }), 409);
+    await status(service.act('9.9.9.9', code, seats[0].token, { type: 'plan', round: 1, plan: { gear: 1, cards: [0] } }), 409);
+    await status(service.act('9.9.9.9', code, seats[0].token, { type: 'nada' }), 400);
+    const started = await service.act('9.9.9.9', code, seats[0].token, { type: 'start' });
+    await status(service.act('9.9.9.9', code, seats[0].token, { type: 'start' }), 409);
+    await status(service.act('9.9.9.9', code, seats[0].token, { type: 'plan', round: started.state.round + 1, plan: { gear: 1, cards: [0] } }), 409);
+    await status(service.act('9.9.9.9', code, seats[0].token, { type: 'action', action: { type: 'boost' }, revision: -1 }), 409);
+    await status(service.act('9.9.9.9', code, seats[0].token, { type: 'plan', round: started.state.round, plan: { gear: 9, cards: [0] } }), 400);
+    await status(service.act('9.9.9.9', code, seats[0].token, { type: 'plan', round: started.state.round, plan: { gear: 1, cards: ['0'] } }), 400);
+    await status(service.act('9.9.9.9', code, seats[0].token, { type: 'plan', round: started.state.round, plan: { gear: 3, cards: [0] } }), 400);
+  });
+
+  test(label + ': transferir anfitrión en el lobby', async () => {
+    const service = createRoomService(make().store), seats = await room(service, '11.0.0.1', 3), code = seats[0].code;
+    assert.deepEqual(await service.act('11.0.0.1', code, seats[0].token, { type: 'transferHost', targetId: 2 }), { ok: true, code, host: 'Piloto 3' });
+    const next = await service.view('11.0.0.1', code, seats[2].token);
+    assert.equal(next.host, true); assert.equal(next.me, 0);
+    await status(service.view('11.0.0.1', code, seats[0].token), 401);
+  });
+
+  test(label + ': ninguna vista expone tokens, hashes, manos ajenas, mazos ni planes', async () => {
+    const { store } = make(), service = createRoomService(store), seats = await room(service, '12.0.0.1', 4), code = seats[0].code;
+    const { room: stored } = await store.read(code);
+    const secrets = [...seats.map(s => s.token), ...stored.seats.map(s => s.hash)];
+    assert(stored.seats.every(s => !('token' in s) && /^[a-f0-9]{64}$/.test(s.hash)), 'solo se guarda el hash');
+    await service.act('12.0.0.1', code, seats[0].token, { type: 'start' });
+    for (const seat of seats) {
+      const v = await service.view('12.0.0.1', code, seat.token), text = JSON.stringify(v);
+      for (const secret of secrets) assert(!text.includes(secret));
+      assert(!PRIVATE_KEYS.test(text));
+      v.state.players.forEach(p => assert.equal('hand' in p, p.id === seat.me));
+    }
+  });
+}
+
+test('Nombres saneados: espacios, control, bidi, máximo 24 y respaldo Piloto N', async () => {
+  assert.equal(cleanName('  Ana\u202E\u0000  María\t\nLópez  ', 'x'), 'Ana María López');
+  assert.equal(cleanName('x'.repeat(40), 'x').length, 24);
+  assert.equal(cleanName('\u200F\u0007 \u2066 ', 'Piloto 3'), 'Piloto 3');
+  assert.equal(Array.from(cleanName('🏎'.repeat(30), 'x')).length, 24);
+  await status(Promise.resolve().then(() => cleanName(42, 'x')), 400);
+  const service = createRoomService(createMemoryStore());
+  const host = await service.create('13.0.0.1', { name: '   ', track: '0', laps: '1', count: 3 });
+  assert.equal(host.seats[0].name, 'Piloto 1');
+  const guest = await service.join('13.0.0.1', { code: host.code, name: '\u202E' });
+  assert.equal(guest.seats[1].name, 'Piloto 2');
+  await status(service.create('13.0.0.1', { track: 99, laps: 1, count: 2 }), 400);
+  await status(service.create('13.0.0.1', { track: 0, laps: 5, count: 2 }), 400);
+  await status(service.create('13.0.0.1', { track: 0, laps: 1, count: 9 }), 400);
+  await status(service.create('13.0.0.1', { track: 0, laps: 1.5, count: 2 }), 400);
+});
+
+test('Manejador HTTP: 413 sobre 32 KB (flujo, content-length y cuerpo ya parseado), 405 y cuerpo de Vercel', async () => {
+  const api = createApi(createRoomService(createMemoryStore())), big = JSON.stringify({ name: 'x'.repeat(33 * 1024) });
+  for (const req of [streamReq(big), streamReq('{}', { 'content-length': String(40000) }), { method: 'POST', headers: {}, body: JSON.parse(big) }, { method: 'POST', headers: {}, body: big }]) {
+    const res = fakeRes();
+    await api.create(req, res);
+    assert.equal(res.statusCode, 413);
+    assert.equal(JSON.parse(res.body).error, 'La petición es demasiado grande.');
+  }
+  let res = fakeRes();
+  await api.create({ method: 'GET', headers: {} }, res);
+  assert.equal(res.statusCode, 405); assert.equal(res.headers.allow, 'POST');
+  res = fakeRes();
+  await api.create({ method: 'constructor', headers: {} }, res);
+  assert.equal(res.statusCode, 405);
+  res = fakeRes();
+  await api.create({ method: 'POST', headers: {}, body: null }, res);
+  assert.equal(res.statusCode, 400);
+  res = fakeRes();
+  await api.create(streamReq('{nope'), res);
+  assert.equal(res.statusCode, 400);
+  res = fakeRes();
+  await api.create({ method: 'POST', headers: { 'x-forwarded-for': '14.0.0.1, 10.0.0.1' }, body: { name: 'Vercel', track: 0, laps: 2, count: 4 } }, res);
+  assert.equal(res.statusCode, 200); assert.equal(res.headers['cache-control'], 'no-store');
+  const created = JSON.parse(res.body);
+  res = fakeRes();
+  await api.room({ method: 'GET', headers: { authorization: 'Bearer ' + created.token }, query: { code: created.code } }, res);
+  assert.equal(res.statusCode, 200); assert.equal(JSON.parse(res.body).seats[0].name, 'Vercel');
+  res = fakeRes();
+  await api.health({ method: 'GET', headers: {} }, res);
+  assert.deepEqual(JSON.parse(res.body), { ok: true });
+});
+
+test('HTTP ignora encabezados de proxy si trustProxy es false', async () => {
+  const api = createApi(createRoomService(createMemoryStore()), { trustProxy: false });
+  const body = JSON.stringify({ track: 0, laps: 1, count: 2 });
+  for (let i = 0; i <= 10; i++) {
+    const res = fakeRes();
+    await api.create(streamReq(body, { 'x-forwarded-for': '192.0.2.' + i, 'x-real-ip': '198.51.100.' + i }), res);
+    assert.equal(res.statusCode, i < 10 ? 200 : 429);
+    if (i === 10) assert(Number(res.headers['retry-after']) > 0);
+  }
+});
+
+test('HTTP con proxy de confianza agrupa IPv6 por /64 y comparte el límite de GET y POST', async () => {
+  let time = 0;
+  const api = createApi(createRoomService(createMemoryStore({ now: () => time })), { trustProxy: true });
+  const created = fakeRes();
+  await api.create(streamReq(JSON.stringify({ track: 0, laps: 1, count: 2 })), created);
+  assert.equal(created.statusCode, 200);
+  const { code, token } = JSON.parse(created.body);
+  async function request(method, forwarded) {
+    const res = fakeRes();
+    await api.room({
+      method, query: { code }, body: { type: 'start' },
+      headers: { authorization: 'Bearer ' + token, 'x-forwarded-for': forwarded },
+    }, res);
+    return res;
+  }
+  assert.equal((await request('POST', '2001:0DB8:0000:0001::1')).statusCode, 200);
+  assert.equal((await request('POST', '2001:db8:0:1::2')).statusCode, 409);
+  for (let i = 0; i < LIMITS.room[0] - 2; i++) {
+    assert.equal((await request('GET', '2001:db8:0:1::' + (i + 3).toString(16))).statusCode, 200);
+  }
+  time = 45000;
+  for (const method of ['GET', 'POST']) {
+    const res = await request(method, '2001:db8:0:1::ffff');
+    assert.equal(res.statusCode, 429);
+    assert.equal(res.headers['retry-after'], '15');
+  }
+  assert.equal((await request('GET', '2001:db8:0:2::1')).statusCode, 200);
+  time = 60000;
+  assert.equal((await request('GET', '2001:db8:0:1::1')).statusCode, 200);
+});
+
+test('Memoria: 500 salas, 503 al llenarse y espacio disponible al vencer', async () => {
+  let time = 0;
+  const store = createMemoryStore({ now: () => time });
+  for (let i = 0; i < 500; i++) assert.equal(await store.create(String(i), { revision: 0 }, 60), true);
+  time = 30000;
+  assert.equal(await store.cas('0', 0, { revision: 1 }, 60), true);
+  time = 59999;
+  await status(store.create('500', { revision: 0 }, 60), 503);
+  time = 60000;
+  assert.equal((await store.read('1')).room, null);
+  assert.equal((await store.read('0')).room.revision, 1);
+  assert.equal(await store.create('500', { revision: 0 }, 60), true);
+  time = 90000;
+  assert.equal((await store.read('0')).room, null);
+});
+
+test('Upstash registra el error sin credenciales, tokens ni argumentos del comando', async () => {
+  const credential = 'test-credential', playerToken = 'a'.repeat(64);
+  const logs = [], original = console.error;
+  class FailingRedis extends fakeRedis({}) {
+    async get() {
+      throw new TypeError('Falla de prueba ' + credential + ' https://user:password@redis.invalid ' + playerToken + ', command was: datos privados');
+    }
+  }
+  const store = createUpstashStore({ url: 'https://redis.invalid', token: credential, Redis: FailingRedis });
+  try {
+    console.error = (...args) => logs.push(args);
+    await status(store.read('ABCDEF'), 503);
+  } finally {
+    console.error = original;
+  }
+  assert.deepEqual(logs, [['[store] Upstash:', 'TypeError', 'Falla de prueba [redacted] [URL] [redacted]']]);
+});
+
+test('Selección de almacén: memoria en local y 503 en Vercel sin Redis', async () => {
+  const local = selectStore({});
+  assert.equal((await local.read('ABCDEF')).room, null);
+  const error = await status(selectStore({ VERCEL: '1' }).read('ABCDEF'), 503);
+  assert.equal(error.message, 'Servidor sin base de datos configurada.');
+});
+
+(async () => {
+  for (const [name, fn] of tests) { await fn(); passed++; console.log('OK ' + name); }
+  console.log(passed + ' pruebas de API aprobadas.');
+})().catch(error => { console.error(error); process.exit(1); });
