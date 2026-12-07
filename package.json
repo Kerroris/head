@@ -1,0 +1,11 @@
+{
+  "name": "motor-rojo",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests.js",
+    "test:network": "node tests-network.js",
+    "test:simultaneous": "node tests-concurrent.js"
+  }
+}

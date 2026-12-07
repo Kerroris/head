@@ -1,0 +1,56 @@
+MOTOR ROJO v2 - GRAND PRIX DE CARTAS
+
+INICIAR
+Doble clic en INICIAR-LOCAL.cmd o ABRIR-JUEGO.cmd.
+Requiere Node.js (ya disponible en esta computadora). No necesita npm install.
+Abre http://localhost:4317 en la computadora anfitriona.
+El servidor queda funcionando en segundo plano. DETENER-LOCAL.cmd lo detiene.
+No se modifica Skull King. Carpeta independiente: Escritorio/img kevs/motor-rojo.
+
+CELULARES - HASTA OCHO JUGADORES
+1. Conectar todos los dispositivos a la misma red local.
+2. Desde el primer celular: Nueva carrera, nombre, pista/vueltas y 8 coches.
+3. Crear sala para celulares. Se muestra un código y la dirección local.
+4. En cada celular: abrir esa dirección y elegir Sala local, escribir nombre
+   y código, y tocar Unirme. El enlace de invitación precarga el código.
+5. El primer celular es el anfitrión: toca Comenzar carrera. Los sitios libres
+   se completan con IA. Cada dispositivo ve únicamente su propia mano.
+6. Todos confirman marcha/cartas. Luego cada uno resuelve su reacción,
+   rebufo y descarte cuando le corresponde.
+La computadora debe seguir encendida. Las salas se guardan en .local.
+Si recargas desde el mismo navegador y dirección, recuperas tu asiento.
+No borres el almacenamiento del navegador durante una carrera.
+Si una red de invitados aísla dispositivos, deben usar la red normal.
+Si Windows solicita permiso de red para Node, permite la red privada usada
+para jugar. No se cambian las reglas del firewall automáticamente.
+
+TABLERO Y CARTAS
+Cada espacio está numerado y tiene plazas A/B. El coche tiene color y número.
+El encabezado indica espacio, vuelta, próxima curva y distancia a meta.
+Mi coche centra el mapa; + y - ajustan el tamaño. El tablero se puede deslizar.
+Las cartas tienen ilustraciones propias y símbolos de básica, mejora,
+estrés y motor forzado. Reglas abre el manual y sus referencias oficiales.
+
+REGLAS
+Revisado el reglamento básico oficial español v1.1, 7 de diciembre de 2026.
+https://www.daysofwonder.com/game/heat/
+https://cdn.svc.asmodee.net/staging-daysofwonder/uploads/2024/07/9181-HT-Rules-ES.pdf
+Preparación, manos bloqueadas, planificación simultánea, prioridad de carril,
+estrés, enfriamiento, impulso, adrenalina, rebufo, curvas, trompos, descarte
+y clasificación de todos los pilotos están implementados.
+Diferencias: gráficos y trazados adaptados, máximo 8 coches; IA de gestión
+de mazo en lugar de Leyendas; sin módulos de Boxes, clima ni campeonato.
+No se presenta como adaptación oficial. Consulta rules.html para detalles.
+
+PRUEBAS
+npm test: 19 comprobaciones, incluyendo 320 carreras completas en 4 pistas
+con 2-8 coches, hasta 3 vueltas, y conservación de 7 cartas de calor.
+Ocho clientes de red: privacidad, límite de sala, anfitrión, sincronización,
+confirmación simultánea, reconexión y carrera hasta completar 8 llegadas.
+Revisión visual a 390px y escritorio: cartas, turnos, selección de pista,
+creación/unión a sala, enfriamiento y movimiento.
+
+ARCHIVOS
+engine.js: reglas. board.js: dibujo del tablero. app.js: interfaz.
+server.js: servidor local y salas; .local contiene datos privados de sesión.
+assets/card-art.png: atlas original de ilustraciones generado para Motor Rojo.
