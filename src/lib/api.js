@@ -1,0 +1,59 @@
+// Client for the Motor Rojo HTTP API. Every non-2xx answer becomes an ApiError carrying the
+// server message (Spanish) and the status; status 0 means the server could not be reached.
+
+const NETWORK_MESSAGE = 'No hay conexión con el servidor. Revisa tu red.';
+const FALLBACK_MESSAGE = 'El servidor respondió con un error inesperado.';
+
+export class ApiError extends Error {
+  constructor(message, status, retryAfter = 0) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
+function buildOptions(method, token, body) {
+  const headers = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = 'Bearer ' + token;
+  return { method, headers, body: body === undefined ? undefined : JSON.stringify(body) };
+}
+
+async function request(path, { method = 'GET', token, body } = {}) {
+  let response;
+  try {
+    response = await fetch(path, buildOptions(method, token, body));
+  } catch {
+    throw new ApiError(NETWORK_MESSAGE, 0);
+  }
+  // A body that is not JSON (proxy error page) is handled below with the fallback message.
+  const payload = await response.json().catch(() => null);
+  if (response.ok) return payload;
+  const retryAfter = Number(response.headers.get('Retry-After')) || 0;
+  throw new ApiError((payload && payload.error) || FALLBACK_MESSAGE, response.status, retryAfter);
+}
+
+const roomPath = (code) => '/api/room/' + encodeURIComponent(code);
+
+export const createRoom = ({ name, track, laps, count }) =>
+  request('/api/create', { method: 'POST', body: { name, track, laps, count } });
+
+export const joinRoom = ({ code, name }) =>
+  request('/api/join', { method: 'POST', body: { code, name } });
+
+export const getRoom = ({ code, token }) => request(roomPath(code), { token });
+
+const postToRoom = ({ code, token }, message) =>
+  request(roomPath(code), { method: 'POST', token, body: message });
+
+export const startRace = (credentials) => postToRoom(credentials, { type: 'start' });
+
+export const transferHost = (credentials, targetId) =>
+  postToRoom(credentials, { type: 'transferHost', targetId });
+
+export const sendPlan = (credentials, plan, round) =>
+  postToRoom(credentials, { type: 'plan', plan, round });
+
+export const sendAction = (credentials, action, revision) =>
+  postToRoom(credentials, { type: 'action', action, revision });
