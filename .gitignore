@@ -1,2 +1,11 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+.vercel/
 .local/
-tools/*.exe
+*.log
+.DS_Store
+Thumbs.db
+assets/ht_rules_EN.pdf
