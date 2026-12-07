@@ -1,0 +1,109 @@
+import { Copy, Crown, LogOut, Play } from 'lucide-react';
+import Notice from '../components/Notice.jsx';
+import PilotBadge from '../components/PilotBadge.jsx';
+import useCopyText from '../hooks/useCopyText.js';
+import { buildInviteUrl } from '../lib/invite.js';
+
+const COPY_LABELS = { idle: 'Copiar enlace', copied: 'Enlace copiado', manual: 'Copiar enlace' };
+
+// The host always holds seat 0: the server re-numbers seats when the host is transferred.
+const HOST_SEAT = 0;
+
+function SeatRow({ seat, canTransfer, busy, onTransfer }) {
+  if (!seat) {
+    return (
+      <li className="flex items-center gap-3 border-2 border-dashed border-ink/40 px-3 py-2">
+        <span className="h-7 w-7 rounded-full border-2 border-dashed border-ink/40" aria-hidden="true" />
+        <span>
+          <span className="block font-bold text-ink-soft">Lugar libre</span>
+          <span className="block text-xs font-semibold text-ink-soft">Lo ocupará un piloto automático al iniciar.</span>
+        </span>
+      </li>
+    );
+  }
+  return (
+    <li className="flex items-center gap-3 border-2 border-ink bg-paper px-3 py-2">
+      <PilotBadge id={seat.id} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">{seat.name}</span>
+        {seat.id === HOST_SEAT && (
+          <span className="eyebrow inline-flex items-center gap-1 text-racing">
+            <Crown aria-hidden="true" className="h-3.5 w-3.5" />Anfitrión
+          </span>
+        )}
+      </span>
+      {canTransfer && seat.id !== HOST_SEAT && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm('Al transferir el anfitrión sales de la sala. ¿Continuar?')) onTransfer(seat.id);
+          }}
+          aria-label={'Transferir anfitrión a ' + seat.name}
+          className="btn text-sm"
+        >
+          Transferir anfitrión
+        </button>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Online lobby: big room code, invite link, the pilots with their team colours and, for the host,
+ * the start and transfer controls. `room` is the useRoom result.
+ */
+export default function LobbyScreen({ room }) {
+  const { view, busy, error } = room;
+  const { status, copy } = useCopyText();
+  const link = buildInviteUrl(view.code);
+  const seats = Array.from({ length: view.count }, (_, index) => view.seats[index] || null);
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-5 p-4 py-8">
+      <header className="panel space-y-3 p-5 text-center">
+        <p className="eyebrow text-ink-soft">Código de la sala</p>
+        <p aria-label={'Código ' + view.code.split('').join(' ')} className="display text-6xl tracking-[0.25em] sm:text-7xl">
+          {view.code}
+        </p>
+        <div className="mx-auto flex max-w-md flex-col gap-2 sm:flex-row">
+          <input readOnly value={link} aria-label="Enlace de invitación" onFocus={(event) => event.target.select()} className="field text-sm" />
+          <button type="button" onClick={() => copy(link)} className="btn shrink-0">
+            <Copy aria-hidden="true" className="h-4 w-4" />{COPY_LABELS[status]}
+          </button>
+        </div>
+        <p aria-live="polite" className="min-h-5 text-sm font-semibold">
+          {status === 'copied' && 'Enlace copiado al portapapeles.'}
+          {status === 'manual' && 'No se pudo copiar solo: selecciona el enlace y cópialo.'}
+        </p>
+      </header>
+      {error && <Notice tone="error" onDismiss={room.dismissError}>{error}</Notice>}
+      <section aria-label="Pilotos" className="space-y-2">
+        <h2 className="display text-2xl">Pilotos ({view.seats.length} de {view.count})</h2>
+        <ul className="space-y-2" aria-live="polite">
+          {seats.map((seat, index) => (
+            <SeatRow
+              key={index}
+              seat={seat}
+              canTransfer={view.host}
+              busy={busy}
+              onTransfer={room.transferHost}
+            />
+          ))}
+        </ul>
+      </section>
+      <div className="flex flex-wrap gap-3">
+        {view.host ? (
+          <button type="button" disabled={busy} onClick={room.start} className="btn btn-primary">
+            <Play aria-hidden="true" className="h-4 w-4" />Iniciar carrera
+          </button>
+        ) : (
+          <p className="flex-1 text-sm font-semibold">Esperando a que el anfitrión inicie la carrera.</p>
+        )}
+        <button type="button" onClick={room.leave} className="btn">
+          <LogOut aria-hidden="true" className="h-4 w-4" />Salir de la sala
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,149 @@
+import { memo, useMemo } from 'react';
+import { cornerMarks, offsetPoint, trackMetrics } from './geometry';
+import { gridSlots, spaceLabels, spaceTicks, startLine } from './trackShapes';
+
+const INK = '#20272d';
+const PAPER = '#f7f0dc';
+const SERIF = "Georgia, 'Times New Roman', serif";
+
+function Road({ track, unit, width }) {
+  const hasImage = Boolean(track.image);
+  const road = { d: track.path, fill: 'none', strokeLinejoin: 'round' };
+  return (
+    <>
+      <path {...road} stroke={INK} strokeWidth={width * 1.5} opacity="0.22" />
+      <path {...road} stroke="#c8382c" strokeWidth={width * 1.26} opacity={hasImage ? 0.8 : 1} />
+      <path
+        {...road}
+        stroke={PAPER}
+        strokeWidth={width * 1.26}
+        strokeDasharray={`${12 * unit} ${12 * unit}`}
+        opacity={hasImage ? 0.8 : 1}
+      />
+      <path {...road} stroke="#3a4144" strokeWidth={width} opacity={hasImage ? 0.62 : 1} />
+      <path
+        {...road}
+        stroke={PAPER}
+        strokeWidth={1.6 * unit}
+        strokeDasharray={`${6 * unit} ${9 * unit}`}
+        opacity="0.4"
+      />
+    </>
+  );
+}
+
+function CornerBadge({ mark, unit, width }) {
+  const badge = offsetPoint(mark.point, -width * 1.05);
+  const near = offsetPoint(mark.point, -width * 0.5);
+  const edge = offsetPoint(mark.point, width * 0.5);
+  const radius = 21 * unit;
+  return (
+    <g>
+      <line x1={near.x} y1={near.y} x2={edge.x} y2={edge.y} stroke="#f2c24b" strokeWidth={5 * unit} />
+      <circle cx={badge.x} cy={badge.y} r={radius} fill={PAPER} stroke="#c8382c" strokeWidth={5.5 * unit} />
+      <text
+        x={badge.x}
+        y={badge.y + 7.5 * unit}
+        textAnchor="middle"
+        fontFamily={SERIF}
+        fontSize={22 * unit}
+        fontWeight="800"
+        fill={INK}
+      >
+        {mark.limit}
+        <title>{`Curva en el espacio ${mark.at}: límite de velocidad ${mark.limit}`}</title>
+      </text>
+    </g>
+  );
+}
+
+function StartLine({ line, unit }) {
+  return (
+    <g>
+      {line.cells.map((cell) => (
+        <rect
+          key={cell.key}
+          x={-line.cell / 2}
+          y={-line.cell / 2}
+          width={line.cell}
+          height={line.cell}
+          fill={cell.isDark ? INK : PAPER}
+          transform={`translate(${cell.x} ${cell.y}) rotate(${line.angle})`}
+        />
+      ))}
+      <text
+        x={line.label.x}
+        y={line.label.y}
+        textAnchor="middle"
+        fontFamily={SERIF}
+        fontSize={15 * unit}
+        fontWeight="800"
+        letterSpacing={2 * unit}
+        fill={INK}
+        stroke={PAPER}
+        strokeWidth={4 * unit}
+        paintOrder="stroke"
+      >
+        SALIDA / META
+      </text>
+    </g>
+  );
+}
+
+/** Asphalt, kerbs, numbered spaces, grid, start line and corner speed badges of one track. */
+function TrackLayer({ track }) {
+  const { unit, width } = trackMetrics(track);
+  const shapes = useMemo(
+    () => ({
+      ticks: spaceTicks(track),
+      labels: spaceLabels(track),
+      slots: gridSlots(track),
+      line: startLine(track),
+      corners: cornerMarks(track),
+    }),
+    [track],
+  );
+  return (
+    <g>
+      <Road track={track} unit={unit} width={width} />
+      <path d={shapes.ticks} stroke={PAPER} strokeWidth={unit} opacity="0.3" fill="none" />
+      {shapes.slots.map((slot) => (
+        <rect
+          key={slot.key}
+          x={-17 * unit}
+          y={-9.5 * unit}
+          width={34 * unit}
+          height={19 * unit}
+          rx={2 * unit}
+          fill="none"
+          stroke={PAPER}
+          strokeWidth={1.8 * unit}
+          opacity="0.75"
+          transform={`translate(${slot.x} ${slot.y}) rotate(${slot.angle})`}
+        />
+      ))}
+      <StartLine line={shapes.line} unit={unit} />
+      {shapes.labels.map((label) => (
+        <text
+          key={label.index}
+          x={label.x}
+          y={label.y + 4.5 * unit}
+          textAnchor="middle"
+          fontSize={13 * unit}
+          fontWeight="800"
+          fill={INK}
+          stroke={PAPER}
+          strokeWidth={4 * unit}
+          paintOrder="stroke"
+        >
+          {label.index}
+        </text>
+      ))}
+      {shapes.corners.map((mark) => (
+        <CornerBadge key={mark.at} mark={mark} unit={unit} width={width} />
+      ))}
+    </g>
+  );
+}
+
+export default memo(TrackLayer);

@@ -1,0 +1,44 @@
+// Browser storage for the online seat and the local (hot-seat) game. Failures are logged, not thrown:
+// private mode or a full quota must never break the game.
+import Motor from './motor.js';
+
+const ROOM_KEY = 'motor-rojo-room-v3';
+const LOCAL_KEY = 'motor-rojo-local-v3';
+
+function readJson(key) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw === null ? null : JSON.parse(raw);
+  } catch (error) {
+    console.warn('motor-rojo: could not read ' + key, error);
+    return null;
+  }
+}
+
+function writeJson(key, value) {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.warn('motor-rojo: could not write ' + key, error);
+  }
+}
+
+// Credentials are { code, token }; pass null to forget the seat.
+export function loadCredentials() {
+  const saved = readJson(ROOM_KEY);
+  const isValid = saved && typeof saved.code === 'string' && typeof saved.token === 'string';
+  return isValid ? { code: saved.code, token: saved.token } : null;
+}
+
+export const saveCredentials = (credentials) => writeJson(ROOM_KEY, credentials);
+
+// Parse at the boundary: a saved game is only trusted when it has the shape the screens read.
+export function loadLocalGame() {
+  const saved = readJson(LOCAL_KEY);
+  const hasShape = saved && Array.isArray(saved.players) && typeof saved.phase === 'string';
+  return hasShape && Motor.tracks[saved.track] ? saved : null;
+}
+
+// Pass null to discard the saved game.
+export const saveLocalGame = (state) => writeJson(LOCAL_KEY, state);

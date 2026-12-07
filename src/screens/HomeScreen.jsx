@@ -1,0 +1,169 @@
+import { Flag } from 'lucide-react';
+import ChoiceGroup from '../components/ChoiceGroup.jsx';
+import Notice from '../components/Notice.jsx';
+import TrackPicker from '../components/TrackPicker.jsx';
+import useHomeForm from '../hooks/useHomeForm.js';
+import { ROOM_CODE_LENGTH, ROOM_CODE_PATTERN } from '../lib/invite.js';
+import Motor from '../lib/motor.js';
+
+const MODES = [
+  { value: 'local', label: 'En este dispositivo' },
+  { value: 'online', label: 'En línea' },
+];
+const ONLINE_ACTIONS = [
+  { value: 'create', label: 'Crear sala' },
+  { value: 'join', label: 'Unirme con código' },
+];
+const LAP_OPTIONS = [1, 2, 3, 4].map((value) => ({ value, label: String(value) }));
+const CAR_OPTIONS = [2, 3, 4, 5, 6, 7, 8].map((value) => ({ value, label: String(value) }));
+
+const SUBMIT_LABELS = { local: 'Iniciar carrera', create: 'Crear sala', join: 'Entrar a la sala' };
+
+function NameFields({ form }) {
+  const isHotSeat = form.mode === 'local' && form.humans > 1;
+  if (!isHotSeat) {
+    return (
+      <label className="block">
+        <span className="eyebrow">Tu nombre</span>
+        <input
+          value={form.name}
+          maxLength={24}
+          autoComplete="nickname"
+          placeholder="Piloto"
+          onChange={(event) => form.setHumanName(0, event.target.value)}
+          className="field mt-1 max-w-sm"
+        />
+      </label>
+    );
+  }
+  return (
+    <fieldset>
+      <legend className="eyebrow mb-1">Nombres de los pilotos</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {Array.from({ length: form.humans }, (_, index) => (
+          <input
+            key={index}
+            value={form.names[index] || ''}
+            maxLength={24}
+            aria-label={'Nombre del piloto ' + (index + 1)}
+            placeholder={'Piloto ' + (index + 1)}
+            onChange={(event) => form.setHumanName(index, event.target.value)}
+            className="field"
+          />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function RaceSettings({ form }) {
+  const humanOptions = Array.from({ length: form.count }, (_, index) => ({ value: index + 1, label: String(index + 1) }));
+  return (
+    <>
+      <TrackPicker tracks={Motor.tracks} value={form.track} onChange={form.selectTrack} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ChoiceGroup legend="Vueltas" name="laps" options={LAP_OPTIONS} value={form.laps} onChange={form.setLaps} />
+        <ChoiceGroup
+          legend="Coches"
+          name="cars"
+          options={CAR_OPTIONS}
+          value={form.count}
+          onChange={form.selectCount}
+          hint={form.mode === 'online' ? 'Los lugares sin ocupar los toma un piloto automático.' : undefined}
+        />
+      </div>
+      {form.mode === 'local' && (
+        <ChoiceGroup
+          legend="Personas en este dispositivo"
+          name="humans"
+          options={humanOptions}
+          value={form.humans}
+          onChange={form.setHumans}
+          hint="Con más de una persona, la pantalla se oculta entre turnos."
+        />
+      )}
+    </>
+  );
+}
+
+function JoinFields({ form }) {
+  return (
+    <label className="block">
+      <span className="eyebrow">Código de la sala</span>
+      <input
+        value={form.code}
+        maxLength={ROOM_CODE_LENGTH}
+        pattern={ROOM_CODE_PATTERN}
+        autoCapitalize="characters"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder="ABC234"
+        aria-describedby="code-help"
+        onChange={(event) => form.setCode(event.target.value)}
+        className="field display mt-1 max-w-xs text-2xl tracking-[0.3em]"
+      />
+      <span id="code-help" className="mt-1 block text-xs font-semibold text-ink-soft">
+        Son {ROOM_CODE_LENGTH} caracteres, sin 0, 1, I ni O.
+      </span>
+    </label>
+  );
+}
+
+/**
+ * Entry screen: choose one device or online, the circuit, laps, cars and names, then start. `room`
+ * and `local` are the session hooks; `invitedCode` comes from ?room=.
+ */
+export default function HomeScreen({ room, local, invitedCode }) {
+  const form = useHomeForm(invitedCode);
+  const submitKey = form.mode === 'local' ? 'local' : form.onlineAction;
+  const serverError = form.mode === 'local' ? local.error : room.error;
+  const dismissError = form.mode === 'local' ? local.dismissError : room.dismissError;
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (form.mode === 'local') local.start(form.localConfig());
+    else if (form.isJoining) room.join(form.joinPayload());
+    else room.create(form.createPayload());
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 p-4 py-8">
+      <section className="border-4 border-ink bg-racing px-5 py-6 text-white">
+        <p className="eyebrow text-brass-light">Gran Premio de cartas · 2 a 8 pilotos</p>
+        <h1 className="display text-5xl leading-none sm:text-7xl">Motor Rojo</h1>
+        <p className="mt-2 max-w-xl text-base font-medium">
+          Elige marcha, juega cartas, cuida el calor del motor y cruza la meta primero.
+        </p>
+      </section>
+      <form onSubmit={handleSubmit} className="panel space-y-5 p-5">
+        {room.notice && <Notice tone="error" onDismiss={room.dismissNotice}>{room.notice}</Notice>}
+        <ChoiceGroup legend="Dónde juegas" name="mode" options={MODES} value={form.mode} onChange={form.setMode} />
+        {form.mode === 'online' && (
+          <ChoiceGroup
+            legend="Sala"
+            name="online-action"
+            options={ONLINE_ACTIONS}
+            value={form.onlineAction}
+            onChange={form.setOnlineAction}
+          />
+        )}
+        {form.isJoining ? <JoinFields form={form} /> : <RaceSettings form={form} />}
+        <NameFields form={form} />
+        {serverError && <Notice tone="error" onDismiss={dismissError}>{serverError}</Notice>}
+        {form.isJoining && form.code.length === ROOM_CODE_LENGTH && form.joinProblem && (
+          <Notice tone="error">{form.joinProblem}</Notice>
+        )}
+        <button
+          type="submit"
+          disabled={room.busy || (form.isJoining && Boolean(form.joinProblem))}
+          className="btn btn-primary"
+        >
+          <Flag aria-hidden="true" className="h-4 w-4" />{SUBMIT_LABELS[submitKey]}
+        </button>
+        {form.isJoining && form.joinProblem && form.code.length < ROOM_CODE_LENGTH && (
+          <p className="text-xs font-semibold text-ink-soft">Escribe el código completo para entrar.</p>
+        )}
+      </form>
+    </div>
+  );
+}
