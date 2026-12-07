@@ -1,0 +1,116 @@
+[
+  {
+    "file": "public/assets/art/cards/speed-1.webp",
+    "width": 512,
+    "height": 768,
+    "bytes": 72584
+  },
+  {
+    "file": "public/assets/art/cards/speed-2.webp",
+    "width": 512,
+    "height": 768,
+    "bytes": 86584
+  },
+  {
+    "file": "public/assets/art/cards/speed-3.webp",
+    "width": 512,
+    "height": 768,
+    "bytes": 83568
+  },
+  {
+    "file": "public/assets/art/cards/speed-4.webp",
+    "width": 512,
+    "height": 768,
+    "bytes": 61346
+  },
+  {
+    "file": "public/assets/art/cards/upgrade-0.webp",
+    "width": 512,
+    "height": 768,
+    "bytes": 86158
+  },
+  {
+    "file": "public/assets/art/cards/upgrade-5.webp",
+    "width": 512,
+    "height": 768,
+    "bytes": 74346
+  },
+  {
+    "file": "public/assets/art/cards/stress.webp",
+    "width": 512,
+    "height": 768,
+    "bytes": 83044
+  },
+  {
+    "file": "public/assets/art/cards/heat.webp",
+    "width": 512,
+    "height": 768,
+    "bytes": 85434
+  },
+  {
+    "file": "public/assets/art/cards/back.webp",
+    "width": 512,
+    "height": 768,
+    "bytes": 86512
+  },
+  {
+    "file": "public/assets/art/boards/desert.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 127614
+  },
+  {
+    "file": "public/assets/art/boards/fields.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 137736
+  },
+  {
+    "file": "public/assets/art/boards/forest.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 212756
+  },
+  {
+    "file": "public/assets/art/boards/coast-harbour.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 138178
+  },
+  {
+    "file": "public/assets/art/boards/hills-vineyards.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 192012
+  },
+  {
+    "file": "public/assets/art/boards/airfield.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 159060
+  },
+  {
+    "file": "public/assets/art/boards/city-street.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 214446
+  },
+  {
+    "file": "public/assets/art/hero.webp",
+    "width": 1680,
+    "height": 720,
+    "bytes": 246636
+  },
+  {
+    "file": "public/assets/art/emblem.webp",
+    "width": 512,
+    "height": 512,
+    "bytes": 58982
+  },
+  {
+    "file": "public/favicon.png",
+    "width": 64,
+    "height": 64,
+    "bytes": 11232
+  }
+]
