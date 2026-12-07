@@ -1,4 +1,4 @@
-(function(root){
+(function(){
 'use strict';
 const colors=['#df4537','#397fca','#e4b53b','#45935b','#8359aa','#ed853d','#d2d9dc','#20272d'];
 // Functional layouts are redrawn for this adaptation; all board art is original.
@@ -15,8 +15,8 @@ function refill(p,rng){while(p.hand.length<7){const c=draw(p,rng);if(!c)break;p.
 const order=s=>s.players.filter(p=>p.finish===null).sort((a,b)=>b.pos-a.pos||a.lane-b.lane||a.id-b.id);
 function create(config={},rng=Math.random){const track=Number(config.track||0),count=Number(config.count||6),humans=Number(config.humans===undefined?1:config.humans),laps=Number(config.laps||tracks[track]?.laps);if(!tracks[track]||!Number.isInteger(count)||count<2||count>8||!Number.isInteger(humans)||humans<0||humans>count||!Number.isInteger(laps)||laps<1||laps>4)throw Error('Configuración inválida. Elige de 2 a 8 coches y de 1 a 4 vueltas.');
 const names=['Piloto 1','Azzurra','Sol','Esmeralda','Violeta','Cobre','Plata','Sombra'],grid=shuffle(Array.from({length:count},(_,i)=>i),rng),t=tracks[track];
-const s={version:2,track,laps,count,round:1,phase:'planning',players:[],plans:{},order:[],cursor:0,active:null,turn:null,results:[],log:[],history:[],revision:0};
-s.players=names.slice(0,count).map((name,id)=>{const slot=grid.indexOf(id),p={id,name:String(config.names?.[id]|| (id<humans?'Piloto '+(id+1):name)).slice(0,24),human:id<humans,pos:-Math.floor(slot/2),lane:slot%2,gear:1,engine:t.heat,heatTotal:t.heat+1,deck:shuffle([1,1,1,2,2,2,3,3,3,4,4,4].map(v=>card('speed',v)).concat([card('speed',0,true),card('speed',5,true),card('heat',0,true)],Array.from({length:t.stress},()=>card('stress'))),rng),hand:[],discard:[],lastSpeed:0,lastPlayed:[],finish:null};refill(p,rng);return p;});log(s,'Parrilla preparada. Todos eligen marcha y cartas antes de revelar.');return s;}
+const s={version:2,track,laps,count,stressPool:37-count*t.stress,round:1,phase:'planning',players:[],plans:{},order:[],cursor:0,active:null,turn:null,results:[],log:[],history:[],revision:0};
+s.players=names.slice(0,count).map((name,id)=>{const slot=grid.indexOf(id),p={id,name:String(config.names?.[id]|| (id<humans?'Piloto '+(id+1):name)).slice(0,24),human:id<humans,pos:-Math.floor(slot/2),lane:slot%2,gear:1,engine:t.heat,heatTotal:t.heat+1,deck:shuffle([1,1,1,2,2,2,3,3,3,4,4,4].map(v=>card('speed',v)).concat([card('speed',0,true),card('speed',5,true),card('heat',0,true)],Array.from({length:t.stress},()=>card('stress'))),rng),hand:[],discard:[],lastSpeed:0,lastPlayed:[],finish:null};refill(p,rng);return p;});log(s,'Parrilla preparada: dos coches por fila en las casillas 0, −1, −2 y −3, desde la línea de salida hacia atrás. Todos eligen marcha y cartas antes de revelar.');return s;}
 function log(s,text){s.log.unshift({round:s.round,text});s.log=s.log.slice(0,80);}
 function curves(s,from,to){const t=tracks[s.track],finish=t.length*s.laps,out=[];for(let lap=Math.max(0,Math.floor(from/t.length));lap<=Math.floor(to/t.length);lap++)for(const [at,limit]of t.corners){const pos=lap*t.length+at;if(pos>from&&pos<=to&&pos<finish)out.push({pos,limit,at});}return out;}
 function cost(s,p,speed,distance=speed){return curves(s,p.pos,p.pos+distance).reduce((a,c)=>a+Math.max(0,speed-c.limit),0);}
@@ -34,8 +34,24 @@ function reveal(s,rng){if(s.cursor>=s.order.length){endRound(s);return;}const p=
 if(plan.jam){p.gear=1;p.lastSpeed=0;p.lastPlayed=s.turn.played.slice();p.discard.push(...s.turn.played);s.turn.played=[];refill(p,rng);log(s,p.name+': mano bloqueada, sin movimiento y a primera.');s.cursor++;reveal(s,rng);return;}
 for(const c of plan.played)s.turn.speed+=c.type==='stress'?flip(p,rng,s.turn.played):c.value;p.lastPlayed=s.turn.played.slice();advanceCar(s,p,s.turn.speed);s.phase='react';log(s,p.name+' revela '+s.turn.speed+' de velocidad.');}
 function cool(p,n){let count=0;for(let i=p.hand.length-1;i>=0&&count<n;i--)if(p.hand[i].type==='heat'){p.hand.splice(i,1);p.engine++;count++;}return count;}
-function slipAvailable(s){const p=s.players[s.active],finish=tracks[s.track].length*s.laps;return p.pos<finish&&s.players.some(q=>q.id!==p.id&&q.finish===null&&(sameSpace(s,q.pos,p.pos)||sameSpace(s,q.pos,p.pos+1)));}
-function resolveCurves(s){const p=s.players[s.active],turn=s.turn;for(const c of curves(s,turn.from,p.pos)){const n=Math.max(0,turn.speed-c.limit);if(n>p.engine){pay(p,p.engine);place(s,p,c.pos-1);const stressCount=p.gear<=2?1:2;for(let i=0;i<stressCount;i++)p.hand.push(card('stress'));p.gear=1;turn.spin=true;turn.messages.push('trompo antes de '+c.at+' · +'+stressCount+' estrés');break;}if(n){pay(p,n);turn.messages.push(n+' calor en curva '+c.at);}}
+function slipAvailable(s){const p=s.players[s.active],finish=tracks[s.track].length*s.laps;return p.pos+2<finish&&s.players.some(q=>q.id!==p.id&&q.finish===null&&(sameSpace(s,q.pos,p.pos)||sameSpace(s,q.pos,p.pos+1)));}
+function resolveCurves(s){
+const p=s.players[s.active],turn=s.turn;
+for(const c of curves(s,turn.from,p.pos)){
+const n=Math.max(0,turn.speed-c.limit);
+if(n>p.engine){
+pay(p,p.engine);
+place(s,p,c.pos-1);
+const stressCount=Math.min(p.gear<=2?1:2,s.stressPool);
+for(let i=0;i<stressCount;i++)p.hand.push(card('stress'));
+s.stressPool-=stressCount;
+p.gear=1;
+turn.spin=true;
+turn.messages.push('trompo antes de '+c.at+(stressCount ? ' · +'+stressCount+' estrés' : ' · reserva de estrés agotada'));
+break;
+}
+if(n){pay(p,n);turn.messages.push(n+' calor en curva '+c.at);}
+}
 p.lastSpeed=turn.speed;p.lastPlayed=turn.played.slice();s.phase='discard';log(s,p.name+': espacio '+(((p.pos%tracks[s.track].length)+tracks[s.track].length)%tracks[s.track].length)+(turn.messages.length?' · '+turn.messages.join(' · '):' · paso limpio'));}
 function action(s,id,a,rng=Math.random){if(s.active!==id)throw Error('Es el turno de otro piloto.');const p=s.players[id],t=s.turn;if(s.phase==='react'){
 if(a.type==='coolGear'){const n=p.gear===1?3:p.gear===2?1:0;if(t.gearCooled||!n)throw Error('Enfriamiento de marcha no disponible.');t.gearCooled=true;t.messages.push('enfría '+cool(p,n));}
@@ -44,7 +60,7 @@ else if(a.type==='adrenaline'){if(!t.eligible||t.adrenalineUsed)throw Error('Adr
 else if(a.type==='boost'){if(t.boost||p.engine<1)throw Error('Impulso no disponible.');pay(p,1);t.boost=true;const extra=flip(p,rng,t.played);t.speed+=extra;advanceCar(s,p,extra);t.messages.push('impulso +'+extra);p.lastPlayed=t.played.slice();}
 else if(a.type==='finishReact'){s.phase='slip';if(!slipAvailable(s))resolveCurves(s);}
 else throw Error('Acción no válida en Reacción.');
-}else if(s.phase==='slip'){if(a.type!=='slip')throw Error('Elige si usas el rebufo.');if(a.use){if(!slipAvailable(s))throw Error('No tienes rebufo.');const finish=tracks[s.track].length*s.laps;const distance=Math.min(2,finish-1-p.pos);if(distance>0){advanceCar(s,p,distance);t.messages.push('rebufo +'+distance);}}resolveCurves(s);
+}else if(s.phase==='slip'){if(a.type!=='slip')throw Error('Elige si usas el rebufo.');if(a.use){if(!slipAvailable(s))throw Error('No tienes rebufo.');advanceCar(s,p,2);t.messages.push('rebufo +2');}resolveCurves(s);
 }else if(s.phase==='discard'){if(a.type!=='discard')throw Error('Elige qué cartas descartar.');const ids=a.cards||[];if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||!p.hand[i]||p.hand[i].type!=='speed'))throw Error('Solo puedes descartar cartas de velocidad. Estrés y calor se conservan.');p.discard.push(...ids.map(i=>p.hand[i]));p.hand=p.hand.filter((_,i)=>!ids.includes(i));p.discard.push(...t.played);t.played=[];refill(p,rng);s.cursor++;reveal(s,rng);
 }else throw Error('No hay acciones disponibles.');s.revision++;return s;}
 function endRound(s){const finish=tracks[s.track].length*s.laps,newFinish=order(s).filter(p=>p.pos>=finish);for(const p of newFinish){p.finish=s.results.length+1;s.results.push(p.id);log(s,p.name+' termina en posición '+p.finish+'.');}s.history.unshift({round:s.round,players:s.players.map(p=>({id:p.id,pos:p.pos,lane:p.lane,speed:p.lastSpeed,played:p.lastPlayed,finish:p.finish}))});s.history=s.history.slice(0,8);s.active=null;s.turn=null;s.plans={};if(s.results.length===s.count){s.phase='finished';s.winner=s.results[0];log(s,'Carrera terminada. Gana '+s.players[s.winner].name+'.');}else{s.round++;s.phase='planning';}}
@@ -56,5 +72,5 @@ if(s.phase==='react'){if(!t.gearCooled&&p.gear<=2)action(s,p.id,{type:'coolGear'
 if(s.phase==='slip'){const safe=cost(s,{pos:t.from},t.speed,p.pos-t.from+2)<=p.engine;action(s,p.id,{type:'slip',use:safe},rng);}if(s.phase==='discard'){const ids=p.hand.map((c,i)=>c.type==='speed'&&c.value<=1?i:-1).filter(i=>i>=0);action(s,p.id,{type:'discard',cards:ids},rng);}
 }if(guard>=1000)throw Error('Límite de resolución alcanzado.');return s;}
 function publicState(s,id){const clone=JSON.parse(JSON.stringify(s));clone.players=clone.players.map(p=>{const me=p.id===id;const original=s.players[p.id];p.handCount=p.hand.length;p.deckCount=p.deck.length;p.discardCount=p.discard.length;p.topDiscard=p.discard[p.discard.length-1]||null;delete p.deck;delete p.discard;if(!me)delete p.hand;if(s.phase==='planning'&&s.plans[p.id])p.gear=original.gear;return p;});clone.ready=Object.keys(s.plans).map(Number);delete clone.plans;return clone;}
-const api={tracks,colors,create,order,validate,submit,action,auto,aiPlan,cost,curves,blocked,publicState,slipAvailable,refill,flip,place};if(typeof module!=='undefined')module.exports=api;else root.Motor=api;
-})(typeof window!=='undefined'?window:globalThis);
+const api={tracks,colors,create,order,validate,submit,action,auto,aiPlan,cost,curves,blocked,publicState,slipAvailable,refill,flip,place};if(typeof module!=='undefined'&&module.exports)module.exports=api; if(typeof globalThis!=='undefined')globalThis.Motor=api;
+})();
