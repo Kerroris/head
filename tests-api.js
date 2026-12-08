@@ -249,6 +249,8 @@ test('Diez coches y modos de juego: validación, sala llena y carrera', async ()
   }
   await status(service.create(ip, { track: 0, laps: 1, count: 2, mode: 'nada' }), 400);
   await status(service.create(ip, { track: 0, laps: 1, count: 2, mode: 7 }), 400);
+  await status(service.create(ip, { track: 0, laps: 1, count: 2, mode: null }), 400);
+  await status(service.create(ip, { track: 0, laps: 1, count: 2, mode: '' }), 400);
 });
 
 test('Manejador HTTP: 413 sobre 32 KB (flujo, content-length y cuerpo ya parseado), 405 y cuerpo de Vercel', async () => {

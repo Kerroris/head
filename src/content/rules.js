@@ -68,7 +68,7 @@ export const RULES = [
     title: 'Rebufo',
     paragraphs: [
       'Si al terminar tu movimiento hay otro coche en tu misma casilla o en la casilla de adelante, puedes usar el rebufo: +2 casillas (+3 en el modo Lluvia). No suma velocidad, pero puede hacerte cruzar otra curva.',
-      'El rebufo nunca se usa cerca de la meta final: solo si quedan más de 2 casillas hasta ella. Así nadie gana la carrera con rebufo.',
+      'El rebufo nunca se usa cerca de la meta final: solo si quedan hasta ella más casillas de las que da el rebufo (más de 2, o más de 3 en Lluvia). Así nadie gana la carrera con rebufo.',
     ],
   },
   {

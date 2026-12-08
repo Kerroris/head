@@ -83,7 +83,7 @@ const server = http.createServer((req, res) => {
 
 server.listen(port, host, () => {
   const ui = fs.existsSync(path.join(dist, 'index.html')) ? 'sirviendo dist/' : 'sin dist/ (usa npm run dev o npm run build)';
-  console.log('Motor Rojo · API local en http://' + host + ':' + port + ' · ' + ui);
+  console.log('Kill Engine · API local en http://' + host + ':' + port + ' · ' + ui);
 });
 server.on('error', error => {
   console.error(error.message);

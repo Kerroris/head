@@ -13,7 +13,7 @@ assert.strictEqual(state(8).stressPool,13);
 assert.strictEqual(state(9).stressPool,13);
 assert.strictEqual(state(10).stressPool,13);
 });
-test('Límite de diez y validación de configuración',()=>{assert.doesNotThrow(()=>M.create({count:10}));assert.throws(()=>M.create({count:11}));assert.throws(()=>M.create({count:10,humans:11}));assert.throws(()=>M.create({count:4,mode:'nada'}));assert.throws(()=>M.create({track:9}));});
+test('Límite de diez y validación de configuración',()=>{assert.doesNotThrow(()=>M.create({count:10}));assert.throws(()=>M.create({count:11}));assert.throws(()=>M.create({count:10,humans:11}));assert.throws(()=>M.create({count:4,mode:'nada'}));assert.throws(()=>M.create({track:9}));assert.throws(()=>M.create({count:0}));});
 test('Se planifica en secreto hasta la última confirmación',()=>{let s=state(2);for(let p of s.players)p.hand=[speed(1),speed(2)];M.submit(s,0,{gear:1,cards:[0]},seed(1));assert.equal(s.phase,'planning');assert.equal(s.players[0].hand.length,2);M.submit(s,1,{gear:1,cards:[0]},seed(1));assert.equal(s.phase,'react');});
 test('Adrenalina congelada: uno hasta 4 coches, dos desde 5',()=>{for(let count of [2,4,5,8]){let s=state(count);const ids=M.order(s).map(p=>p.id);for(let p of s.players){p.hand=[speed(1)];M.submit(s,p.id,{gear:1,cards:[0]},seed(1));}assert.deepStrictEqual(s.adrenaline,ids.slice(-(count>=5?2:1)));}});
 test('Estrés descarta mejoras, calor y estrés hasta una básica',()=>{let p=state().players[0];p.deck=[speed(2),stress(),heat(),speed(5,true),speed(0,true)];p.discard=[];let played=[];assert.equal(M.flip(p,seed(1),played),2);assert.equal(played.length,1);assert.equal(p.discard.length,4);});
@@ -217,7 +217,7 @@ delete s.mode;
 assert.equal(M.curves(s,0,64).length,M.tracks[0].corners.length);
 const rng=seed(3);M.auto(s,rng);
 assert.equal(s.phase,'finished');
-assert.equal(M.publicState(s,0).mode,undefined);
+assert.equal(M.publicState(s,0).mode,'clasico');
 });
 test('Lluvia: la IA y el rebufo usan la misma distancia (3 casillas)',()=>{
 const s=M.create({count:2,humans:2,mode:'lluvia'},seed(2)),p=beginAt(s,0,9,[]);
