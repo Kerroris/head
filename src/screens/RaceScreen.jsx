@@ -48,7 +48,10 @@ export default function RaceScreen({ race }) {
   const [showResults, setShowResults] = useState(isFinished);
 
   // Starting a race from the bottom of a long form must not open the race scrolled down.
-  useEffect(() => window.scrollTo(0, 0), []);
+  // Braces matter: newer browsers return a Promise from scrollTo, and React would call it as the clean-up.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   useEffect(() => {
     if (!isFinished) {
