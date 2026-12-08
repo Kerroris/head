@@ -1,6 +1,6 @@
-# Motor Rojo · Grand Prix de Cartas
+# Kill Engine · Resistencia 1966
 
-Juego de carreras táctico por turnos para **2 a 8 pilotos**, con 9 circuitos, motor de reglas en Node y una interfaz web en React. Es un proyecto abierto, **sin fines de lucro**, inspirado en las mecánicas de un juego de mesa de carreras (gestión de marchas, calor del motor, estrés, adrenalina y rebufo). No tiene afiliación con los autores ni con las editoriales del juego original y no incluye logotipos comerciales. Consulta [`CREDITS.md`](./CREDITS.md).
+Juego de carreras táctico por turnos para **2 a 10 pilotos**, con 9 circuitos, 5 modos de juego, motor de reglas en Node y una interfaz web en React. Es un proyecto abierto, **sin fines de lucro**, inspirado en las mecánicas de un juego de mesa de carreras (gestión de marchas, calor del motor, estrés, adrenalina y rebufo). No tiene afiliación con los autores ni con las editoriales del juego original y no incluye logotipos comerciales. Consulta [`CREDITS.md`](./CREDITS.md).
 
 Hay dos formas de jugar:
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import useCardSelection from '../hooks/useCardSelection.js';
 import Motor from '../lib/motor.js';
+import { slipGain } from '../lib/gameModes.js';
 import { heatInHand, pendingPlayers } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
 import EngineMeter from './EngineMeter.jsx';
@@ -82,6 +83,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
     active: state.active === null ? null : state.players[state.active],
     pending: pendingPlayers(state),
     isJammed,
+    slip: slipGain(state),
   };
 
   return (

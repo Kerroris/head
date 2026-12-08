@@ -1,5 +1,6 @@
 import Motor from '../lib/motor.js';
 import { planForecast, slipForecast } from '../lib/forecast.js';
+import { slipGain } from '../lib/gameModes.js';
 import { hasHeatInHand } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
 import ActionButton from './ActionButton.jsx';
@@ -101,10 +102,10 @@ function ReactActions({ me, turn, busy, onAction }) {
   );
 }
 
-// What the extra 2 casillas of the slipstream cost in curves, said in one sentence.
+// What the extra spaces of the slipstream cost in curves, said in one sentence.
 function slipHint(state, me) {
   const { extra, willSpin } = slipForecast(state, me);
-  const advance = 'Avanzas 2 casillas sin sumar velocidad. ';
+  const advance = 'Avanzas ' + slipGain(state) + ' casillas sin sumar velocidad. ';
   if (extra <= 0) return advance + 'No cruzas curvas nuevas.';
   return advance + 'Curvas: ' + extra + ' de calor más' + (willSpin ? ' y habría trompo.' : '.');
 }
@@ -116,7 +117,7 @@ function SlipActions({ state, me, busy, onAction }) {
       <p className="text-sm font-bold text-ivory">¿Aprovechas el rebufo?</p>
       <ActionButton
         primary
-        label="Usar rebufo +2"
+        label={'Usar rebufo +' + slipGain(state)}
         hint={slipHint(state, me)}
         disabledReason={reason}
         onClick={() => onAction({ type: 'slip', use: true })}

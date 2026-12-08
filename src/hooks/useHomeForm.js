@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DEFAULT_MODE, modeLaps } from '../lib/gameModes.js';
 import Motor from '../lib/motor.js';
 import { ROOM_CODE_LENGTH, isValidCode, normalizeCode } from '../lib/invite.js';
 
@@ -18,6 +19,7 @@ export default function useHomeForm(invitedCode) {
   const [laps, setLaps] = useState(Motor.tracks[0].laps);
   const [count, setCount] = useState(DEFAULT_COUNT);
   const [humans, setHumans] = useState(1);
+  const [gameMode, setGameMode] = useState(DEFAULT_MODE);
   const [names, setNames] = useState([]);
   const [code, setCode] = useState(invitedCode);
 
@@ -40,23 +42,27 @@ export default function useHomeForm(invitedCode) {
   // The first name field is "your name" in every mode; hot-seat adds one field per extra human.
   const name = names[0] || '';
   const isJoining = mode === 'online' && onlineAction === 'join';
+  // Sprint and Resistencia set the laps themselves; the engine applies the same rule.
+  const fixedLaps = modeLaps(gameMode, Motor.tracks[track]);
+  const raceLaps = fixedLaps ?? laps;
   const joinProblem = isValidCode(code)
     ? ''
     : 'El código tiene ' + ROOM_CODE_LENGTH + ' caracteres, sin 0, 1, I ni O.';
 
   const localConfig = () => ({
     track,
-    laps,
+    laps: raceLaps,
     count,
+    mode: gameMode,
     humans,
     names: Array.from({ length: humans }, (_, index) => cleanName(names[index] || '')),
   });
-  const createPayload = () => ({ name: cleanName(name), track, laps, count });
+  const createPayload = () => ({ name: cleanName(name), track, laps: raceLaps, count, mode: gameMode });
   const joinPayload = () => ({ code: normalizeCode(code), name: cleanName(name) });
 
   return {
     mode, setMode, onlineAction, setOnlineAction, track, selectTrack, laps, setLaps,
-    count, selectCount, humans, setHumans, names, setHumanName, name,
+    count, selectCount, humans, setHumans, names, setHumanName, name, gameMode, setGameMode, fixedLaps,
     code, setCode: (value) => setCode(normalizeCode(value).slice(0, ROOM_CODE_LENGTH)),
     isJoining, joinProblem, localConfig, createPayload, joinPayload,
   };

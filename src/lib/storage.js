@@ -10,7 +10,7 @@ function readJson(key) {
     const raw = window.localStorage.getItem(key);
     return raw === null ? null : JSON.parse(raw);
   } catch (error) {
-    console.warn('motor-rojo: could not read ' + key, error);
+    console.warn('kill-engine: could not read ' + key, error);
     return null;
   }
 }
@@ -20,7 +20,7 @@ function writeJson(key, value) {
     if (value === null) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, JSON.stringify(value));
   } catch (error) {
-    console.warn('motor-rojo: could not write ' + key, error);
+    console.warn('kill-engine: could not write ' + key, error);
   }
 }
 

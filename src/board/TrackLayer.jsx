@@ -91,8 +91,11 @@ function StartLine({ line, unit }) {
   );
 }
 
-/** Asphalt, kerbs, numbered spaces, grid, start line and corner speed badges of one track. */
-function TrackLayer({ track }) {
+/**
+ * Asphalt, kerbs, numbered spaces, grid, start line and corner speed badges of one track.
+ * `cornerDelta` is the game mode's change to the corner limits.
+ */
+function TrackLayer({ track, cornerDelta = 0 }) {
   const { unit, width } = trackMetrics(track);
   const hasImage = Boolean(track.image);
   const shapes = useMemo(
@@ -101,9 +104,9 @@ function TrackLayer({ track }) {
       labels: spaceLabels(track),
       slots: gridSlots(track),
       line: startLine(track),
-      corners: cornerMarks(track),
+      corners: cornerMarks(track, cornerDelta),
     }),
-    [track],
+    [track, cornerDelta],
   );
   return (
     <g role="group" aria-label="Pista, curvas y línea de meta">

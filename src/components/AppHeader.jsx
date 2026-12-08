@@ -31,11 +31,11 @@ export default function AppHeader({ roomCode, canShowHistory, exitLabel, onOpen,
                 + 'bg-rosso text-lg text-ivory'
               }
             >
-              MR
+              KE
             </span>
           )}
           <div className="leading-none">
-            <p className="display text-2xl text-ivory">Motor Rojo</p>
+            <p className="display text-2xl text-ivory">Kill Engine</p>
             <p className="eyebrow mt-1 text-brass-light">
               {roomCode ? 'Sala ' + roomCode : 'Resistencia 1966'}
             </p>

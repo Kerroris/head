@@ -1,4 +1,4 @@
-// Team colours, indexed by player id. The first 8 mirror `Motor.colors` in engine.js.
+// Team colours, indexed by player id. They mirror the 10 `Motor.colors` in engine.js.
 export const TEAM_COLORS = [
   '#df4537', // red
   '#397fca', // blue

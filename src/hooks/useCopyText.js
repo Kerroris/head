@@ -15,7 +15,7 @@ function copyWithSelection(text) {
   try {
     copied = document.execCommand('copy');
   } catch (error) {
-    console.warn('motor-rojo: selection copy failed', error);
+    console.warn('kill-engine: selection copy failed', error);
   }
   area.remove();
   return copied;
@@ -27,7 +27,7 @@ async function writeClipboard(text) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch (error) {
-    console.warn('motor-rojo: clipboard API refused', error);
+    console.warn('kill-engine: clipboard API refused', error);
     return copyWithSelection(text);
   }
 }

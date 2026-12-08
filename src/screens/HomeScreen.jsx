@@ -1,5 +1,6 @@
 import { Flag } from 'lucide-react';
 import ChoiceGroup from '../components/ChoiceGroup.jsx';
+import GameModePicker from '../components/GameModePicker.jsx';
 import Notice from '../components/Notice.jsx';
 import TrackPicker from '../components/TrackPicker.jsx';
 import TeamCar from '../components/TeamCar.jsx';
@@ -17,7 +18,7 @@ const ONLINE_ACTIONS = [
   { value: 'join', label: 'Unirme con código' },
 ];
 const LAP_OPTIONS = [1, 2, 3, 4].map((value) => ({ value, label: String(value) }));
-const CAR_OPTIONS = [2, 3, 4, 5, 6, 7, 8].map((value) => ({ value, label: String(value) }));
+const CAR_OPTIONS = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => ({ value, label: String(value) }));
 
 const SUBMIT_LABELS = { local: 'Iniciar carrera', create: 'Crear sala', join: 'Entrar a la sala' };
 const HERO = 'relative overflow-hidden rounded-xl border border-rivet bg-carbon bg-cover bg-center px-5 py-8 '
@@ -60,6 +61,22 @@ function NameFields({ form }) {
   );
 }
 
+// Laps are a choice in most modes; Sprint and Resistencia fix them and say so.
+function LapsField({ form }) {
+  if (form.fixedLaps === null) {
+    return (
+      <ChoiceGroup legend="Vueltas" name="laps" options={LAP_OPTIONS} value={form.laps} onChange={form.setLaps} />
+    );
+  }
+  return (
+    <div>
+      <p className="eyebrow mb-1.5 text-steel">Vueltas</p>
+      <p className="display text-2xl text-ivory">{form.fixedLaps}</p>
+      <p className="mt-1.5 text-xs text-steel">Las fija el modo de juego.</p>
+    </div>
+  );
+}
+
 function RaceSettings({ form }) {
   const humanOptions = Array.from({ length: form.count }, (_, index) => ({
     value: index + 1,
@@ -67,9 +84,10 @@ function RaceSettings({ form }) {
   }));
   return (
     <>
+      <GameModePicker value={form.gameMode} onChange={form.setGameMode} />
       <TrackPicker tracks={Motor.tracks} value={form.track} onChange={form.selectTrack} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <ChoiceGroup legend="Vueltas" name="laps" options={LAP_OPTIONS} value={form.laps} onChange={form.setLaps} />
+      <div className="grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+        <LapsField form={form} />
         <ChoiceGroup
           legend="Coches"
           name="cars"
@@ -117,7 +135,7 @@ function JoinFields({ form }) {
 }
 
 // The starting grid: every team car in a row, decorative. Hidden on narrow phones, where it crowds.
-const GRID = 'hidden grid-cols-8 items-end gap-1 rounded-lg border border-rivet bg-gradient-to-b from-carbon '
+const GRID = 'hidden grid-cols-5 md:grid-cols-10 items-end gap-1 rounded-lg border border-rivet bg-gradient-to-b from-carbon '
   + 'to-gunmetal px-3 pb-1 pt-2 min-[480px]:grid';
 
 function GridStrip() {
@@ -157,9 +175,9 @@ export default function HomeScreen({ room, local, invitedCode }) {
         <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-oil/90 via-oil/55 to-oil/10" />
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-rosso-deep/45 to-transparent" />
         <div className="relative">
-          <p className="eyebrow text-brass-light">Resistencia 1966 · carreras de cartas · 2 a 8 pilotos</p>
+          <p className="eyebrow text-brass-light">Resistencia 1966 · carreras de cartas · 2 a 10 pilotos</p>
           <h1 className="display mt-1 text-5xl leading-none text-ivory drop-shadow-[0_2px_8px_rgb(0_0_0/0.8)] sm:text-7xl">
-            Motor Rojo
+            Kill Engine
           </h1>
           <span aria-hidden="true" className="mt-3 block h-1 w-24 bg-rosso-bright" />
           <p className="mt-3 max-w-xl text-base text-ivory/90">

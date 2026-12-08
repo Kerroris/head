@@ -21,7 +21,7 @@ function Emblem() {
         fill={IVORY}
         style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontStretch: '75%' }}
       >
-        MR
+        KE
       </text>
     </g>
   );
