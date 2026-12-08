@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { teamOf } from '../lib/team.js';
 import PilotBadge from '../components/PilotBadge.jsx';
 
 const CURTAIN = 'on-dark fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-oil p-6 text-center '
@@ -20,7 +21,7 @@ export default function CurtainScreen({ pilot, onContinue }) {
       className={CURTAIN}
     >
       <div className="max-w-md space-y-5 border border-rivet bg-carbon p-6 sm:p-8">
-        <div className="flex justify-center"><PilotBadge id={pilot.id} size={72} /></div>
+        <div className="flex justify-center"><PilotBadge id={pilot.id} team={teamOf(pilot)} size={72} /></div>
         <p className="eyebrow text-brass-light">Turno privado</p>
         <h1 id="curtain-title" className="display text-4xl sm:text-5xl">Pasa el dispositivo a {pilot.name}</h1>
         <p className="text-base text-ivory">Nadie más debe mirar la pantalla. Tu mano aparece al continuar.</p>

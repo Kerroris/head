@@ -11,11 +11,11 @@ const RATIO = 400 / 640;
  * car in their colour, which is always decorative. `decorative` hides a portrait from screen readers;
  * otherwise it is named "Auto del equipo <color>".
  */
-export default function TeamCar({ id, width = 96, decorative = false, className = '' }) {
-  const [failed, setFailed] = useState(false);
-  const url = teamCarArt(id);
+export default function TeamCar({ id, team = id, width = 96, decorative = false, className = '' }) {
+  const [failedUrl, setFailedUrl] = useState(null);
+  const url = teamCarArt(team);
   const height = Math.round(width * RATIO);
-  if (!url || failed) {
+  if (!url || failedUrl === url) {
     return (
       <svg
         viewBox="-36 -20 66 40"
@@ -24,19 +24,19 @@ export default function TeamCar({ id, width = 96, decorative = false, className 
         aria-hidden="true"
         className={'shrink-0 ' + className}
       >
-        <CarBody color={teamColor(id)} number={id + 1} shape={carShape(id)} />
+        <CarBody color={teamColor(team)} number={id + 1} shape={carShape(team)} />
       </svg>
     );
   }
   return (
     <img
       src={url}
-      alt={decorative ? '' : 'Auto del equipo ' + teamCarName(id)}
+      alt={decorative ? '' : 'Auto del equipo ' + teamCarName(team)}
       aria-hidden={decorative || undefined}
       width={width}
       height={height}
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={() => setFailedUrl(url)}
       decoding="async"
       draggable="false"
       className={'shrink-0 object-contain drop-shadow-[0_6px_6px_rgb(0_0_0/0.55)] ' + className}

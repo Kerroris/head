@@ -7,7 +7,7 @@ import { BRASS, IVORY, OIL, carShape } from './palette';
  * the body and its shadow, so the viewer ring and the gear badge always stay upright. The shadow is
  * a separate node because it keeps a fixed offset (light from the top left) while the car turns.
  */
-function Car({ id, name, gear, color, scale, isMe, spaceLabel, binding }) {
+function Car({ id, name, gear, color, shape = carShape(id), scale, isMe, spaceLabel, binding }) {
   return (
     <g ref={binding.groupRef} role="img" aria-label={`${name}, marcha ${gear}, ${spaceLabel}`}>
       <g transform={`scale(${scale})`}>
@@ -21,7 +21,7 @@ function Car({ id, name, gear, color, scale, isMe, spaceLabel, binding }) {
           </>
         )}
         <g ref={binding.bodyRef}>
-          <CarBody color={color} number={id + 1} shape={carShape(id)} beams />
+          <CarBody color={color} number={id + 1} shape={shape} beams />
         </g>
         <circle cx="0" cy="-21" r="6.6" fill={OIL} stroke={IVORY} strokeWidth="1.4" />
         <text x="0" y="-18.4" textAnchor="middle" fontSize="8" fontWeight="800" fill={IVORY}>

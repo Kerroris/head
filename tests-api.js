@@ -194,6 +194,7 @@ for (const [label, make] of Object.entries(STORES)) {
     assert.deepEqual(await service.act('11.0.0.1', code, seats[0].token, { type: 'transferHost', targetId: 2 }), { ok: true, code, host: 'Piloto 3' });
     const next = await service.view('11.0.0.1', code, seats[2].token);
     assert.equal(next.host, true); assert.equal(next.me, 0);
+    assert.deepEqual(next.seats.map(s => s.team), [2, 1]);
     await status(service.view('11.0.0.1', code, seats[0].token), 401);
   });
 
@@ -366,6 +367,69 @@ test('Selección de almacén: memoria en local y 503 en Vercel sin Redis', async
   assert.equal((await local.read('ABCDEF')).room, null);
   const error = await status(selectStore({ VERCEL: '1' }).read('ABCDEF'), 503);
   assert.equal(error.message, 'Servidor sin base de datos configurada.');
+});
+
+test('Colores de sala: crear, unirse, cambiar, consultar e iniciar', async () => {
+  const service = createRoomService(createMemoryStore()), ip = '16.0.0.1';
+  const config = { track: 0, laps: 1, count: 6 };
+  await status(service.create(ip, { ...config, team: 10 }), 400);
+  const host = await service.create(ip, { ...config, team: 9 }), { code } = host;
+  assert.equal(host.seats[0].team, 9);
+  await status(service.join(ip, { code, team: null }), 400);
+  const conflict = await status(service.join(ip, { code, team: 9 }), 409);
+  assert.equal(conflict.message, 'Ese color ya está ocupado.');
+  assert.equal(conflict.headers['X-Taken-Teams'], '9');
+  const guest = await service.join(ip, { code, team: 4 });
+  const auto = await service.join(ip, { code });
+  assert.deepEqual(auto.seats.map(s => s.team), [9, 4, 0]);
+  await status(service.act(ip, code, guest.token, { type: 'team', team: 9 }), 409);
+  await status(service.act(ip, code, guest.token, { type: 'team' }), 400);
+  const changed = await service.act(ip, code, guest.token, { type: 'team', team: 7, targetId: 0 });
+  assert.deepEqual(changed.seats.map(s => s.team), [9, 7, 0]);
+  assert.deepEqual((await service.view(ip, code, host.token)).seats, changed.seats);
+  const released = await service.join(ip, { code, team: 4 });
+  assert.equal(released.seats[released.me].team, 4);
+  const raced = await service.act(ip, code, host.token, { type: 'start' });
+  assert.deepEqual(raced.state.players.map(p => p.team), [9, 7, 0, 4, 1, 2]);
+  await status(service.act(ip, code, guest.token, { type: 'team', team: 6 }), 409);
+});
+
+test('Dos ingresos simultáneos no pueden tomar el mismo color', async () => {
+  const service = createRoomService(createMemoryStore(), { jitter: () => 0 }), ip = '16.0.0.2';
+  const host = await service.create(ip, { track: 0, laps: 1, count: 3 });
+  assert.equal(host.seats[0].team, 0);
+  const attempts = [service.join(ip, { code: host.code, team: 5 }), service.join(ip, { code: host.code, team: 5 })];
+  const results = await Promise.allSettled(attempts);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(results.find(result => result.status === 'rejected').reason.status, 409);
+  assert.deepEqual((await service.view(ip, host.code, host.token)).seats.map(s => s.team), [0, 5]);
+});
+
+test('Dos cambios simultáneos en la sala no pueden tomar el mismo color', async () => {
+  const service = createRoomService(createMemoryStore(), { jitter: () => 0 }), ip = '16.0.0.3';
+  const host = await service.create(ip, { track: 0, laps: 1, count: 3 });
+  const guest = await service.join(ip, { code: host.code });
+  const results = await Promise.allSettled([host, guest].map(seat =>
+    service.act(ip, host.code, seat.token, { type: 'team', team: 5 }),
+  ));
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  const winner = results.findIndex(result => result.status === 'fulfilled');
+  assert.equal(results[1 - winner].reason.status, 409);
+
+  const view = await service.view(ip, host.code, host.token);
+  assert.deepEqual(view.seats.map(seat => seat.team), winner === 0 ? [5, 1] : [0, 5]);
+});
+
+test('HTTP publica los colores ocupados al rechazar un ingreso', async () => {
+  const api = createApi(createRoomService(createMemoryStore()));
+  const created = fakeRes(), rejected = fakeRes();
+  await api.create(streamReq(JSON.stringify({ track: 0, laps: 1, count: 2, team: 8 })), created);
+  assert.equal(created.statusCode, 200);
+  const { code } = JSON.parse(created.body);
+  await api.join(streamReq(JSON.stringify({ code, team: 8 })), rejected);
+  assert.equal(rejected.statusCode, 409);
+  assert.equal(rejected.headers['x-taken-teams'], '8');
+  assert.equal(JSON.parse(rejected.body).error, 'Ese color ya está ocupado.');
 });
 
 (async () => {

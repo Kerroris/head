@@ -1,5 +1,6 @@
 import { Suspense, lazy, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import RaceAnnouncer from './components/race/RaceAnnouncer.jsx';
 import AppHeader from './components/AppHeader.jsx';
 import Dialogs from './components/Dialogs.jsx';
 import usePrefersReducedMotion from './hooks/usePrefersReducedMotion.js';
@@ -47,6 +48,7 @@ export default function App() {
   if (screen === SCREENS.CURTAIN) {
     return (
       <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
+        <RaceAnnouncer key={race.raceId} race={race} curtain />
         {renderScreen(session)}
       </MotionConfig>
     );
@@ -54,9 +56,11 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
-      {/* On desktop the race fills the viewport: an auto row for the header, the rest for the screen. */}
-      <div className={isRacing ? 'lg:grid lg:h-dvh lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden' : ''}>
+      {race && <RaceAnnouncer key={race.raceId} race={race} />}
+      {/* The race grid uses the space below the header. Results can scroll inside main. */}
+      <div className={isRacing ? 'grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden' : ''}>
         <AppHeader
+          compact={isRacing}
           roomCode={isOnline ? session.room.credentials.code : ''}
           canShowHistory={isRacing}
           exitLabel={isRacing ? 'Salir' : ''}
@@ -66,7 +70,7 @@ export default function App() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.main
             key={screen}
-            className="min-h-0"
+            className={isRacing ? 'min-h-0 overflow-auto' : 'min-h-0'}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}

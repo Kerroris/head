@@ -7,11 +7,12 @@ import TrackLayer from './TrackLayer';
 import TrackTitle from './TrackTitle';
 import { lanePoint, parseViewBox, trackMetrics, wrapSpace } from './geometry';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
-import { nightLand, teamColor } from './palette';
+import { carShape, nightLand, teamColor } from './palette';
 import useBoardView from './useBoardView';
 import useCarMotion from './useCarMotion';
 import useParticles from './useParticles';
 import { cornerDelta } from '../lib/gameModes.js';
+import { teamOf } from '../lib/team.js';
 
 function BoardStage({ state, track, meId, palette }) {
   const titleId = useId();
@@ -52,19 +53,23 @@ function BoardStage({ state, track, meId, palette }) {
         <title id={titleId}>{`Circuito ${track.name}, ${track.length} casillas por vuelta`}</title>
         <Scenery track={track} />
         <TrackLayer track={track} cornerDelta={cornerDelta(state.mode)} />
-        {racing.map((player) => (
-          <Car
-            key={player.id}
-            id={player.id}
-            name={player.name}
-            gear={player.gear}
-            color={teamColor(player.id, palette)}
-            scale={carScale}
-            isMe={player.id === meId}
-            spaceLabel={`casilla ${wrapSpace(player.pos, track.length)}`}
-            binding={bind(player.id)}
-          />
-        ))}
+        {racing.map((player) => {
+          const team = teamOf(player);
+          return (
+            <Car
+              key={player.id}
+              id={player.id}
+              name={player.name}
+              gear={player.gear}
+              color={teamColor(team, palette)}
+              shape={carShape(team)}
+              scale={carScale}
+              isMe={player.id === meId}
+              spaceLabel={`casilla ${wrapSpace(player.pos, track.length)}`}
+              binding={bind(player.id)}
+            />
+          );
+        })}
         <g ref={fxRef} pointerEvents="none" aria-hidden="true" />
       </svg>
       <TrackTitle track={track} />

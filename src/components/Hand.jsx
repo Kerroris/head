@@ -14,7 +14,7 @@ const ITEM = {
 // --card-w variable of the tray (76 px by default). The row keeps room for a lifted card's focus outline
 // (lift 12 px + outline 5 px) on every side: padding all around plus an ::after spacer, because some
 // engines drop the end padding of a scrolling flex row.
-const ROW = 'flex snap-x snap-mandatory scroll-px-3 gap-2 overflow-x-auto px-3 pb-3 pt-6 '
+const ROW = 'flex snap-x snap-mandatory scroll-px-2 gap-2 overflow-x-auto overscroll-x-contain px-2 pb-1.5 pt-[18px] '
   + "after:w-px after:shrink-0 after:content-['']";
 const SLOT = 'w-[var(--card-w,76px)] shrink-0 snap-start';
 
@@ -24,7 +24,7 @@ const SLOT = 'w-[var(--card-w,76px)] shrink-0 snap-start';
  */
 export default function Hand({ hand, selected, leaving = [], canPick, blockedReason, onToggle }) {
   if (!hand.length) {
-    return <p className="py-6 text-center text-sm font-semibold text-steel">Sin cartas en la mano.</p>;
+    return <p className="py-3 text-center text-sm font-semibold text-steel">Sin cartas en la mano.</p>;
   }
   return (
     <motion.ul aria-label="Tu mano" variants={LIST} initial="hidden" animate="show" className={ROW}>

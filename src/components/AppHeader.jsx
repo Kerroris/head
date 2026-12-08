@@ -9,53 +9,53 @@ const LABEL = 'sr-only sm:not-sr-only';
  * Dark top bar with a racing-red pinstripe. `onOpen` receives 'rules' | 'history' | 'credits'; the
  * history and exit buttons only appear while a race is open.
  */
-export default function AppHeader({ roomCode, canShowHistory, exitLabel, onOpen, onExit }) {
+export default function AppHeader({ compact, roomCode, canShowHistory, exitLabel, onOpen, onExit }) {
   const hasEmblem = useArt(EMBLEM_URL);
   return (
     <header className="border-b border-rivet bg-carbon/95 shadow-[0_6px_18px_rgb(0_0_0/0.4)]">
       <div aria-hidden="true" className="h-1 bg-gradient-to-r from-rosso-deep via-rosso-bright to-rosso-deep" />
       <div
         className={
-          'mx-auto flex max-w-[1600px] flex-wrap items-center justify-between '
-          + 'gap-x-4 gap-y-2 px-4 py-2'
+          'mx-auto flex max-w-[1600px] items-center justify-between '
+          + (compact ? ' flex-nowrap gap-1 px-2 py-0.5 lg:px-4 lg:py-2' : ' flex-wrap gap-x-4 gap-y-2 px-4 py-2')
         }
       >
-        <div className="flex items-center gap-3">
+        <div className={compact ? 'flex items-center gap-1.5 lg:gap-3' : 'flex items-center gap-3'}>
           {hasEmblem ? (
-            <img src={EMBLEM_URL} alt="" aria-hidden="true" className="h-12 w-12 object-contain" />
+            <img src={EMBLEM_URL} alt="" aria-hidden="true" className={compact ? 'h-8 w-8 object-contain lg:h-12 lg:w-12' : 'h-12 w-12 object-contain'} />
           ) : (
             <span
               aria-hidden="true"
               className={
                 'display grid h-11 w-11 place-items-center rounded-full border-2 border-brass-light '
-                + 'bg-rosso text-lg text-ivory'
+                + 'bg-rosso text-lg text-ivory ' + (compact ? 'max-lg:h-8 max-lg:w-8' : '')
               }
             >
               KE
             </span>
           )}
           <div className="leading-none">
-            <p className="display text-2xl text-ivory">Kill Engine</p>
-            <p className="eyebrow mt-1 text-brass-light">
+            <p className={compact ? 'display text-sm text-ivory lg:text-2xl' : 'display text-2xl text-ivory'}>Kill Engine</p>
+            <p className={'eyebrow mt-1 text-brass-light ' + (compact && !roomCode ? 'hidden lg:block' : '')}>
               {roomCode ? 'Sala ' + roomCode : 'Resistencia 1966'}
             </p>
           </div>
         </div>
-        <nav aria-label="Ayuda y opciones" className="flex flex-wrap gap-1.5 sm:gap-2">
-          <button type="button" className={BUTTON} onClick={() => onOpen('rules')}>
-            <BookOpen aria-hidden="true" className="h-4 w-4" /><span className={LABEL}>Reglas</span>
+        <nav aria-label="Ayuda y opciones" className={compact ? 'flex shrink-0 gap-1 lg:gap-2' : 'flex flex-wrap gap-1.5 sm:gap-2'}>
+          <button type="button" className={BUTTON} aria-label="Reglas" onClick={() => onOpen('rules')}>
+            <BookOpen aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>Reglas</span>
           </button>
           {canShowHistory && (
-            <button type="button" className={BUTTON} onClick={() => onOpen('history')}>
-              <History aria-hidden="true" className="h-4 w-4" /><span className={LABEL}>Historial</span>
+            <button type="button" className={BUTTON} aria-label="Historial" onClick={() => onOpen('history')}>
+              <History aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>Historial</span>
             </button>
           )}
-          <button type="button" className={BUTTON} onClick={() => onOpen('credits')}>
-            <ScrollText aria-hidden="true" className="h-4 w-4" /><span className={LABEL}>Créditos</span>
+          <button type="button" className={BUTTON} aria-label="Créditos" onClick={() => onOpen('credits')}>
+            <ScrollText aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>Créditos</span>
           </button>
           {exitLabel && (
-            <button type="button" className={BUTTON} onClick={onExit}>
-              <LogOut aria-hidden="true" className="h-4 w-4" /><span className={LABEL}>{exitLabel}</span>
+            <button type="button" className={BUTTON} aria-label={exitLabel} onClick={onExit}>
+              <LogOut aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>{exitLabel}</span>
             </button>
           )}
         </nav>

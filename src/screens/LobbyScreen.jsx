@@ -1,10 +1,13 @@
 import { Copy, Crown, LogOut, Play } from 'lucide-react';
 import Notice from '../components/Notice.jsx';
+import ColorPicker from '../components/ColorPicker.jsx';
 import PilotBadge from '../components/PilotBadge.jsx';
 import TeamCar from '../components/TeamCar.jsx';
 import useCopyText from '../hooks/useCopyText.js';
 import { gameMode } from '../lib/gameModes.js';
 import { buildInviteUrl } from '../lib/invite.js';
+import { teamOf } from '../lib/team.js';
+import { teamCarName } from '../lib/art.js';
 
 const COPY_LABELS = { idle: 'Copiar enlace', copied: 'Enlace copiado', manual: 'Copiar enlace' };
 
@@ -25,10 +28,11 @@ function SeatRow({ seat, canTransfer, busy, onTransfer }) {
   }
   return (
     <li className="panel-raised flex min-h-14 items-center gap-3 px-3 py-2">
-      <PilotBadge id={seat.id} />
-      <TeamCar id={seat.id} width={72} className="hidden min-[360px]:block" />
+      <PilotBadge id={seat.id} team={teamOf(seat)} />
+      <TeamCar id={seat.id} team={teamOf(seat)} width={72} decorative className="hidden min-[360px]:block" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{seat.name}</span>
+        <span className="block text-xs capitalize text-steel">{teamCarName(teamOf(seat))}</span>
         {seat.id === HOST_SEAT && (
           <span className="eyebrow inline-flex items-center gap-1 text-brass-light">
             <Crown aria-hidden="true" className="h-3.5 w-3.5" />Anfitrión
@@ -61,6 +65,7 @@ export default function LobbyScreen({ room }) {
   const { status, copy } = useCopyText();
   const link = buildInviteUrl(view.code);
   const seats = Array.from({ length: view.count }, (_, index) => view.seats[index] || null);
+  const mine = view.seats.find((seat) => seat.id === view.me);
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 p-4 py-8">
@@ -96,6 +101,10 @@ export default function LobbyScreen({ room }) {
           ))}
         </ul>
       </section>
+      {mine && (
+        <ColorPicker legend="Cambiar color" id={mine.id} value={teamOf(mine)}
+          onChange={room.changeTeam} taken={view.seats.filter((seat) => seat !== mine).map(teamOf)} />
+      )}
       <div className="flex flex-wrap gap-3">
         {view.host ? (
           <button type="button" disabled={busy} onClick={room.start} className="btn btn-primary">

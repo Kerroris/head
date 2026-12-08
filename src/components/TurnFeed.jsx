@@ -1,5 +1,6 @@
 import { turnCurveHeat } from '../lib/forecast.js';
 import { MODES } from '../lib/turnMode.js';
+import { teamOf } from '../lib/team.js';
 import PilotBadge from './PilotBadge.jsx';
 import RevealCard from './RevealCard.jsx';
 
@@ -9,7 +10,7 @@ import RevealCard from './RevealCard.jsx';
  */
 export default function TurnFeed({ state, me, mode, raceId }) {
   const { turn, active } = state;
-  if (!turn || active === null) return null;
+  if (!turn || active === null) return <p className="text-sm text-steel">Aún no hay una jugada revelada en esta ronda.</p>;
   const actor = state.players[active];
   const isMine = active === me.id;
   const isDeciding = isMine && (mode === MODES.REACT || mode === MODES.SLIP);
@@ -22,7 +23,7 @@ export default function TurnFeed({ state, me, mode, raceId }) {
       className="border border-rivet border-l-4 border-l-brass bg-carbon px-3 py-2 text-ivory"
     >
       <p className="flex items-center gap-2 font-bold">
-        <PilotBadge id={actor.id} size={26} />
+        <PilotBadge id={actor.id} team={teamOf(actor)} size={28} />
         {isMine ? 'Tu jugada' : actor.name}
         <span className="display ml-auto text-xl text-brass-light">{turn.speed} de velocidad</span>
       </p>

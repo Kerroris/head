@@ -1,4 +1,4 @@
-// Team colours, indexed by player id. They mirror the 10 `Motor.colors` in engine.js.
+// Team colours, indexed by team. They mirror the 10 `Motor.colors` in engine.js.
 export const TEAM_COLORS = [
   '#df4537', // red
   '#397fca', // blue
@@ -47,12 +47,12 @@ const TEAM_SHAPES = [
   'longnose', // black: GT berlinetta
 ];
 
-/** Silhouette name of the car with this id; teams without a portrait use the prototype. */
-export const carShape = (id) => TEAM_SHAPES[id] || 'prototype';
+/** Silhouette name for a team; teams without a dedicated silhouette use the prototype. */
+export const carShape = (team) => TEAM_SHAPES[team] || 'prototype';
 
-/** Colour of the car with this id; wraps when there are more ids than colours. */
-export function teamColor(id, palette = TEAM_COLORS) {
-  return palette[((id % palette.length) + palette.length) % palette.length];
+/** Colour of a team; wraps when there are more teams than colours in the supplied palette. */
+export function teamColor(team, palette = TEAM_COLORS) {
+  return palette[((team % palette.length) + palette.length) % palette.length];
 }
 
 /** Dark ground colour under the scenery of this track. */

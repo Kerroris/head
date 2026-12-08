@@ -12,7 +12,7 @@ const BASE = 'relative block w-full rounded-[7px] text-left outline-offset-2 tra
 const STATES = {
   selectable: 'cursor-pointer ring-1 ring-brass/60 hover:ring-2 hover:ring-brass-light',
   selected: 'cursor-pointer ring-[3px] ring-rosso-bright shadow-[0_10px_22px_rgb(0_0_0/0.6)]',
-  disabled: 'grayscale-[60%] brightness-[0.85] ring-1 ring-rivet',
+  disabled: 'grayscale-[60%] ring-1 ring-rivet',
 };
 
 const stateOf = (selected, disabled) => {
@@ -47,7 +47,7 @@ export default function PlayingCard({ card, selected, disabled, blockedReason, l
         : { type: 'spring', stiffness: 420, damping: 28 }}
       className={BASE + STATES[state]}
     >
-      <span className="block overflow-hidden rounded-[7px]"><CardFace card={card} /></span>
+      <span className="block overflow-hidden rounded-[7px]"><CardFace card={card} compact /></span>
       {selected && (
         <span aria-hidden="true" className={BADGE + 'border-ivory/70 bg-rosso text-ivory'}>
           <Check className="h-4 w-4" strokeWidth={3} />

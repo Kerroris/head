@@ -31,16 +31,19 @@ async function request(path, { method = 'GET', token, body } = {}) {
   const payload = await response.json().catch(() => null);
   if (response.ok) return payload;
   const retryAfter = Number(response.headers.get('Retry-After')) || 0;
-  throw new ApiError((payload && payload.error) || FALLBACK_MESSAGE, response.status, retryAfter);
+  const error = new ApiError((payload && payload.error) || FALLBACK_MESSAGE, response.status, retryAfter);
+  const taken = response.headers.get('X-Taken-Teams');
+  if (response.status === 409 && /^[0-9](,[0-9])*$/.test(taken || '')) error.takenTeams = taken.split(',').map(Number);
+  throw error;
 }
 
 const roomPath = (code) => '/api/room/' + encodeURIComponent(code);
 
-export const createRoom = ({ name, track, laps, count, mode }) =>
-  request('/api/create', { method: 'POST', body: { name, track, laps, count, mode } });
+export const createRoom = ({ name, track, laps, count, mode, team }) =>
+  request('/api/create', { method: 'POST', body: { name, track, laps, count, mode, team } });
 
-export const joinRoom = ({ code, name }) =>
-  request('/api/join', { method: 'POST', body: { code, name } });
+export const joinRoom = ({ code, name, team }) =>
+  request('/api/join', { method: 'POST', body: { code, name, team } });
 
 export const getRoom = ({ code, token }) => request(roomPath(code), { token });
 
@@ -48,6 +51,8 @@ const postToRoom = ({ code, token }, message) =>
   request(roomPath(code), { method: 'POST', token, body: message });
 
 export const startRace = (credentials) => postToRoom(credentials, { type: 'start' });
+
+export const changeTeam = (credentials, team) => postToRoom(credentials, { type: 'team', team });
 
 export const transferHost = (credentials, targetId) =>
   postToRoom(credentials, { type: 'transferHost', targetId });

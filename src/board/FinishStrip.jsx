@@ -1,5 +1,6 @@
 import CarBody from './CarBody';
 import { carShape, teamColor } from './palette';
+import { teamOf } from '../lib/team.js';
 
 // Position chip: ivory on gunmetal (12:1 whatever the team colour), with a bar of the team colour.
 const PLACE = 'tabular grid h-6 min-w-9 place-items-center rounded bg-gunmetal pl-2 pr-1 text-xs font-extrabold '
@@ -23,9 +24,10 @@ export default function FinishStrip({ players, palette }) {
     >
       <div aria-hidden="true" className="mb-1 h-2 rounded-sm" style={CHEQUER_STYLE} />
       <h3 className="display text-[11px] tracking-[0.2em] text-brass-light">Llegada</h3>
-      <ol aria-live="polite" className="mt-1 space-y-1">
+      <ol className="mt-1 space-y-1">
         {finished.map((player) => {
-          const color = teamColor(player.id, palette);
+          const team = teamOf(player);
+          const color = teamColor(team, palette);
           return (
             <li key={player.id} className="flex items-center gap-2 text-sm">
               <span
@@ -35,7 +37,7 @@ export default function FinishStrip({ players, palette }) {
                 {player.finish}.º
               </span>
               <svg viewBox="-36 -14 64 28" className="h-4 w-9 shrink-0" aria-hidden="true">
-                <CarBody color={color} number={player.id + 1} shape={carShape(player.id)} />
+                <CarBody color={color} number={player.id + 1} shape={carShape(team)} />
               </svg>
               <span className="truncate font-semibold">{player.name}</span>
             </li>
