@@ -24,12 +24,9 @@ const DOCK = 'flex flex-col lg:contents ';
 const DOCK_PINNED = 'max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:order-last max-lg:-mx-3 max-lg:-mb-3 '
   + 'max-lg:shadow-[0_-8px_16px_rgb(0_0_0/0.5)]';
 const DOCK_FLOW = 'max-lg:order-4';
-// Card width is shared with the hand's slots. The `!` overrides replace Hand's own responsive grid so the
-// hand is one scrolling row at every size (the board and the action bar need the height).
-const HAND_TRAY = 'min-w-0 border-t-2 border-rosso bg-gunmetal px-3 pb-1 [--card-w:72px] sm:[--card-w:84px] '
-  + 'lg:border lg:border-rivet lg:[--card-w:92px] lg:[grid-area:hand] lg:[@media(max-height:780px)]:[--card-w:76px] '
-  + '[&_ul]:!flex [&_ul]:!flex-nowrap [&_ul]:!overflow-x-auto [&_ul]:!px-1 [&_ul]:!pb-2 '
-  + '[&_li]:!w-[var(--card-w)] [&_li]:!shrink-0';
+// --card-w sets the width of the hand's cards for each size.
+const HAND_TRAY = 'min-w-0 border-t-2 border-rosso bg-gunmetal [--card-w:72px] sm:[--card-w:84px] '
+  + 'lg:border lg:border-rivet lg:[--card-w:92px] lg:[grid-area:hand] lg:[@media(max-height:780px)]:[--card-w:76px]';
 const ACTION_BAR = 'empty:hidden border-t border-rivet bg-carbon px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 '
   + 'lg:[grid-area:action] lg:border lg:pb-3';
 const HEAT_REASON = 'El calor no se juega: se recupera enfriando.';

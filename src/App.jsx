@@ -43,9 +43,19 @@ export default function App() {
     race.exit();
   };
 
+  // The privacy curtain replaces everything at once: no exit animation may keep the previous hand mounted.
+  if (screen === SCREENS.CURTAIN) {
+    return (
+      <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
+        {renderScreen(session)}
+      </MotionConfig>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
-      {screen !== SCREENS.CURTAIN && (
+      {/* On desktop the race fills the viewport: an auto row for the header, the rest for the screen. */}
+      <div className={isRacing ? 'lg:grid lg:h-dvh lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden' : ''}>
         <AppHeader
           roomCode={isOnline ? session.room.credentials.code : ''}
           canShowHistory={isRacing}
@@ -53,18 +63,19 @@ export default function App() {
           onOpen={setDialog}
           onExit={() => setDialog('leave')}
         />
-      )}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.main
-          key={screen}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-        >
-          <Suspense fallback={null}>{renderScreen(session)}</Suspense>
-        </motion.main>
-      </AnimatePresence>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.main
+            key={screen}
+            className="min-h-0"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <Suspense fallback={null}>{renderScreen(session)}</Suspense>
+          </motion.main>
+        </AnimatePresence>
+      </div>
       <Dialogs
         dialog={dialog}
         state={race ? race.state : null}

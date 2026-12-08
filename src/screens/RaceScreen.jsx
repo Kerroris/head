@@ -13,10 +13,10 @@ import ResultsScreen from './ResultsScreen.jsx';
 const CELEBRATION_MS = 2500;
 
 // Phones: one column (board, then the cockpit pieces ordered by Cockpit). Desktop: the board and the
-// hand on the left, the cockpit on the right, all inside the viewport below the header (about 5rem,
-// override with --race-chrome); the board shrinks to fit and only the side column scrolls.
+// hand on the left, the cockpit on the right, filling the row App gives it below the header; the board
+// shrinks to fit and only the side column scrolls.
 const ROOT = 'on-dark relative mx-auto flex w-full max-w-[1760px] flex-col gap-3 p-3 text-ivory '
-  + 'lg:grid lg:h-[calc(100dvh-var(--race-chrome,5rem))] lg:gap-x-3 lg:gap-y-2 lg:overflow-hidden '
+  + 'lg:grid lg:h-full lg:gap-x-3 lg:gap-y-2 lg:overflow-hidden '
   + 'lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_25rem] ';
 const GRID = "lg:grid-rows-[minmax(0,1fr)_auto] lg:[grid-template-areas:'board_side'_'hand_action'] ";
 const GRID_WITH_NOTICE = 'lg:grid-rows-[auto_minmax(0,1fr)_auto] '
@@ -26,7 +26,7 @@ const BOARD_SLOT = 'order-1 min-w-0 lg:min-h-0 lg:[grid-area:board] lg:[&>div]:!
 const FINISH_PANEL = 'order-2 border border-brass bg-gunmetal p-5 text-center lg:[grid-area:side]';
 // Hidden until it receives keyboard focus; a translate alone left it visible over the header on phones.
 const SKIP_LINK = 'sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 '
-  + 'bg-ivory px-3 py-2 font-bold text-oil';
+  + 'focus:inline-flex focus:min-h-11 focus:items-center bg-ivory px-3 py-2 font-bold text-oil';
 
 // One persistent live region (outside the keyed Cockpit) announces phase, turn and engine danger.
 function announcement(state, me) {

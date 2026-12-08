@@ -3,9 +3,7 @@ import PilotBadge from '../components/PilotBadge.jsx';
 
 const CURTAIN = 'on-dark fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-oil p-6 text-center '
   + 'text-ivory';
-const BUTTON = 'inline-flex min-h-12 items-center justify-center border-2 border-rosso-bright bg-rosso px-6 '
-  + 'py-3 font-display text-lg font-extrabold uppercase tracking-wide text-ivory '
-  + 'hover:bg-rosso-bright active:bg-rosso-deep';
+const BUTTON = 'btn btn-primary min-h-12 px-6 text-lg';
 
 /**
  * Full-screen privacy curtain for hot-seat play: it hides every hand until the next human says it

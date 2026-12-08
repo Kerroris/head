@@ -3,15 +3,15 @@ import { phaseCopy } from '../content/phaseCopy.js';
 import { PHASE_NAMES } from '../lib/race.js';
 
 /**
- * Animated banner with the phase name, what to do and why. It is a polite live region, so each
- * change of phase is announced. `context` is the argument of phaseCopy. A new text slides in from the
+ * Animated banner with the phase name, what to do and why. It is not a live region: RaceScreen has
+ * the one persistent region that announces phase and turn. `context` is the argument of phaseCopy. A new text slides in from the
  * left while a light stripe sweeps across.
  */
 export default function PhaseBanner({ state, mode, context }) {
   const copy = phaseCopy(mode, context);
   const key = mode + (context.active ? context.active.id : '');
   return (
-    <div aria-live="polite" className="panel-raised relative overflow-hidden border-l-4 border-l-rosso-bright px-4 py-3">
+    <div className="panel-raised relative overflow-hidden border-l-4 border-l-rosso-bright px-4 py-3">
       <p className="eyebrow text-brass-light">{PHASE_NAMES[state.phase]} · ronda {state.round}</p>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div

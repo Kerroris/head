@@ -10,13 +10,13 @@ const ITEM = {
   },
 };
 
-// Phones: one row that scrolls sideways, cards snap into place. Wider screens: a grid. The row keeps
-// room for a lifted card's focus outline (lift 12 px + outline 3 px + offset 2 px) on every side; the
-// ::after spacer keeps that room at the end of the row, where some engines drop the padding.
-const ROW = '-mx-2 flex snap-x snap-mandatory scroll-px-2 gap-2 overflow-x-auto px-2 pb-2 pt-6 '
-  + "after:w-1 after:shrink-0 after:content-[''] "
-  + 'sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 sm:after:hidden lg:grid-cols-4 xl:grid-cols-5';
-const SLOT = 'w-[76px] shrink-0 snap-start sm:w-auto';
+// One row that scrolls sideways at every size; cards snap into place and take their width from the
+// --card-w variable of the tray (76 px by default). The row keeps room for a lifted card's focus outline
+// (lift 12 px + outline 5 px) on every side: padding all around plus an ::after spacer, because some
+// engines drop the end padding of a scrolling flex row.
+const ROW = 'flex snap-x snap-mandatory scroll-px-3 gap-2 overflow-x-auto px-3 pb-3 pt-6 '
+  + "after:w-px after:shrink-0 after:content-['']";
+const SLOT = 'w-[var(--card-w,76px)] shrink-0 snap-start';
 
 /**
  * The viewer's hand. `canPick(card, index)` says whether a card can be toggled and

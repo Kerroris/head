@@ -2,42 +2,9 @@ import Motor from '../lib/motor.js';
 import { planForecast, slipForecast } from '../lib/forecast.js';
 import { hasHeatInHand } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
+import ActionButton from './ActionButton.jsx';
 
 const SENDING = 'Enviando…';
-const BUTTON = 'flex w-full items-center justify-center border-2 px-3 py-2 text-center font-display '
-  + 'font-extrabold uppercase leading-tight tracking-wide transition-colors ';
-const BUTTON_PRIMARY = 'min-h-12 border-rosso-bright bg-rosso text-lg text-ivory hover:bg-rosso-bright '
-  + 'active:bg-rosso-deep disabled:border-rivet disabled:bg-gunmetal disabled:text-steel';
-const BUTTON_GHOST = 'min-h-11 border-rivet bg-transparent text-ivory hover:border-brass hover:bg-gunmetal '
-  + 'active:bg-oil disabled:text-steel disabled:opacity-80';
-
-const hintTone = (isDisabled, isReady) => {
-  if (isDisabled) return 'font-bold text-ivory';
-  return isReady ? 'font-bold text-signal' : 'text-steel';
-};
-
-/**
- * Phase button: red when it is the main action, ghost otherwise. Underneath, a line (live only on the main
- * button, so a busy state is read once) says why it is disabled or, when it is not, what it will do (`isReady` paints that line green).
- */
-function PhaseButton({ label, hint, disabledReason = '', primary = false, isReady = false, onClick }) {
-  const isDisabled = Boolean(disabledReason);
-  return (
-    <div>
-      <button
-        type="button"
-        disabled={isDisabled}
-        onClick={onClick}
-        className={BUTTON + (primary ? BUTTON_PRIMARY : BUTTON_GHOST)}
-      >
-        {label}
-      </button>
-      <p aria-live={primary ? 'polite' : undefined} className={'mt-0.5 text-xs ' + hintTone(isDisabled, isReady)}>
-        {isDisabled ? disabledReason : hint}
-      </p>
-    </div>
-  );
-}
 
 function forecastText(forecast, speed) {
   if (forecast.count === 0) return 'Elige cartas para ver la velocidad prevista.';
@@ -57,7 +24,7 @@ function PlanActions({ state, me, gear, selected, busy, onPlan }) {
         Marcha {gear}: juegas {gear} carta{plural} ({selected.length}/{gear})
       </p>
       <p className="min-h-5 text-sm text-steel">{forecastText(forecast, speed)}</p>
-      <PhaseButton
+      <ActionButton
         primary
         isReady
         label={'Confirmar ' + gear + ' carta' + plural}
@@ -114,7 +81,7 @@ function ReactActions({ me, turn, busy, onAction }) {
       <p className="text-sm font-bold text-ivory">Elige tus ajustes y termina la reacción.</p>
       <div className="grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2">
         {reactButtons(me, turn).map((button) => (
-          <PhaseButton
+          <ActionButton
             key={button.type}
             label={button.label}
             hint={button.hint}
@@ -123,7 +90,7 @@ function ReactActions({ me, turn, busy, onAction }) {
           />
         ))}
       </div>
-      <PhaseButton
+      <ActionButton
         primary
         label="Terminar reacción"
         hint="Sigue el rebufo y la revisión de curvas."
@@ -147,14 +114,14 @@ function SlipActions({ state, me, busy, onAction }) {
   return (
     <div className="space-y-2">
       <p className="text-sm font-bold text-ivory">¿Aprovechas el rebufo?</p>
-      <PhaseButton
+      <ActionButton
         primary
         label="Usar rebufo +2"
         hint={slipHint(state, me)}
         disabledReason={reason}
         onClick={() => onAction({ type: 'slip', use: true })}
       />
-      <PhaseButton
+      <ActionButton
         label="No usar"
         hint="Te quedas donde estás."
         disabledReason={reason}
@@ -174,7 +141,7 @@ function DiscardActions({ selected, busy, onAction }) {
   return (
     <div className="space-y-2">
       <p className="text-sm font-bold text-ivory">Marca las cartas de velocidad que quieras descartar.</p>
-      <PhaseButton
+      <ActionButton
         primary
         label="Descartar y terminar turno"
         hint={discardHint(count)}
