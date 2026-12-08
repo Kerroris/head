@@ -21,6 +21,8 @@ export default function useHomeForm(invitedCode) {
   const [humans, setHumans] = useState(1);
   const [gameMode, setGameMode] = useState(DEFAULT_MODE);
   const [names, setNames] = useState([]);
+  const [teams, setTeams] = useState(() => Motor.colors.map((_, team) => team));
+  const [onlineTeam, setOnlineTeam] = useState();
   const [code, setCode] = useState(invitedCode);
 
   const selectTrack = (index) => {
@@ -35,6 +37,16 @@ export default function useHomeForm(invitedCode) {
     setNames((current) => {
       const next = [...current];
       next[index] = value;
+      return next;
+    });
+  };
+  const setHumanTeam = (index, team) => {
+    setTeams((current) => {
+      const previousSeat = current.indexOf(team);
+      if (previousSeat < humans && previousSeat !== index) return current;
+      const next = [...current];
+      next[previousSeat] = current[index];
+      next[index] = team;
       return next;
     });
   };
@@ -55,15 +67,17 @@ export default function useHomeForm(invitedCode) {
     count,
     mode: gameMode,
     humans,
+    teams: teams.slice(0, humans),
     names: Array.from({ length: humans }, (_, index) => cleanName(names[index] || '')),
   });
-  const createPayload = () => ({ name: cleanName(name), track, laps: raceLaps, count, mode: gameMode });
-  const joinPayload = () => ({ code: normalizeCode(code), name: cleanName(name) });
+  const createPayload = () => ({ name: cleanName(name), track, laps: raceLaps, count, mode: gameMode, team: onlineTeam });
+  const joinPayload = () => ({ code: normalizeCode(code), name: cleanName(name), team: onlineTeam });
 
   return {
     mode, setMode, onlineAction, setOnlineAction, track, selectTrack, laps, setLaps,
     count, selectCount, humans, setHumans, names, setHumanName, name, gameMode, setGameMode, fixedLaps,
     code, setCode: (value) => setCode(normalizeCode(value).slice(0, ROOM_CODE_LENGTH)),
     isJoining, joinProblem, localConfig, createPayload, joinPayload,
+    teams, setHumanTeam, onlineTeam, setOnlineTeam,
   };
 }

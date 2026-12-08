@@ -32,6 +32,7 @@ export default function useRoom() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [joinConflict, setJoinConflict] = useState(null);
   const [connection, setConnection] = useState('ok');
   const latestRequest = useRef(0);
   const isBusy = useRef(false);
@@ -133,9 +134,18 @@ export default function useRoom() {
   }, [enterRoom, noteRateLimit]);
 
   const create = useCallback((config) => enter(() => api.createRoom(config)), [enter]);
-  const join = useCallback((form) => enter(() => api.joinRoom(form)), [enter]);
+  const join = useCallback((form) => enter(async () => {
+    setJoinConflict(null);
+    try {
+      return await api.joinRoom(form);
+    } catch (failure) {
+      if (failure.takenTeams) setJoinConflict({ code: form.code, teams: failure.takenTeams });
+      throw failure;
+    }
+  }), [enter]);
 
   const start = useCallback(() => runAction(() => api.startRace(credentials)), [runAction, credentials]);
+  const changeTeam = useCallback((team) => runAction(() => api.changeTeam(credentials, team)), [runAction, credentials]);
 
   // The server removes the previous host's seat on transfer, so the room is left instead of refetched.
   const transferHost = useCallback(async (targetId) => {
@@ -163,11 +173,14 @@ export default function useRoom() {
   ), [runAction, credentials, view]);
 
   const leave = useCallback(() => forgetSeat(''), [forgetSeat]);
-  const dismissError = useCallback(() => setError(''), []);
+  const dismissError = useCallback(() => {
+    setError('');
+    setJoinConflict(null);
+  }, []);
   const dismissNotice = useCallback(() => setNotice(''), []);
 
   return {
-    credentials, view, busy, error, notice, connection,
-    create, join, start, transferHost, submitPlan, submitAction, leave, dismissError, dismissNotice,
+    credentials, view, busy, error, notice, connection, joinConflict,
+    create, join, start, changeTeam, transferHost, submitPlan, submitAction, leave, dismissError, dismissNotice,
   };
 }

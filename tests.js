@@ -246,4 +246,27 @@ assert(s.round<300,context);
 }
 });
 test('Coches doblados comparten espacio físico sin superponerse',()=>{let s=state();s.players[0].pos=10;s.players[0].lane=0;s.players[1].pos=74;s.players[1].lane=1;M.place(s,s.players[2],74);assert.equal(s.players[2].pos,73);});
+test('Colores elegidos, huecos y equipos públicos',()=>{
+const teams=[8,,0,undefined,5],s=M.create({count:6,humans:5,teams},seed(1));
+const expected=[8,1,0,2,5,3];
+assert.deepStrictEqual(s.players.map(p=>p.team),expected);
+assert.deepStrictEqual(M.publicState(s,2).players.map(p=>p.team),expected);
+assert.deepStrictEqual(teams,[8,,0,undefined,5]);
+});
+test('Colores por omisión siguen el número de asiento',()=>{
+const s=M.create({count:10},seed(1));
+assert(s.players.every(p=>p.team===p.id));
+});
+test('Colores duplicados y configuraciones inválidas se rechazan',()=>{
+for(const teams of [[1,1],[-1],[10],[1.5],['1'],[null],null,{},[0,1,2]]){
+assert.throws(()=>M.create({count:2,teams},seed(1)),/Configuración inválida/);
+}
+});
+test('Una partida guardada sin colores sigue hasta la meta',()=>{
+const rng=seed(3),s=M.create({count:2,humans:0},rng);
+for(const p of s.players)delete p.team;
+M.auto(s,rng);
+assert.equal(s.phase,'finished');
+assert(M.publicState(s,0).players.every(p=>!('team' in p)));
+});
 console.log(passed+' pruebas aprobadas.');

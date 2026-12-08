@@ -4,6 +4,7 @@ import { lanePoint, spacePoint, trackMetrics } from './geometry';
 import { newFinisherIds, newTurnMessages, readTurnEvents } from './fxPlan';
 import { planMoves, readCars, spinningIds } from './moves';
 import { teamColor } from './palette';
+import { teamOf } from '../lib/team.js';
 
 const mix = (from, to, t) => from + (to - from) * t;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -240,7 +241,7 @@ export default function useCarMotion({ state, track, reducedMotion, fx, camera, 
       }
       const line = spacePoint(track, -0.5);
       newFinisherIds(previous, state).forEach((id, index) => {
-        fx.burst(line.x, line.y, [teamColor(id, palette)], 26, index * CONFETTI_STAGGER_MS);
+        fx.burst(line.x, line.y, [teamColor(teamOf(state.players[id]), palette)], 26, index * CONFETTI_STAGGER_MS);
       });
       return events.slipstream;
     };

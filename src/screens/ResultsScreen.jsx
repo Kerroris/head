@@ -4,6 +4,7 @@ import PilotBadge from '../components/PilotBadge.jsx';
 import TeamCar from '../components/TeamCar.jsx';
 import { gameMode } from '../lib/gameModes.js';
 import { trackOf } from '../lib/race.js';
+import { teamOf } from '../lib/team.js';
 
 // Podium columns left to right: second, first, third.
 const PODIUM_SLOTS = [
@@ -37,11 +38,11 @@ function PodiumColumn({ state, place, height, meId, isHotSeat, index }) {
       transition={{ delay: 0.15 * index, type: 'spring', stiffness: 220, damping: 22 }}
       className="flex min-w-0 flex-1 flex-col items-center justify-end"
     >
-      <PilotBadge id={player.id} size={40} />
+      <PilotBadge id={player.id} team={teamOf(player)} size={40} />
       <p className="mt-1 max-w-full truncate text-center font-bold text-ivory">
         {player.name}{youTag(player.id, meId, isHotSeat)}
       </p>
-      <TeamCar id={player.id} width={160} className="relative z-10 -mb-3 mt-1 h-auto w-full max-w-40" />
+      <TeamCar id={player.id} team={teamOf(player)} width={160} className="relative z-10 -mb-3 mt-1 h-auto w-full max-w-40" />
       <div className={'display grid w-full place-items-center rounded-t-md border border-b-0 text-4xl '
         + height + ' ' + PLACE_TONES[place]}
       >
@@ -82,8 +83,8 @@ export default function ResultsScreen({ state, meId, isHotSeat = false, onNewRac
           {rest.map((id, index) => (
             <li key={id} className="flex min-h-12 items-center gap-3 px-3 py-2">
               <span className="display w-8 text-lg text-brass-light">{index + 4}º</span>
-              <PilotBadge id={id} />
-              <TeamCar id={id} width={56} />
+              <PilotBadge id={id} team={teamOf(state.players[id])} />
+              <TeamCar id={id} team={teamOf(state.players[id])} width={56} />
               <span className="font-bold text-ivory">
                 {state.players[id].name}{youTag(id, meId, isHotSeat)}
               </span>

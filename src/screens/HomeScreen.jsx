@@ -1,13 +1,15 @@
 import { Flag } from 'lucide-react';
 import ChoiceGroup from '../components/ChoiceGroup.jsx';
+import ColorPicker from '../components/ColorPicker.jsx';
 import GameModePicker from '../components/GameModePicker.jsx';
 import Notice from '../components/Notice.jsx';
 import TrackPicker from '../components/TrackPicker.jsx';
 import TeamCar from '../components/TeamCar.jsx';
-import { HERO_URL, TEAM_CAR_COUNT, useArt } from '../lib/art.js';
+import { HERO_URL, useArt } from '../lib/art.js';
 import useHomeForm from '../hooks/useHomeForm.js';
 import { ROOM_CODE_LENGTH, ROOM_CODE_PATTERN } from '../lib/invite.js';
 import Motor from '../lib/motor.js';
+import { teamOf } from '../lib/team.js';
 
 const MODES = [
   { value: 'local', label: 'En este dispositivo' },
@@ -138,14 +140,29 @@ function JoinFields({ form }) {
 const GRID = 'hidden grid-cols-5 md:grid-cols-10 items-end gap-1 rounded-lg border border-rivet bg-gradient-to-b from-carbon '
   + 'to-gunmetal px-3 pb-1 pt-2 min-[480px]:grid';
 
-function GridStrip() {
+function GridStrip({ players }) {
   return (
     <div aria-hidden="true" className={GRID}>
-      {Array.from({ length: TEAM_CAR_COUNT }, (_, id) => (
-        <TeamCar key={id} id={id} width={120} decorative className="h-auto w-full" />
+      {players.map((player) => (
+        <TeamCar key={player.id} id={player.id} team={teamOf(player)} width={120} decorative className="h-auto w-full" />
       ))}
     </div>
   );
+}
+
+function ColorFields({ form, busy, taken }) {
+  if (form.mode === 'online') {
+    return (
+      <ColorPicker legend="Color de tu auto" id={0} value={form.onlineTeam}
+        onChange={form.setOnlineTeam} disabled={busy} taken={taken} automatic />
+    );
+  }
+  const teams = form.teams.slice(0, form.humans);
+  return teams.map((team, id) => (
+    <ColorPicker key={id} legend={form.humans === 1 ? 'Color de tu auto' : 'Color del piloto ' + (id + 1)}
+      id={id} value={team} taken={teams.filter((_, index) => index !== id)}
+      onChange={(next) => form.setHumanTeam(id, next)} />
+  ));
 }
 
 /**
@@ -158,9 +175,14 @@ export default function HomeScreen({ room, local, invitedCode }) {
   const submitKey = form.mode === 'local' ? 'local' : form.onlineAction;
   const serverError = form.mode === 'local' ? local.error : room.error;
   const dismissError = form.mode === 'local' ? local.dismissError : room.dismissError;
+  const taken = form.isJoining && room.joinConflict?.code === form.code ? room.joinConflict.teams : [];
+  const cannotJoin = form.isJoining && (Boolean(form.joinProblem) || taken.includes(form.onlineTeam));
+  const humanTeams = form.mode === 'local' ? form.teams.slice(0, form.humans) : [form.onlineTeam ?? 0];
+  const gridTeams = [...humanTeams, ...Motor.colors.map((_, team) => team).filter((team) => !humanTeams.includes(team))];
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    if (room.busy || cannotJoin) return;
     if (form.mode === 'local') local.start(form.localConfig());
     else if (form.isJoining) room.join(form.joinPayload());
     else room.create(form.createPayload());
@@ -185,7 +207,7 @@ export default function HomeScreen({ room, local, invitedCode }) {
           </p>
         </div>
       </section>
-      <GridStrip />
+      <GridStrip players={gridTeams.map((team, id) => ({ id, team }))} />
       <form onSubmit={handleSubmit} className="panel rivets space-y-6 p-5 sm:p-6">
         {room.notice && <Notice tone="error" onDismiss={room.dismissNotice}>{room.notice}</Notice>}
         <ChoiceGroup legend="Dónde juegas" name="mode" options={MODES} value={form.mode} onChange={form.setMode} />
@@ -200,13 +222,14 @@ export default function HomeScreen({ room, local, invitedCode }) {
         )}
         {form.isJoining ? <JoinFields form={form} /> : <RaceSettings form={form} />}
         <NameFields form={form} />
+        <ColorFields form={form} busy={room.busy} taken={taken} />
         {serverError && <Notice tone="error" onDismiss={dismissError}>{serverError}</Notice>}
         {form.isJoining && form.code.length === ROOM_CODE_LENGTH && form.joinProblem && (
           <Notice tone="error">{form.joinProblem}</Notice>
         )}
         <button
           type="submit"
-          disabled={room.busy || (form.isJoining && Boolean(form.joinProblem))}
+          disabled={room.busy || cannotJoin}
           className="btn btn-primary min-h-12 w-full px-6 text-lg sm:w-auto"
         >
           <Flag aria-hidden="true" className="h-4 w-4" />{SUBMIT_LABELS[submitKey]}
