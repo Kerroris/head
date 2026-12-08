@@ -288,8 +288,11 @@
   max-height: none !important;
 }
 
+.board-camera { display: flex; flex-direction: column; }
 .board-camera-trigger { display: none; }
 .board-camera-stack { display: flex; flex-direction: column; }
+.board-camera-locate:not([aria-disabled="true"]) { border-color: var(--color-brass); color: var(--color-brass-light); }
+.board-camera-locate[aria-disabled="true"] { cursor: not-allowed; color: var(--color-steel); opacity: 0.6; }
 .app-header-race-status:empty { display: none; }
 
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {

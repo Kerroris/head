@@ -52,10 +52,12 @@ export default function BoardControls({ canLocate, onZoomIn, onZoomOut, onLocate
     };
   }, [open]);
 
-  const afterUse = (action) => () => {
+  // `restoreFocus` sends focus back to the camera button when the used control disappears with the stack.
+  const afterUse = (action, restoreFocus = true) => () => {
     action();
-    if (open) close(true);
+    if (open) close(restoreFocus);
   };
+  const locateLabel = canLocate ? 'Localizar mi coche' : 'Localizar mi coche: no tienes un coche en pista';
 
   return (
     <div ref={group} className="board-camera absolute right-1 top-1 z-10" data-open={open}>
@@ -68,16 +70,19 @@ export default function BoardControls({ canLocate, onZoomIn, onZoomOut, onLocate
         className={BUTTON + ' board-camera-trigger'}
         onClick={() => { if (open) close(true); else setOpen(true); }}
       />
+      {/* Always visible, also on phones: finding your own car is the control players reach for most. */}
+      <ControlButton
+        icon={LocateFixed}
+        label={locateLabel}
+        // aria-disabled keeps the reason reachable by keyboard and screen readers, unlike `disabled`.
+        aria-disabled={!canLocate}
+        title={canLocate ? 'Localizar mi coche' : 'No tienes un coche en pista'}
+        className={BUTTON + ' board-camera-locate'}
+        onClick={canLocate ? afterUse(onLocate, false) : undefined}
+      />
       <div ref={controls} id={id} role="group" aria-label="Controles del tablero" className="board-camera-stack">
         <ControlButton icon={ZoomOut} label="Alejar" onClick={onZoomOut} />
         <ControlButton icon={ZoomIn} label="Acercar" onClick={onZoomIn} />
-        <ControlButton
-          icon={LocateFixed}
-          label="Localizar mi coche"
-          disabled={!canLocate}
-          title={canLocate ? 'Localizar mi coche' : 'No tienes un coche en pista'}
-          onClick={afterUse(onLocate)}
-        />
         <ControlButton icon={Maximize2} label="Ver todo" onClick={afterUse(onReset)} />
       </div>
     </div>
