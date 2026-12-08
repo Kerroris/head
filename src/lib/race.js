@@ -41,6 +41,19 @@ export function nextCurve(state, player) {
 
 export const readyIds = (state) => state.ready || [];
 
+// The engine retains the previous order during planning.
+export const resolutionOrder = (state) => state.phase === 'planning' ? [] : state.order || [];
+
+export function resolutionLabel(state, meId) {
+  const order = resolutionOrder(state);
+  const index = order.indexOf(state.active);
+  if (index < 0) return null;
+  const position = '(' + (index + 1) + ' de ' + order.length + ')';
+  return state.active === meId
+    ? 'Tu turno ' + position + (index < order.length - 1 ? ' · los coches de atrás esperan' : '')
+    : 'Resolviendo · mueve ' + state.players[state.active].name + ' ' + position;
+}
+
 export const heatInHand = (player) => (player.hand || []).filter((card) => card.type === 'heat').length;
 
 export const hasHeatInHand = (player) => heatInHand(player) > 0;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PHASE_NAMES } from '../../lib/race.js';
+import { PHASE_NAMES, resolutionLabel } from '../../lib/race.js';
 
 export default function RaceAnnouncer({ race, curtain = false }) {
   const { state, meId } = race;
@@ -13,7 +13,8 @@ export default function RaceAnnouncer({ race, curtain = false }) {
   }, [state.results]);
 
   const me = state.players[meId];
-  const turn = state.active === null ? '' : '. Turno de ' + state.players[state.active].name;
+  const resolution = resolutionLabel(state, meId);
+  const turn = resolution ? '. ' + resolution : '';
   const danger = me.engine <= 1 && state.phase !== 'finished' ? '. Motor con ' + me.engine + ' de calor' : '';
 
   return (

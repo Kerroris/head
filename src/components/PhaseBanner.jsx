@@ -1,5 +1,5 @@
 import { gameMode } from '../lib/gameModes.js';
-import { PHASE_NAMES } from '../lib/race.js';
+import { PHASE_NAMES, resolutionLabel } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
 
 const INSTRUCTIONS = {
@@ -13,6 +13,7 @@ const INSTRUCTIONS = {
 
 export default function PhaseBanner({ state, mode, me, position, isJammed }) {
   const active = state.players[state.active];
+  const resolution = resolutionLabel(state, me.id);
   const instruction = isJammed
     ? 'Mano bloqueada: completa la jugada con calor.'
     : INSTRUCTIONS[mode] || (active ? 'Turno de ' + active.name : 'Se resuelve la ronda.');
@@ -20,14 +21,21 @@ export default function PhaseBanner({ state, mode, me, position, isJammed }) {
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-x-2 text-xs font-bold leading-4">
         <p className="min-w-0 text-brass-light">
-          {PHASE_NAMES[state.phase]} · Ronda {state.round}
-          <span className="hidden lg:inline"> · {gameMode(state.mode).name}</span>
+          {resolution || (
+            <>
+              {PHASE_NAMES[state.phase]} · Ronda {state.round}
+              <span className="hidden lg:inline"> · {gameMode(state.mode).name}</span>
+            </>
+          )}
         </p>
         <p className={'shrink-0 lg:hidden ' + (me.engine <= 1 ? 'text-ember-glow' : '')}>
           Calor {me.engine}/{me.heatTotal} · {position}.º
         </p>
       </div>
-      <p className="mt-0.5 text-xs leading-4 text-ivory">{instruction}</p>
+      <p className="mt-0.5 text-xs leading-4 text-ivory">
+        {resolution && <>{PHASE_NAMES[state.phase]} · </>}
+        {instruction}
+      </p>
     </div>
   );
 }
