@@ -13,7 +13,7 @@ Hay tres formas de jugar:
 ## Jugar en red local
 
 1. En el [sitio de Kill Engine](https://kill-engine.vercel.app/), elige **Red local** → **Crear sala**.
-2. Pulsa **Copiar enlace** y compártelo con los jugadores conectados a la misma red. También pueden entrar con el código de la sala.
+2. Los jugadores conectados a la misma red pueden elegir **Red local** → **Unirme a una sala** y seleccionar **Unirme** junto a la sala detectada. También pueden usar el código de la sala o el enlace del anfitrión.
 3. Cuando estén todos, pulsa **Iniciar carrera** y mantén abierta la pestaña del anfitrión.
 
 El sitio usa internet para cargar el juego y conectar los navegadores. Las jugadas viajan directamente por la red local. Si la red de invitados aísla los dispositivos entre sí, conéctalos a una red que permita la comunicación entre ellos.

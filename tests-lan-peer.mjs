@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import Motor from './engine.js';
 import signalModule from './lib/lan-signal.js';
 import memoryModule from './lib/store-memory.js';
 import { localSdp } from './src/lib/lan-channel.js';
 
 const peers = new Map();
+const network = new AsyncLocalStorage();
 let peerId = 0;
 const event = (type, data) => Object.assign(new Event(type), data);
 
@@ -33,6 +35,7 @@ class Peer extends EventTarget {
     super();
     assert.deepEqual(config.iceServers, []);
     this.id = ++peerId;
+    this.network = network.getStore() ?? 'main-network';
     peers.set(this.id, this);
   }
 
@@ -55,6 +58,7 @@ class Peer extends EventTarget {
     }
     const host = peers.get(id);
     assert.equal(host.requester, this);
+    if (host.network !== this.network) throw new Error('No direct route between devices');
     host.channel = new Channel();
     host.channel.remote = this.channel;
     this.channel.remote = host.channel;
@@ -102,9 +106,14 @@ const { code } = created;
 try {
   assert.doesNotMatch(localSdp('v=0\r\na=candidate:1 1 udp 12 192.168.1.20 5000 typ host\r\n' +
     'a=candidate:2 1 udp 12 203.0.113.20 5001 typ srflx\r\n'), /203\.0\.113/);
-  await assert.rejects(guest.joinPeerRoom({ code, name: 'Invitado', team: 0 }), (error) => error.takenTeams.includes(0));
-  const joined = await guest.joinPeerRoom({ code, name: 'Invitado', team: 2 });
+  const nearby = await guest.discoverPeerRooms();
+  assert.deepEqual(nearby, [{ code, host: 'Anfitrión', seats: 1, capacity: 2 }]);
+  assert.deepEqual(await network.run('another-network', () => guest.discoverPeerRooms()), []);
+  const chosenCode = nearby[0].code;
+  await assert.rejects(guest.joinPeerRoom({ code: chosenCode, name: 'Invitado', team: 0 }), (error) => error.takenTeams.includes(0));
+  const joined = await guest.joinPeerRoom({ code: chosenCode, name: 'Invitado', team: 2 });
   assert.equal(joined.seats.length, 2);
+  assert.deepEqual(await guest.discoverPeerRooms(), []);
   const players = [[host, created], [guest, joined]];
   const action = (id, body) => players[id][0].peerRoomRequest(players[id][1], 'act', body);
   const view = (id) => players[id][0].peerRoomRequest(players[id][1], 'view');
@@ -139,7 +148,7 @@ try {
   host = await import('./src/lib/lan-peer.js?role=restored-host');
   assert.equal((await host.peerRoomRequest(created, 'view')).state.phase, 'finished');
   assert.equal((await guest.peerRoomRequest(joined, 'view')).state.phase, 'finished');
-  console.log('OK conexión LAN, manos privadas, carrera sin señalización y reconexión simuladas.');
+  console.log('OK descubrimiento LAN, conexión directa, sala llena, manos privadas y reconexión simuladas.');
 } finally {
   host.closePeerRoom(code);
   guest.closePeerRoom(code);

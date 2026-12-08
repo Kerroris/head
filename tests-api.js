@@ -354,6 +354,21 @@ test('Red local anuncia IPv4 externas únicas y conserva el puerto del servidor'
   assert.deepEqual(listLanOrigins({ address: '10.0.0.40', port: 4567 }, interfaces), ['http://10.0.0.40:4567']);
 });
 
+test('La búsqueda en el servidor LAN devuelve solo salas con lugares libres y carrera pendiente', async () => {
+  const enabled = createServer({ lan: true });
+  const config = { track: 0, laps: 1, count: 2 };
+  await serverRequest(enabled, '/api/create', config);
+  const open = (await serverRequest(enabled, '/api/lan/create', { ...config, name: 'Sala libre' })).data;
+  const full = (await serverRequest(enabled, '/api/lan/create', config)).data;
+  const racing = (await serverRequest(enabled, '/api/lan/create', config)).data;
+  await serverRequest(enabled, '/api/lan/join', { code: full.code });
+  await serverRequest(enabled, '/api/lan/room/' + racing.code, { type: 'start' }, racing.token);
+  assert.deepEqual((await serverRequest(enabled, '/api/lan/discovery')).data, {
+    rooms: [{ code: open.code, host: 'Sala libre', seats: 1, capacity: 2 }],
+  });
+  assert.equal((await serverRequest(enabled, '/api/discovery')).status, 404);
+});
+
 test('La señalización LAN aísla las ofertas por sala y las respuestas por asiento', async () => {
   let time = Date.now();
   const signal = createSignalService(createMemoryStore({ now: () => time }), () => time);
@@ -373,9 +388,30 @@ test('La señalización LAN aísla las ofertas por sala y las respuestas por asi
   await call('answer', { secret, guest: offer.id, sdp });
   assert.deepEqual(await call('receive', { guest: stranger }), { sdp: null });
   assert.deepEqual(await call('receive', { guest }), { sdp });
+  await call('consume', { guest });
+  assert.deepEqual(await call('receive', { guest }), { sdp: null });
+  await call('offer', { guest: stranger, sdp });
   time += 46_000;
   assert.deepEqual(await call('poll', { secret }), { offers: [] });
   assert.deepEqual(await call('receive', { guest }), { sdp: null });
+});
+
+test('El directorio anuncia una sala solo en su red y deja de devolver anuncios vencidos', async () => {
+  let time = Date.now();
+  const signal = createSignalService(createMemoryStore({ now: () => time }), () => time);
+  const code = 'ABC234', secret = 'f'.repeat(64), ip = '2001:db8:23:4::1';
+  await signal(ip, { type: 'register', code, secret, discoverable: true });
+  const discover = (client) => signal(client, { type: 'discover' });
+  assert.deepEqual(await discover('2001:db8:23:4::5'), { codes: [code] });
+  assert.deepEqual(await discover('2001:db8:23:5::5'), { codes: [] });
+  await status(signal(ip, { type: 'advertise', code, secret: 'a'.repeat(64) }), 403);
+  const second = 'ABC235';
+  await signal(ip, { type: 'register', code: second, secret });
+  time += 20_000;
+  await signal(ip, { type: 'advertise', code: second, secret });
+  assert.deepEqual(await discover(ip), { codes: [second, code] });
+  time += 16_000;
+  assert.deepEqual(await discover(ip), { codes: [second] });
 });
 
 test('HTTP ignora encabezados de proxy si trustProxy es false', async () => {

@@ -6,19 +6,22 @@ import { ApiError, request } from './api.js';
 import { connectChannel, describe, lanError, localSdp, newPeer, serveChannel, waitForChannel } from './lan-channel.js';
 
 const { Motor, KillEngineErrors, KillEngineMemoryStore, KillEngineRoomService } = globalThis;
-const { createRoomService, TTL } = KillEngineRoomService(Motor, KillEngineErrors);
+const { createRoomService, joinableRoom, TTL } = KillEngineRoomService(Motor, KillEngineErrors);
 const createMemoryStore = KillEngineMemoryStore(KillEngineErrors.fail);
 
 const HOST_KEY = 'kill-engine-lan-host';
 const PAUSE = 1250;
+const ADVERTISE_EVERY = 10_000;
 const CHANNEL = 'kill-engine';
 const HOST_CLIENT = 'host';
 const randomBytes = (count) => crypto.getRandomValues(new Uint8Array(count));
 const hex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 const sha256 = async (text) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
-const signal = (type, body) => request('/api/lan-signal', {
-  method: 'POST', body: { type, ...body }, signal: AbortSignal.timeout?.(6000),
-});
+function signal(type, body, cancel) {
+  const timeout = AbortSignal.timeout?.(6000);
+  const stop = cancel && timeout ? AbortSignal.any?.([cancel, timeout]) ?? cancel : cancel ?? timeout;
+  return request('/api/lan-signal', { method: 'POST', body: { type, ...body }, signal: stop });
+}
 const wait = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
 let host;
@@ -58,6 +61,7 @@ function createHost(secret) {
 
 function dispatch(session, client, { type, token, body }) {
   const { service, code } = session;
+  if (type === 'peek') return joinableRoom(session.room);
   if (type === 'join') return service.join(client, { ...body, code });
   if (type === 'view') return service.view(client, code, token ?? '');
   if (type === 'act' && body?.type !== 'transferHost') return service.act(client, code, token ?? '', body);
@@ -96,7 +100,14 @@ async function answerOffer(session, { id, sdp }) {
 function listen(session) {
   session.active = true;
   const attempted = new Set();
+  let nextAdvertisement = 0;
   const poll = async () => {
+    if (Date.now() >= nextAdvertisement && joinableRoom(session.room)) {
+      nextAdvertisement = Date.now() + ADVERTISE_EVERY;
+      void signal('advertise', { code: session.code, secret: session.secret }).catch((error) => {
+        if (error.status && error.status !== 404) console.warn('kill-engine: LAN announcement failed', error);
+      });
+    }
     try {
       const { offers } = await signal('poll', { code: session.code, secret: session.secret });
       if (!session.active) return;
@@ -122,7 +133,7 @@ export async function createPeerRoom(body) {
   const session = createHost(hex(randomBytes(32)));
   const view = await session.service.create(HOST_CLIENT, body);
   const { code } = view;
-  await signal('register', { code, secret: session.secret });
+  await signal('register', { code, secret: session.secret, discoverable: true });
   const { room } = await session.store.read(code);
   Object.assign(session, { code, room });
   host = session;
@@ -150,44 +161,77 @@ async function restoreHost(code, token) {
   return session;
 }
 
-function disconnectGuest() {
-  if (!guest) return;
-  const session = guest;
-  guest = null;
+function disconnectGuest(session = guest) {
+  if (!session || session.closed) return;
+  if (guest === session) guest = null;
+  session.closed = true;
   session.peer.close();
 }
 
-async function connectGuest(code, session) {
-  const { peer, channel } = session;
+function guestSession(code) {
+  const peer = newPeer();
+  return { code, peer, channel: peer.createDataChannel(CHANNEL) };
+}
+
+async function connectGuest(session, { probe = false, cancel } = {}) {
+  const { code, peer, channel } = session;
   const guestId = hex(randomBytes(32));
   const sdp = await describe(peer, 'offer');
   const keys = { code, guest: guestId };
-  await signal('offer', { ...keys, sdp });
-  const deadline = Date.now() + 14_000;
-  while (guest === session && Date.now() < deadline) {
-    const answer = await signal('receive', keys);
-    if (answer.sdp) {
-      await peer.setRemoteDescription({ type: 'answer', sdp: localSdp(answer.sdp) });
-      await waitForChannel(channel);
-      return connectChannel(channel, () => { if (guest === session) disconnectGuest(); });
+  if (session.closed) throw lanError();
+  await signal('offer', { ...keys, sdp }, cancel);
+  try {
+    const deadline = Date.now() + (probe ? 6500 : 14_000);
+    while (!session.closed && Date.now() < deadline) {
+      const answer = await signal('receive', keys, cancel);
+      if (answer.sdp) {
+        await peer.setRemoteDescription({ type: 'answer', sdp: localSdp(answer.sdp) });
+        await waitForChannel(channel, probe ? 3500 : undefined);
+        return connectChannel(channel, () => disconnectGuest(session));
+      }
+      await wait(750);
     }
-    await wait(750);
+    throw lanError();
+  } finally {
+    void signal('consume', keys).catch(() => {});
   }
-  throw lanError();
 }
 
 function guestRequest(code, message) {
   if (guest?.code !== code || guest.channel.readyState === 'closed' || guest.peer.connectionState === 'failed') {
     disconnectGuest();
-    const peer = newPeer();
-    const session = { code, peer, channel: peer.createDataChannel(CHANNEL) };
+    const session = guestSession(code);
     guest = session;
-    session.connection = connectGuest(code, session).catch((error) => {
-      if (guest === session) disconnectGuest();
+    session.connection = connectGuest(session).catch((error) => {
+      disconnectGuest(session);
       throw error instanceof ApiError ? error : lanError();
     });
   }
   return guest.connection.then((send) => send(message));
+}
+
+export async function discoverPeerRooms({ cancel, onRoom } = {}) {
+  const { codes } = await signal('discover', {}, cancel);
+  const results = await Promise.all(codes.map(async (code) => {
+    if (cancel?.aborted) return null;
+    const session = guestSession(code);
+    const abort = () => disconnectGuest(session);
+    cancel?.addEventListener('abort', abort, { once: true });
+    try {
+      const send = await connectGuest(session, { probe: true, cancel });
+      const room = await send({ type: 'peek' });
+      if (cancel?.aborted || room?.code !== code || typeof room.host !== 'string' ||
+          !Number.isInteger(room.capacity) || !Number.isInteger(room.seats) || room.seats >= room.capacity) return null;
+      onRoom?.(room);
+      return room;
+    } catch {
+      return null;
+    } finally {
+      cancel?.removeEventListener('abort', abort);
+      disconnectGuest(session);
+    }
+  }));
+  return results.filter(Boolean);
 }
 
 export const joinPeerRoom = (body) => guestRequest(body.code, { type: 'join', body });

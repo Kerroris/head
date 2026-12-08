@@ -2,6 +2,7 @@ import { Flag } from 'lucide-react';
 import ChoiceGroup from '../components/ChoiceGroup.jsx';
 import ColorPicker from '../components/ColorPicker.jsx';
 import GameModePicker from '../components/GameModePicker.jsx';
+import NearbyRooms from '../components/NearbyRooms.jsx';
 import Notice from '../components/Notice.jsx';
 import TrackPicker from '../components/TrackPicker.jsx';
 import TeamCar from '../components/TeamCar.jsx';
@@ -21,6 +22,7 @@ const ROOM_ACTIONS = [
   { value: 'create', label: 'Crear sala' },
   { value: 'join', label: 'Unirme con código' },
 ];
+const LAN_ACTIONS = [ROOM_ACTIONS[0], { value: 'join', label: 'Unirme a una sala' }];
 const LAP_OPTIONS = [1, 2, 3, 4].map((value) => ({ value, label: String(value) }));
 const CAR_OPTIONS = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => ({ value, label: String(value) }));
 
@@ -216,6 +218,11 @@ export default function HomeScreen({ room, local, invite }) {
   const humanTeams = form.inRoomMode ? [form.roomTeam ?? 0] : form.teams.slice(0, form.humans);
   const gridTeams = [...humanTeams, ...Motor.colors.map((_, team) => team).filter((team) => !humanTeams.includes(team))];
 
+  const joinNearby = (code) => {
+    form.setCode(code);
+    void room.join(roomMode, { ...form.joinPayload(), code });
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     if (room.busy || cannotJoin || !canConfigure) return;
@@ -257,8 +264,11 @@ export default function HomeScreen({ room, local, invite }) {
         {canConfigure && (
           <>
             {form.inRoomMode && (
-              <ChoiceGroup legend="Sala" name="room-action" options={ROOM_ACTIONS}
+              <ChoiceGroup legend="Sala" name="room-action" options={isLan ? LAN_ACTIONS : ROOM_ACTIONS}
                 value={form.roomAction} onChange={form.setRoomAction} />
+            )}
+            {form.isJoining && isLan && (
+              <NearbyRooms key={roomMode} mode={roomMode} autoSearch={!invite?.code} busy={room.busy} onJoin={joinNearby} />
             )}
             {form.isJoining ? <JoinFields form={form} /> : <RaceSettings form={form} />}
             <NameFields form={form} />

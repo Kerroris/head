@@ -46,6 +46,13 @@ export async function getLanOrigins() {
   return data.origins;
 }
 
+export async function discoverLanRooms(mode, { cancel, onRoom }) {
+  if (mode === 'peer') return (await import('./lan-peer.js')).discoverPeerRooms({ cancel, onRoom });
+  const { rooms } = await request('/api/lan/discovery', { signal: cancel });
+  rooms.forEach(onRoom);
+  return rooms;
+}
+
 export const createRoom = async (roomMode, body) => roomMode === 'peer'
   ? (await import('./lan-peer.js')).createPeerRoom(body)
   : request(apiRoot(roomMode) + '/create', { method: 'POST', body });

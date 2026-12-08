@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { createApi, send } = require('./lib/http');
-const { createRoomService } = require('./lib/rooms');
+const { createRoomService, joinableRoom } = require('./lib/rooms');
 const { createMemoryStore } = require('./lib/store-memory');
 
 const dist = path.join(__dirname, 'dist');
@@ -26,6 +26,7 @@ const STATIC_HEADERS = {
 
 function routeApi(api, pathname, req, res) {
   if (pathname === '/health') return api.health(req, res);
+  if (pathname === '/discovery' && api.discovery) return api.discovery(req, res);
   if (pathname === '/create') return api.create(req, res);
   if (pathname === '/join') return api.join(req, res);
   const room = /^\/room\/([^/]+)$/.exec(pathname);
@@ -82,9 +83,11 @@ function listLanOrigins(listener, interfaces = os.networkInterfaces()) {
 // Creates the server without binding a port, with one store per API namespace.
 function createServer({ lan = false, trustProxy = false } = {}) {
   const api = createApi(createRoomService(createMemoryStore()), { trustProxy });
-  const lanApi = lan ? createApi(createRoomService(createMemoryStore()), {
+  const lanStore = lan ? createMemoryStore() : null;
+  const lanApi = lanStore ? createApi(createRoomService(lanStore), {
     trustProxy: false,
     health: () => ({ ok: true, origins: listLanOrigins(server.address()) }),
+    discover: () => ({ rooms: lanStore.list().map(joinableRoom).filter(Boolean) }),
   }) : null;
 
   const server = http.createServer((req, res) => {

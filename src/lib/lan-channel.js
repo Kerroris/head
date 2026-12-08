@@ -46,8 +46,8 @@ export async function describe(peer, type) {
   return localSdp(peer.localDescription.sdp);
 }
 
-export const waitForChannel = (channel) =>
-  waitFor(channel, 'open', () => channel.readyState === 'open', 8000);
+export const waitForChannel = (channel, timeout = 8000) =>
+  waitFor(channel, 'open', () => channel.readyState === 'open', timeout);
 
 export function serveChannel(channel, dispatch) {
   channel.addEventListener('message', async ({ data }) => {
