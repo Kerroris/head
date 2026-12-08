@@ -12,6 +12,7 @@
     "test": "node tests.js",
     "test:api": "node tests-api.js",
     "test:lan": "node tests-lan-peer.mjs",
+    "test:tutorial": "node tests-tutorial.mjs",
     "test:network": "node tests-network.js",
     "test:simultaneous": "node tests-concurrent.js",
     "check:sound": "node scripts/check-sound-bank.mjs",

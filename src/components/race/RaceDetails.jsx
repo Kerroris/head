@@ -5,13 +5,14 @@ import Standings from '../Standings.jsx';
 import TurnFeed from '../TurnFeed.jsx';
 import { nextCurve, spaceOf, spacesToFinish, trackOf } from '../../lib/race.js';
 import { loadCarDetails, saveCarDetails } from '../../lib/storage.js';
+import { permits } from '../../tutorial/controls.js';
 
 const VIEWS = [
   ['standings', 'Clasificación'],
   ['log', 'Registro'],
 ];
 
-export default function RaceDetails({ state, me, mode, raceId, isHotSeat }) {
+export default function RaceDetails({ state, me, mode, raceId, isHotSeat, allowed, tutorial }) {
   const [view, setView] = useState(null);
   const [open, setOpen] = useState(loadCarDetails);
   const desktopId = useId();
@@ -63,6 +64,7 @@ export default function RaceDetails({ state, me, mode, raceId, isHotSeat }) {
       <section className="race-car-details hidden shrink-0 rounded-md border border-rivet bg-carbon lg:block">
         <button
           type="button"
+          disabled={Boolean(allowed)}
           aria-expanded={Boolean(open.desktop)}
           aria-controls={desktopId}
           onClick={() => toggle('desktop')}
@@ -82,6 +84,8 @@ export default function RaceDetails({ state, me, mode, raceId, isHotSeat }) {
           <button
             key={id}
             type="button"
+            data-tutorial={tutorial && id === 'standings' ? id : undefined}
+            disabled={!permits(allowed, id)}
             aria-haspopup="dialog"
             onClick={() => setView(id)}
             className={'race-tab btn btn-ghost px-1 text-xs tracking-normal ' + (id === 'standings' ? 'lg:hidden' : '')}
@@ -92,6 +96,7 @@ export default function RaceDetails({ state, me, mode, raceId, isHotSeat }) {
         <button
           ref={phoneButton}
           type="button"
+          disabled={Boolean(allowed)}
           aria-expanded={Boolean(open.phone && !view)}
           aria-controls={phoneId}
           onClick={() => toggle('phone')}

@@ -7,6 +7,7 @@ import Motor from '../lib/motor.js';
 import { heatInHand, rankPlayers } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
 import { playSound } from '../lib/sound.js';
+import { actionAnchor, permits, permitsCard } from '../tutorial/controls.js';
 import EngineMeter from './EngineMeter.jsx';
 import GearShifter from './GearShifter.jsx';
 import Hand from './Hand.jsx';
@@ -37,22 +38,28 @@ const countOf = (hand, type) => (hand || []).filter((card) => card.type === type
  */
 export default function Cockpit({
   state, me, mode, busy, onPlan, onAction, raceId, isHotSeat, raceStatusSlot, deadline, children,
+  allowed, tutorialInput, hidePreview,
 }) {
-  const [gear, setGear] = useState(me.gear);
+  const [localGear, setGear] = useState(me.gear);
   const raceAudio = useContext(RaceAudioContext);
   const [leaving, setLeaving] = useState([]);
-  const { selected, toggle, clear } = useCardSelection();
+  const { selected: localSelected, toggle, clear } = useCardSelection();
+  const isPlanning = mode === MODES.PLAN;
+  const isDiscarding = mode === MODES.DISCARD;
+  const tutorial = Boolean(tutorialInput);
+  const tutorialDraft = isPlanning || isDiscarding ? tutorialInput?.draft : undefined;
+  const gear = tutorialDraft?.gear ?? localGear;
+  const selected = tutorialDraft?.cards ?? localSelected;
   const reducedMotion = usePrefersReducedMotion();
   const compactLandscape = useSyncExternalStore(subscribeLandscape, isLandscape, noLandscape);
   const timer = useRef(0);
-  const isPlanning = mode === MODES.PLAN;
-  const isDiscarding = mode === MODES.DISCARD;
   const showHand = mode !== MODES.REACT && mode !== MODES.SLIP;
   const isJammed = isPlanning && Motor.blocked(me, gear);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const canPick = (card) => {
+  const canPick = (card, index) => {
+    if (!permitsCard(allowed, index)) return false;
     if (isPlanning) return card.type !== 'heat' || isJammed;
     return isDiscarding && card.type === 'speed';
   };
@@ -60,6 +67,7 @@ export default function Cockpit({
   if (isPlanning) blockedReason = HEAT_REASON;
   if (isDiscarding) blockedReason = DISCARD_REASON;
   const handleGear = (next) => {
+    if (!permits(allowed, 'gear') || (tutorialInput && !tutorialInput.onGear(next))) return;
     const crossesGate = (next <= 2) !== (gear <= 2);
     playSound(crossesGate ? 'gearAcross' : 'gear', { volume: 0.70, rate: 0.96 + next * 0.025 });
     raceAudio?.chooseGear(next);
@@ -70,10 +78,16 @@ export default function Cockpit({
     const limit = isPlanning ? gear : Infinity;
     const picked = selected.includes(index);
     if (!picked && selected.length >= limit) return;
+    if (tutorialDraft) {
+      const cards = picked ? selected.filter((id) => id !== index) : [...selected, index];
+      if (!tutorialInput.onCard(cards)) return;
+    } else {
+      toggle(index, limit);
+    }
     playSound(picked ? 'cardBack' : 'card', { volume: 0.53, rate: 0.96 + (index % 5) * 0.025 });
-    toggle(index, limit);
   };
   const handlePlan = async (plan) => {
+    if (!permits(allowed, 'confirm')) return;
     if (await onPlan(plan)) playSound('confirm', { volume: 0.66 });
   };
   const submitAction = async (action) => {
@@ -85,7 +99,7 @@ export default function Cockpit({
   };
   // Timed actions reach the authority before any discard animation.
   const handleAction = (action) => {
-    if (leaving.length) return;
+    if (leaving.length || !permits(allowed, actionAnchor(action))) return;
     if (action.type !== 'discard' || !selected.length || reducedMotion || Number.isFinite(deadline)) {
       submitAction(action);
       return;
@@ -103,6 +117,8 @@ export default function Cockpit({
       chosenGear={gear}
       engineHeat={me.engine}
       interactive={isPlanning}
+      data-tutorial={tutorial ? 'gear' : undefined}
+      allowed={allowed}
       onSelect={handleGear}
     />
   );
@@ -114,6 +130,9 @@ export default function Cockpit({
       gear={gear}
       selected={selected}
       busy={busy || leaving.length > 0}
+      tutorial={tutorial}
+      allowed={allowed}
+      hidePreview={hidePreview}
       onPlan={handlePlan}
       onAction={handleAction}
     />
@@ -122,17 +141,17 @@ export default function Cockpit({
   const status = (
     <aside className="race-side flex min-h-0 min-w-0 flex-col gap-1.5 lg:gap-2" aria-label="Estado de carrera">
       <section className="race-phase rounded-md border border-rivet border-l-rosso-bright bg-carbon px-2 py-1 lg:px-2 lg:py-1.5">
-        <PhaseBanner state={state} mode={mode} me={me} position={position} isJammed={isJammed} deadline={deadline} />
+        <PhaseBanner state={state} mode={mode} me={me} position={position} isJammed={isJammed} deadline={deadline} tutorial={tutorial} />
       </section>
       <section
         aria-label="Cabina"
         className="hidden shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-2 rounded-md border border-rivet bg-carbon p-2 lg:grid"
       >
-        <EngineMeter engine={me.engine} total={me.heatTotal} handHeat={heatInHand(me)}
+        <EngineMeter data-tutorial={tutorial ? 'heat' : undefined} engine={me.engine} total={me.heatTotal} handHeat={heatInHand(me)}
           handStress={countOf(me.hand, 'stress')} />
         {shifter}
       </section>
-      <RaceDetails state={state} me={me} mode={mode} raceId={raceId} isHotSeat={isHotSeat} />
+      <RaceDetails state={state} me={me} mode={mode} raceId={raceId} isHotSeat={isHotSeat} allowed={allowed} tutorial={tutorial} />
       <section aria-labelledby="race-standings-title" className="hidden min-h-0 flex-col gap-1 lg:flex">
         <h2 id="race-standings-title" className="display text-sm text-steel">Clasificación</h2>
         <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
@@ -151,13 +170,15 @@ export default function Cockpit({
         className="race-dock min-w-0 rounded-md border border-rivet bg-carbon"
       >
         {isPlanning && <div className="race-dock-shifter px-2 pt-1 lg:hidden">{shifter}</div>}
-        <section aria-label="Cartas en mano" data-show={showHand} className={'race-hand min-w-0 bg-gunmetal ' + (showHand ? '' : 'max-lg:hidden')}>
+        <section data-tutorial={tutorial ? 'hand' : undefined} aria-label="Cartas en mano" data-show={showHand} className={'race-hand min-w-0 bg-gunmetal ' + (showHand ? '' : 'max-lg:hidden')}>
           <Hand
             hand={me.hand || []}
             selected={selected}
             leaving={leaving}
             canPick={canPick}
             blockedReason={blockedReason}
+            tutorial={tutorial}
+            allowed={allowed}
             onToggle={handleCard}
           />
         </section>

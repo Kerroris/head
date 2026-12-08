@@ -28,10 +28,11 @@ function isGearKeyIgnored(event) {
   return Boolean(document.querySelector('dialog[open], [aria-modal="true"]'));
 }
 
-export default function GearShifter({ currentGear, chosenGear, engineHeat, interactive, onSelect }) {
+export default function GearShifter({ currentGear, chosenGear, engineHeat, interactive, onSelect, allowed, 'data-tutorial': tutorialAnchor }) {
   const group = useRef(null);
   const previous = useRef(chosenGear);
   const reducedMotion = usePrefersReducedMotion();
+  const allowedToShift = !allowed || allowed.has('gear');
   const travel = useMemo(() => leverTravel(previous.current, chosenGear, reducedMotion), [chosenGear, reducedMotion]);
   useEffect(() => {
     previous.current = chosenGear;
@@ -41,7 +42,7 @@ export default function GearShifter({ currentGear, chosenGear, engineHeat, inter
   latest.current = { currentGear, chosenGear, engineHeat, onSelect };
 
   useEffect(() => {
-    if (!interactive) return undefined;
+    if (!interactive || !allowedToShift) return undefined;
     const handleKey = (event) => {
       const gear = Number(event.key);
       if (!group.current?.getClientRects().length || !GEARS.includes(gear) || isGearKeyIgnored(event)) return;
@@ -55,14 +56,14 @@ export default function GearShifter({ currentGear, chosenGear, engineHeat, inter
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [interactive]);
+  }, [interactive, allowedToShift]);
 
-  if (!interactive) return <p className="text-sm font-bold">Marcha actual {currentGear}</p>;
+  if (!interactive) return <p data-tutorial={tutorialAnchor} className="text-sm font-bold">Marcha actual {currentGear}</p>;
 
   const options = GEARS.map((gear) => gearOption(currentGear, gear, engineHeat));
   const handleArrow = (event) => {
     const direction = ARROWS[event.key];
-    if (!direction || isGearKeyIgnored(event)) return;
+    if (!allowedToShift || !direction || isGearKeyIgnored(event)) return;
     event.preventDefault();
     const enabled = GEARS.filter((_, index) => !options[index].disabled);
     const index = enabled.indexOf(chosenGear);
@@ -72,7 +73,7 @@ export default function GearShifter({ currentGear, chosenGear, engineHeat, inter
   };
 
   return (
-    <div ref={group} role="radiogroup" aria-label="Selector de marcha"
+    <div ref={group} data-tutorial={tutorialAnchor} role="radiogroup" aria-label="Selector de marcha"
       onKeyDown={handleArrow} className="gear-plate rivets">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full">
@@ -87,7 +88,7 @@ export default function GearShifter({ currentGear, chosenGear, engineHeat, inter
           <button
             key={gear}
             type="button"
-            disabled={option.disabled}
+            disabled={!allowedToShift || option.disabled}
             role="radio"
             aria-checked={chosen}
             tabIndex={chosen ? 0 : -1}

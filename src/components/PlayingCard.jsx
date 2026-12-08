@@ -25,13 +25,14 @@ const stateOf = (selected, disabled) => {
  * (short Spanish text) is announced for them and marked with a small lock. `leaving` makes the card fly
  * out (discard). Every state is in the accessible name or in aria-pressed, never in colour only.
  */
-export default function PlayingCard({ card, selected, disabled, blockedReason, leaving, onToggle }) {
+export default function PlayingCard({ card, selected, disabled, blockedReason, leaving, onToggle, 'data-tutorial': tutorialAnchor }) {
   const isLocked = disabled && Boolean(blockedReason);
   const label = cardLabel(card) + (isLocked ? '. Bloqueada: ' + blockedReason : '');
   const state = stateOf(selected, disabled);
   return (
     <motion.button
       type="button"
+      data-tutorial={tutorialAnchor}
       disabled={disabled}
       aria-pressed={selected}
       aria-label={label}

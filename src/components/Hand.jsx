@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { permitsCard } from '../tutorial/controls.js';
 import PlayingCard from './PlayingCard.jsx';
 
 const LIST = { hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.05 } } };
@@ -22,7 +23,7 @@ const SLOT = 'w-[var(--card-w,76px)] shrink-0 snap-start';
  * The viewer's hand. `canPick(card, index)` says whether a card can be toggled and
  * `blockedReason` explains why not. Cards are dealt in with a stagger; indexes in `leaving` fly out.
  */
-export default function Hand({ hand, selected, leaving = [], canPick, blockedReason, onToggle }) {
+export default function Hand({ hand, selected, leaving = [], canPick, blockedReason, onToggle, tutorial, allowed }) {
   if (!hand.length) {
     return <p className="py-3 text-center text-sm font-semibold text-steel">Sin cartas en la mano.</p>;
   }
@@ -31,11 +32,12 @@ export default function Hand({ hand, selected, leaving = [], canPick, blockedRea
       {hand.map((card, index) => (
         <motion.li key={index + '-' + card.type + '-' + card.value} variants={ITEM} className={SLOT}>
           <PlayingCard
+            data-tutorial={tutorial ? 'card-' + index : undefined}
             card={card}
             selected={selected.includes(index)}
             leaving={leaving.includes(index)}
             disabled={!canPick(card, index)}
-            blockedReason={blockedReason}
+            blockedReason={permitsCard(allowed, index) ? blockedReason : 'Sigue la indicación de la guía.'}
             onToggle={() => onToggle(index)}
           />
         </motion.li>

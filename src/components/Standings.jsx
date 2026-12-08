@@ -14,13 +14,13 @@ function describeStatus(state, player, leader, ready, actingId, turnIndex) {
   return gap > 0 ? '+' + gap + ' cas.' : 'Líder';
 }
 
-export default function Standings({ state, meId, isHotSeat }) {
+export default function Standings({ state, meId, isHotSeat, 'data-tutorial': tutorialAnchor }) {
   const ranked = rankPlayers(state);
   const actingId = isHotSeat && state.phase === 'planning' ? meId : state.active;
   const ready = new Set(readyIds(state));
   const order = resolutionOrder(state);
   return (
-    <ol aria-label="Clasificación" className="divide-y divide-rivet rounded border border-rivet bg-oil">
+    <ol data-tutorial={tutorialAnchor} aria-label="Clasificación" className="divide-y divide-rivet rounded border border-rivet bg-oil">
       {ranked.map((player, index) => (
         <li
           key={player.id}

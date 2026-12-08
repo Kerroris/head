@@ -8,6 +8,7 @@ const LOCAL_KEY = 'motor-rojo-local-v3';
 const CAR_DETAILS_KEY = 'motor-rojo-car-details-v3';
 const SOUND_KEY = 'motor-rojo-sound';
 const SOUND_LEVELS_KEY = 'motor-rojo-sound-levels-v3';
+const TUTORIAL_KEY = 'motor-rojo-tutorial-v1';
 
 function readJson(key) {
   try {
@@ -46,6 +47,9 @@ export function loadLocalGame() {
 
 // Pass null to discard the saved game.
 export const saveLocalGame = (state) => writeJson(LOCAL_KEY, state);
+
+export const loadTutorialProgress = () => readJson(TUTORIAL_KEY);
+export const saveTutorialProgress = (progress) => writeJson(TUTORIAL_KEY, progress);
 
 export const loadCarDetails = () => readJson(CAR_DETAILS_KEY) || {};
 

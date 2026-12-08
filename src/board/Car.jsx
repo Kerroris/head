@@ -7,9 +7,9 @@ import { BRASS, IVORY, OIL, carShape } from './palette';
  * the body and its shadow, so the viewer ring and the gear badge always stay upright. The shadow is
  * a separate node because it keeps a fixed offset (light from the top left) while the car turns.
  */
-function Car({ id, name, gear, color, shape = carShape(id), scale, isMe, spaceLabel, binding }) {
+function Car({ id, name, gear, color, shape = carShape(id), scale, isMe, spaceLabel, binding, 'data-tutorial': tutorialAnchor }) {
   return (
-    <g ref={binding.groupRef} role="img" aria-label={`${name}, marcha ${gear}, ${spaceLabel}`}>
+    <g ref={binding.groupRef} data-tutorial={tutorialAnchor} role="img" aria-label={`${name}, marcha ${gear}, ${spaceLabel}`}>
       <g transform={`scale(${scale})`}>
         <g ref={binding.shadowRef} opacity="0.4">
           <rect x="-24" y="-12" width="48" height="24" rx="9" fill={OIL} />

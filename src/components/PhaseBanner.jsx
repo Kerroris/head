@@ -39,7 +39,7 @@ function TurnCountdown({ deadline }) {
 }
 
 /** Presents the current phase and the authority's deadline within the existing status row. */
-export default function PhaseBanner({ state, mode, me, position, isJammed, deadline }) {
+export default function PhaseBanner({ state, mode, me, position, isJammed, deadline, tutorial }) {
   const active = state.players[state.active];
   const resolution = resolutionLabel(state, me.id);
   const instruction = isJammed
@@ -53,11 +53,12 @@ export default function PhaseBanner({ state, mode, me, position, isJammed, deadl
   const place = position + '.º';
   const compactDetails = [place, resolution, instruction].filter(Boolean).join(' · ');
   const isTimed = Number.isFinite(deadline);
+  const heatAnchor = tutorial ? 'heat' : undefined;
 
   return (
-    <div className="min-w-0">
+    <div data-tutorial={tutorial ? 'phase' : undefined} className="min-w-0">
       <div className="flex min-w-0 items-start gap-2">
-        <p className="race-phase-compact hidden min-w-0 flex-1 items-center gap-1 text-xs font-bold text-brass-light"
+        <p data-tutorial={heatAnchor} className="race-phase-compact hidden min-w-0 flex-1 items-center gap-1 text-xs font-bold text-brass-light"
           title={`${phase} · ${heat} · ${compactDetails}`}>
           <span className="race-phase-name shrink-0 whitespace-nowrap">{compactPhase}</span>
           <span className={'race-phase-heat shrink-0 whitespace-nowrap' + (me.engine <= 1 ? ' text-ember-glow' : '')}>{heat}</span>
@@ -73,7 +74,7 @@ export default function PhaseBanner({ state, mode, me, position, isJammed, deadl
               </>
             )}
           </p>
-          <p className={'shrink-0 lg:hidden ' + (me.engine <= 1 ? 'text-ember-glow' : '')}>
+          <p data-tutorial={heatAnchor} className={'shrink-0 lg:hidden ' + (me.engine <= 1 ? 'text-ember-glow' : '')}>
             {heat} · {place}
           </p>
         </div>

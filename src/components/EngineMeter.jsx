@@ -1,7 +1,7 @@
-export default function EngineMeter({ engine, total, handHeat, handStress }) {
+export default function EngineMeter({ engine, total, handHeat, handStress, 'data-tutorial': tutorialAnchor }) {
   const danger = engine <= 1;
   return (
-    <div>
+    <div data-tutorial={tutorialAnchor}>
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <p className={'flex items-baseline gap-1 text-sm font-bold ' + (danger ? 'text-ember-glow' : '')}>
           Calor <span className="display text-2xl leading-none">{engine}</span>/{total}

@@ -3,6 +3,7 @@ import { planForecast, slipForecast, turnCurveHeat } from '../lib/forecast.js';
 import { slipGain } from '../lib/gameModes.js';
 import { hasHeatInHand } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
+import { actionAnchor, permits } from '../tutorial/controls.js';
 import ActionButton from './ActionButton.jsx';
 
 const SENDING = 'Enviando…';
@@ -14,18 +15,19 @@ function forecastText(forecast, speed) {
   return 'Velocidad ' + speed + ' · curvas: ' + forecast.curveHeat + ' de calor' + jump;
 }
 
-function PlanActions({ state, me, gear, selected, busy, onPlan }) {
+function PlanActions({ state, me, gear, selected, busy, onPlan, control, previewAnchor, hidePreview }) {
   const problem = Motor.validate(me, { gear, cards: selected });
-  const forecast = planForecast(state, me, gear, selected);
-  const speed = forecast.stressCount ? forecast.minSpeed + '–' + forecast.maxSpeed : forecast.maxSpeed;
+  const forecast = hidePreview ? null : planForecast(state, me, gear, selected);
+  const speed = forecast?.stressCount ? forecast.minSpeed + '–' + forecast.maxSpeed : forecast?.maxSpeed;
   const plural = gear === 1 ? '' : 's';
   return (
     <div className="space-y-0.5">
       <p className="text-sm font-bold text-ivory">
         Marcha {gear} · Cartas {selected.length}/{gear}
       </p>
-      <p className="text-xs leading-4 text-steel">{forecastText(forecast, speed)}</p>
+      {forecast && <p data-tutorial={previewAnchor} className="text-xs leading-4 text-steel">{forecastText(forecast, speed)}</p>}
       <ActionButton
+        {...control('confirm')}
         primary
         isReady
         label={'Confirmar ' + gear + ' carta' + plural}
@@ -76,18 +78,19 @@ function reactButtons(me, turn) {
   return buttons;
 }
 
-function ReactActions({ state, me, busy, onAction }) {
+function ReactActions({ state, me, busy, onAction, control, previewAnchor, hidePreview }) {
   const { turn } = state;
   const curves = turnCurveHeat(state, me);
   return (
     <div className="space-y-1">
-      <p className={'text-sm font-bold ' + (curves.willSpin ? 'text-ember-glow' : 'text-ivory')}>
+      {!hidePreview && <p data-tutorial={previewAnchor} className={'text-sm font-bold ' + (curves.willSpin ? 'text-ember-glow' : 'text-ivory')}>
         Velocidad {turn.speed} · Curvas: {curves.heat} de calor{curves.willSpin ? ' · Habrá trompo' : ''}
-      </p>
+      </p>}
       <div className="grid grid-cols-2 gap-1.5 [&>:last-child:nth-child(odd)]:col-span-2">
         {reactButtons(me, turn).map((button) => (
           <ActionButton
             key={button.type}
+            {...control(actionAnchor(button))}
             compact
             label={button.label}
             hint={button.hint}
@@ -97,6 +100,7 @@ function ReactActions({ state, me, busy, onAction }) {
         ))}
       </div>
       <ActionButton
+        {...control('finish-react')}
         primary
         label="Terminar reacción"
         disabledReason={busy ? SENDING : ''}
@@ -114,19 +118,21 @@ function slipHint(state, me) {
   return advance + 'Curvas: ' + extra + ' de calor más' + (willSpin ? ' y habría trompo.' : '.');
 }
 
-function SlipActions({ state, me, busy, onAction }) {
+function SlipActions({ state, me, busy, onAction, control, previewAnchor, hidePreview }) {
   const reason = busy ? SENDING : '';
   return (
     <div className="space-y-1">
-      <p className="text-sm font-bold">Velocidad {state.turn.speed}</p>
+      {!hidePreview && <p data-tutorial={previewAnchor} className="text-sm font-bold">Velocidad {state.turn.speed}</p>}
       <ActionButton
+        {...control('slip-yes')}
         primary
         label={'Usar rebufo +' + slipGain(state)}
-        hint={slipHint(state, me)}
+        hint={hidePreview ? undefined : slipHint(state, me)}
         disabledReason={reason}
         onClick={() => onAction({ type: 'slip', use: true })}
       />
       <ActionButton
+        {...control('slip-no')}
         label="No usar"
         disabledReason={reason}
         onClick={() => onAction({ type: 'slip', use: false })}
@@ -140,11 +146,12 @@ function discardHint(count) {
   return 'Descartarás ' + count + ' carta' + (count === 1 ? '' : 's') + ' de velocidad.';
 }
 
-function DiscardActions({ selected, busy, onAction }) {
+function DiscardActions({ selected, busy, onAction, control }) {
   const count = selected.length;
   return (
     <div className="space-y-1">
       <ActionButton
+        {...control('discard')}
         primary
         label="Descartar y terminar turno"
         hint={discardHint(count)}
@@ -156,14 +163,16 @@ function DiscardActions({ selected, busy, onAction }) {
 }
 
 /** The buttons that belong to the viewer's current mode, and only those. */
-export default function PhaseActions({ mode, state, me, gear, selected, busy, onPlan, onAction }) {
+export default function PhaseActions({ mode, state, me, gear, selected, busy, onPlan, onAction, tutorial, allowed, hidePreview }) {
+  const control = (id) => ({ 'data-tutorial': tutorial ? id : undefined, disabled: !permits(allowed, id) });
+  const preview = { previewAnchor: tutorial ? 'preview' : undefined, hidePreview };
   if (mode === MODES.PLAN) {
-    return <PlanActions state={state} me={me} gear={gear} selected={selected} busy={busy} onPlan={onPlan} />;
+    return <PlanActions {...preview} control={control} state={state} me={me} gear={gear} selected={selected} busy={busy} onPlan={onPlan} />;
   }
   if (mode === MODES.REACT) {
-    return <ReactActions state={state} me={me} busy={busy} onAction={onAction} />;
+    return <ReactActions {...preview} control={control} state={state} me={me} busy={busy} onAction={onAction} />;
   }
-  if (mode === MODES.SLIP) return <SlipActions state={state} me={me} busy={busy} onAction={onAction} />;
-  if (mode === MODES.DISCARD) return <DiscardActions selected={selected} busy={busy} onAction={onAction} />;
+  if (mode === MODES.SLIP) return <SlipActions {...preview} control={control} state={state} me={me} busy={busy} onAction={onAction} />;
+  if (mode === MODES.DISCARD) return <DiscardActions control={control} selected={selected} busy={busy} onAction={onAction} />;
   return null;
 }

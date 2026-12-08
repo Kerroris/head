@@ -15,7 +15,7 @@ function ControlButton({ icon: Icon, label, ...props }) {
   );
 }
 
-export default function BoardControls({ canLocate, onZoomIn, onZoomOut, onLocate, onReset }) {
+export default function BoardControls({ canLocate, tutorial, cameraLocked, locateLocked, onZoomIn, onZoomOut, onLocate, onReset }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const group = useRef(null);
@@ -64,6 +64,7 @@ export default function BoardControls({ canLocate, onZoomIn, onZoomOut, onLocate
       <ControlButton
         ref={trigger}
         icon={Camera}
+        disabled={cameraLocked}
         label="Cámara"
         aria-controls={id}
         aria-expanded={open}
@@ -73,6 +74,8 @@ export default function BoardControls({ canLocate, onZoomIn, onZoomOut, onLocate
       {/* Always visible, also on phones: finding your own car is the control players reach for most. */}
       <ControlButton
         icon={LocateFixed}
+        data-tutorial={tutorial ? 'locate' : undefined}
+        disabled={locateLocked}
         label={locateLabel}
         // aria-disabled keeps the reason reachable by keyboard and screen readers, unlike `disabled`.
         aria-disabled={!canLocate}
@@ -81,9 +84,9 @@ export default function BoardControls({ canLocate, onZoomIn, onZoomOut, onLocate
         onClick={canLocate ? afterUse(onLocate, false) : undefined}
       />
       <div ref={controls} id={id} role="group" aria-label="Controles del tablero" className="board-camera-stack">
-        <ControlButton icon={ZoomOut} label="Alejar" onClick={onZoomOut} />
-        <ControlButton icon={ZoomIn} label="Acercar" onClick={onZoomIn} />
-        <ControlButton icon={Maximize2} label="Ver todo" onClick={afterUse(onReset)} />
+        <ControlButton icon={ZoomOut} label="Alejar" disabled={cameraLocked} onClick={onZoomOut} />
+        <ControlButton icon={ZoomIn} label="Acercar" disabled={cameraLocked} onClick={onZoomIn} />
+        <ControlButton icon={Maximize2} label="Ver todo" disabled={cameraLocked} onClick={afterUse(onReset)} />
       </div>
     </div>
   );

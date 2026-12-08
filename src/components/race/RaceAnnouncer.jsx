@@ -22,6 +22,7 @@ export default function RaceAnnouncer({ race, curtain = false }) {
   return (
     <div aria-live="polite" className="sr-only">
       {!curtain && <p>{PHASE_NAMES[state.phase]}, ronda {state.round}{turn}{danger}</p>}
+      {!curtain && race.tutorialAnnouncement && <p>{race.tutorialAnnouncement.replaceAll('**', '')}</p>}
       {arrivals.map((id) => <p key={id}>{state.players[id].name} cruzó la meta.</p>)}
       {race.isReconnecting && <p>{RECONNECTING}</p>}
       {race.error && <p>{race.error}</p>}

@@ -32,14 +32,14 @@ function Road({ track, unit, width }) {
   );
 }
 
-function CornerBadge({ mark, unit, width, light }) {
+function CornerBadge({ mark, unit, width, light, 'data-tutorial': tutorialAnchor }) {
   // On community boards the map already prints road, kerbs and numbers: only a small limit badge is added.
   const badge = offsetPoint(mark.point, -width * (light ? 0.95 : 1.05));
   const near = offsetPoint(mark.point, -width * 0.5);
   const edge = offsetPoint(mark.point, width * 0.5);
   const radius = (light ? 14 : 21) * unit;
   return (
-    <g>
+    <g data-tutorial={tutorialAnchor}>
       {!light && <line x1={near.x} y1={near.y} x2={edge.x} y2={edge.y} stroke={BRASS} strokeWidth={5 * unit} />}
       <circle cx={badge.x} cy={badge.y} r={radius} fill={ROSSO} stroke={BRASS} strokeWidth={4.5 * unit} />
       <text
@@ -95,7 +95,7 @@ function StartLine({ line, unit }) {
  * Asphalt, kerbs, numbered spaces, grid, start line and corner speed badges of one track.
  * `cornerDelta` is the game mode's change to the corner limits.
  */
-function TrackLayer({ track, cornerDelta = 0 }) {
+function TrackLayer({ track, cornerDelta = 0, tutorial }) {
   const { unit, width } = trackMetrics(track);
   const hasImage = Boolean(track.image);
   const shapes = useMemo(
@@ -145,7 +145,8 @@ function TrackLayer({ track, cornerDelta = 0 }) {
         </text>
       ))}
       {shapes.corners.map((mark) => (
-        <CornerBadge key={mark.at} mark={mark} unit={unit} width={width} light={hasImage} />
+        <CornerBadge key={mark.at} mark={mark} unit={unit} width={width} light={hasImage}
+          data-tutorial={tutorial ? `corner-${mark.at}` : undefined} />
       ))}
     </g>
   );
