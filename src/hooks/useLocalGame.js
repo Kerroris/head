@@ -117,9 +117,7 @@ export default function useLocalGame(active = true) {
     if (!current) return;
     const actor = pickActor(current);
     setUnlockedActor(actor);
-    const next = { ...current, clock: null };
-    next.clock = deviceClock(next, actor, Date.now());
-    commit(next);
+    commit({ ...current, clock: deviceClock(current, actor, Date.now()) });
   }, [commit]);
   const quit = useCallback(() => commit(null), [commit]);
   const dismissError = useCallback(() => setError(''), []);
