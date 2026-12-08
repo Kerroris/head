@@ -3,7 +3,7 @@ import Modal from '../Modal.jsx';
 function Section({ title, children }) {
   return (
     <section className="space-y-2">
-      <h3 className="display text-xl text-racing-deep">{title}</h3>
+      <h3 className="display text-xl text-brass-light">{title}</h3>
       {children}
     </section>
   );
@@ -13,7 +13,7 @@ function Section({ title, children }) {
 export default function CreditsModal({ onClose }) {
   return (
     <Modal title="Créditos y procedencia" onClose={onClose} wide>
-      <div className="space-y-5 text-sm leading-relaxed">
+      <div className="space-y-5 text-sm leading-relaxed text-ivory/90">
         <p>
           <strong>Motor Rojo</strong> es un proyecto independiente, abierto, <strong>sin fines de lucro</strong> y
           con propósito exclusivamente <strong>educativo y recreativo</strong>.

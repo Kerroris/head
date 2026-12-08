@@ -12,22 +12,22 @@ const HOST_SEAT = 0;
 function SeatRow({ seat, canTransfer, busy, onTransfer }) {
   if (!seat) {
     return (
-      <li className="flex items-center gap-3 border-2 border-dashed border-ink/40 px-3 py-2">
-        <span className="h-7 w-7 rounded-full border-2 border-dashed border-ink/40" aria-hidden="true" />
+      <li className="flex min-h-14 items-center gap-3 rounded-md border border-dashed border-rivet px-3 py-2">
+        <span className="h-7 w-7 rounded-full border-2 border-dashed border-rivet" aria-hidden="true" />
         <span>
-          <span className="block font-bold text-ink-soft">Lugar libre</span>
-          <span className="block text-xs font-semibold text-ink-soft">Lo ocupará un piloto automático al iniciar.</span>
+          <span className="block font-bold text-steel">Lugar libre</span>
+          <span className="block text-xs text-steel">Lo ocupará un piloto automático al iniciar.</span>
         </span>
       </li>
     );
   }
   return (
-    <li className="flex items-center gap-3 border-2 border-ink bg-paper px-3 py-2">
+    <li className="panel-raised flex min-h-14 items-center gap-3 px-3 py-2">
       <PilotBadge id={seat.id} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{seat.name}</span>
         {seat.id === HOST_SEAT && (
-          <span className="eyebrow inline-flex items-center gap-1 text-racing">
+          <span className="eyebrow inline-flex items-center gap-1 text-brass-light">
             <Crown aria-hidden="true" className="h-3.5 w-3.5" />Anfitrión
           </span>
         )}
@@ -61,9 +61,9 @@ export default function LobbyScreen({ room }) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 p-4 py-8">
-      <header className="panel space-y-3 p-5 text-center">
-        <p className="eyebrow text-ink-soft">Código de la sala</p>
-        <p aria-label={'Código ' + view.code.split('').join(' ')} className="display text-6xl tracking-[0.25em] sm:text-7xl">
+      <header className="panel rivets space-y-3 p-5 text-center">
+        <p className="eyebrow text-steel">Código de la sala</p>
+        <p aria-label={'Código ' + view.code.split('').join(' ')} className="display text-6xl tracking-[0.25em] text-ivory sm:text-7xl">
           {view.code}
         </p>
         <div className="mx-auto flex max-w-md flex-col gap-2 sm:flex-row">
@@ -72,14 +72,14 @@ export default function LobbyScreen({ room }) {
             <Copy aria-hidden="true" className="h-4 w-4" />{COPY_LABELS[status]}
           </button>
         </div>
-        <p aria-live="polite" className="min-h-5 text-sm font-semibold">
+        <p aria-live="polite" className="min-h-5 text-sm text-brass-light">
           {status === 'copied' && 'Enlace copiado al portapapeles.'}
           {status === 'manual' && 'No se pudo copiar solo: selecciona el enlace y cópialo.'}
         </p>
       </header>
       {error && <Notice tone="error" onDismiss={room.dismissError}>{error}</Notice>}
       <section aria-label="Pilotos" className="space-y-2">
-        <h2 className="display text-2xl">Pilotos ({view.seats.length} de {view.count})</h2>
+        <h2 className="display text-2xl text-ivory">Pilotos ({view.seats.length} de {view.count})</h2>
         <ul className="space-y-2" aria-live="polite">
           {seats.map((seat, index) => (
             <SeatRow
@@ -98,9 +98,9 @@ export default function LobbyScreen({ room }) {
             <Play aria-hidden="true" className="h-4 w-4" />Iniciar carrera
           </button>
         ) : (
-          <p className="flex-1 text-sm font-semibold">Esperando a que el anfitrión inicie la carrera.</p>
+          <p className="flex-1 self-center text-sm text-steel">Esperando a que el anfitrión inicie la carrera.</p>
         )}
-        <button type="button" onClick={room.leave} className="btn">
+        <button type="button" onClick={room.leave} className="btn btn-ghost">
           <LogOut aria-hidden="true" className="h-4 w-4" />Salir de la sala
         </button>
       </div>

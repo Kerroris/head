@@ -1,20 +1,23 @@
 import { cardGlyph, cardLabel } from '../lib/cards.js';
+import { cardTone } from './CardFace.jsx';
 
-const CHIP = 'inline-grid h-7 min-w-7 place-items-center border-2 border-ink px-1 text-sm font-black ';
+const CHIP = 'display inline-grid h-7 min-w-6 place-items-center rounded-[4px] border border-black/40 px-1 '
+  + 'text-sm leading-none ';
 const TONES = {
-  speed: 'bg-forest-deep text-white',
-  stress: 'bg-racing text-white',
-  heat: 'bg-ink text-brass-light',
+  speed: 'bg-rosso text-ivory',
+  upgrade: 'bg-brass text-oil',
+  stress: 'bg-stress text-oil',
+  heat: 'bg-ember text-oil',
 };
 
-/** Small card chip with a readable label for screen readers. */
+/** Small card chip in the type colour, with a readable label for screen readers. */
 export default function MiniCard({ card }) {
   return (
     <span
       role="img"
       aria-label={cardLabel(card)}
       title={cardLabel(card)}
-      className={CHIP + TONES[card.type]}
+      className={CHIP + TONES[cardTone(card)]}
     >
       {cardGlyph(card)}
     </span>

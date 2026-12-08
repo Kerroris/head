@@ -7,11 +7,11 @@ export default function ActionButton({ label, hint, disabledReason = '', primary
         type="button"
         disabled={isDisabled}
         onClick={onClick}
-        className={'btn w-full ' + (primary ? 'btn-primary' : '')}
+        className={'btn min-h-12 w-full ' + (primary ? 'btn-primary' : '')}
       >
         {label}
       </button>
-      <p className="mt-0.5 text-xs font-semibold text-ink-soft">{isDisabled ? disabledReason : hint}</p>
+      <p className="mt-1 text-xs font-medium text-steel">{isDisabled ? disabledReason : hint}</p>
     </div>
   );
 }

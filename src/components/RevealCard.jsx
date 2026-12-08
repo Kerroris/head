@@ -10,9 +10,10 @@ const FLIP_MS = 550;
 const STAGGER_MS = 140;
 
 /**
- * A revealed card that flips from its back to its face (3D). `index` staggers the flip. The face and the
- * `revealKey` identifies the reveal: a card shown before does not flip again. The face and the back are swapped at the half turn with opacity (no backface-visibility, which WebKit renders badly
- * inside nested boxes). With reduced motion the card just shows its face.
+ * A revealed card that flips from its back to its face (3D). `index` staggers the flip and `revealKey`
+ * identifies the reveal: a card shown before does not flip again. The face and the back are swapped at
+ * the half turn with opacity (no backface-visibility, which WebKit renders badly inside nested boxes).
+ * With reduced motion the card just shows its face.
  */
 export default function RevealCard({ card, revealKey, index = 0 }) {
   const reducedMotion = usePrefersReducedMotion();
@@ -36,13 +37,15 @@ export default function RevealCard({ card, revealKey, index = 0 }) {
   }, [turn, index, reducedMotion, alreadyShown, revealKey]);
 
   return (
-    <span role="img" aria-label={cardLabel(card)} title={cardLabel(card)} className="inline-block w-12">
+    <span role="img" aria-label={cardLabel(card)} title={cardLabel(card)} className="inline-block w-16">
       <motion.span
         style={{ rotateY: turn, transformPerspective: 520 }}
-        className="relative block aspect-[5/7]"
+        className="relative block aspect-[2/3]"
       >
         <motion.span className="absolute inset-0" style={{ opacity: faceOpacity }}>
-          <span className="block border-2 border-ink"><CardFace card={card} showRibbon={false} /></span>
+          <span className="block overflow-hidden rounded-[5px] border border-rivet shadow-[0_4px_10px_rgb(0_0_0/0.5)]">
+            <CardFace card={card} compact />
+          </span>
         </motion.span>
         <motion.span className="absolute inset-0 -scale-x-100" style={{ opacity: backOpacity }}>
           <CardBack />
