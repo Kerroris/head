@@ -19,9 +19,11 @@ emblem.webp | Ilustración digital original | 2026-12-07 | Rueda roja esmaltada 
 public/favicon.png | 2026-12-07 | Emblema reducido a 64 × 64 píxeles. | arte original para Kill Engine · tema Resistencia 1966
 cars/blue.webp | 2026-12-07 | Coupé V8 azul oscuro con una banda blanca. | arte original para Kill Engine · tema Resistencia 1966
 cars/orange.webp | 2026-12-07 | Sport abierto naranja papaya de carrocería ancha. | arte original para Kill Engine · tema Resistencia 1966
+cars/pink.webp | 2026-12-07 | Barchetta italiana rosa, de nariz afilada, con dos carenados tras los asientos y ruedas crema. | arte original para Kill Engine · tema Resistencia 1966
 cars/yellow.webp | 2026-12-07 | Gran turismo amarillo de motor central y cubierta con lamas. | arte original para Kill Engine · tema Resistencia 1966
 cars/green.webp | 2026-12-07 | Biplaza abierto verde con cofre largo. | arte original para Kill Engine · tema Resistencia 1966
 cars/black.webp | 2026-12-07 | Berlinetta negra de motor delantero con filete rojo. | arte original para Kill Engine · tema Resistencia 1966
 cars/purple.webp | 2026-12-07 | Coupé aerodinámico violeta de cola larga. | arte original para Kill Engine · tema Resistencia 1966
 cars/red.webp | 2026-12-07 | Prototipo V12 curvo rojo con ruedas crema. | arte original para Kill Engine · tema Resistencia 1966
 cars/silver.webp | 2026-12-07 | Coupé compacto plateado de motor trasero con acento blanco. | arte original para Kill Engine · tema Resistencia 1966
+cars/teal.webp | 2026-12-07 | Coupé angloamericano ligero color verde azulado, de cola corta, con faros redondos y banda marfil. | arte original para Kill Engine · tema Resistencia 1966
