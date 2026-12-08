@@ -225,8 +225,28 @@ test('Nombres saneados: espacios, control, bidi, máximo 24 y respaldo Piloto N'
   assert.equal(guest.seats[1].name, 'Piloto 2');
   await status(service.create('13.0.0.1', { track: 99, laps: 1, count: 2 }), 400);
   await status(service.create('13.0.0.1', { track: 0, laps: 5, count: 2 }), 400);
-  await status(service.create('13.0.0.1', { track: 0, laps: 1, count: 9 }), 400);
+  await status(service.create('13.0.0.1', { track: 0, laps: 1, count: 11 }), 400);
   await status(service.create('13.0.0.1', { track: 0, laps: 1.5, count: 2 }), 400);
+});
+
+test('Diez coches y modos de juego: validación, sala llena y carrera', async () => {
+  const service = createRoomService(createMemoryStore()), ip = '15.0.0.1';
+  const seats = await room(service, ip, 10);
+  assert.equal(seats.length, 10);
+  assert.equal(seats[0].count, 10);
+  await status(service.join(ip, { code: seats[0].code, name: 'Sobra' }), 409);
+  await service.act(ip, seats[0].code, seats[0].token, { type: 'start' });
+  const raced = await service.view(ip, seats[0].code, seats[0].token);
+  assert.equal(raced.state.players.length, 10);
+  assert.equal(raced.state.mode, 'clasico', 'sin modo, Clásico');
+  for (const mode of M.modes.map(m => m.id)) {
+    const host = await service.create(ip, { name: 'A', track: 0, laps: 1, count: 2, mode });
+    await service.join(ip, { code: host.code, name: 'B' });
+    await service.act(ip, host.code, host.token, { type: 'start' });
+    assert.equal((await service.view(ip, host.code, host.token)).state.mode, mode);
+  }
+  await status(service.create(ip, { track: 0, laps: 1, count: 2, mode: 'nada' }), 400);
+  await status(service.create(ip, { track: 0, laps: 1, count: 2, mode: 7 }), 400);
 });
 
 test('Manejador HTTP: 413 sobre 32 KB (flujo, content-length y cuerpo ya parseado), 405 y cuerpo de Vercel', async () => {
