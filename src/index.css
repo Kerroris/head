@@ -250,7 +250,6 @@
 .race-screen {
   display: grid;
   grid-template:
-    "notice" auto
     "side" auto
     "board" minmax(0, 1fr)
     "dock" auto / minmax(0, 1fr);
@@ -263,10 +262,16 @@
   margin-top: 6px;
 }
 
-.race-notice { grid-area: notice; }
-.race-notice:not(:empty) { padding-top: 6px; }
+.race-notice {
+  position: absolute;
+  z-index: 11;
+  inset: auto 4px 4px;
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .race-side { grid-area: side; }
-.race-board { grid-area: board; }
+.race-board { position: relative; grid-area: board; }
 
 .race-car-dropdown {
   position: absolute;
@@ -282,7 +287,7 @@
 .race-car-dropdown dt { font-size: 0.6875rem; }
 .race-car-dropdown dd { font-size: 0.9375rem; }
 
-.race-board > div {
+.race-board > div:first-child {
   height: 100%;
   min-height: 0;
   max-height: none !important;
@@ -405,7 +410,7 @@
     flex-direction: column;
   }
 
-  .race-side, .race-notice { flex: none; }
+  .race-side { flex: none; }
 
   .race-board {
     order: 1;
@@ -437,6 +442,11 @@
   }
 }
 
+@media (orientation: portrait) and (max-width: 390px) and (max-height: 760px) {
+  .race-board { min-height: 120px; }
+  .race-dock[data-mode="plan"] .race-hand { --card-w: 80px; }
+}
+
 @media (min-width: 1024px) {
   .gear-plate { height: 126px; }
 
@@ -448,7 +458,6 @@
 
   .race-screen {
     grid-template:
-      "notice notice" auto
       "board side" minmax(0, 1fr)
       "dock dock" auto / minmax(0, 1fr) clamp(19rem, 23vw, 24rem);
     column-gap: 10px;
@@ -521,7 +530,7 @@
 
   .race-screen > :is(.race-side, .race-board, .race-dock) { margin: 0; }
   .race-board { min-height: 0; }
-  .race-board > div { border-radius: 0 6px 6px 0; }
+  .race-board > div:first-child { border-radius: 0 6px 6px 0; }
   .race-screen > div.race-side { grid-area: dock; }
 
   .app-header-race-status > .race-side {
@@ -536,7 +545,8 @@
     padding: 0 4px;
   }
   .race-phase-full { display: none; }
-  .race-phase-compact { display: block; }
+  .race-phase-compact { display: flex; }
+  .race-phase-heat::before { content: "· "; }
   .race-details-tabs {
     display: flex;
     gap: 2px;
@@ -550,13 +560,6 @@
   .race-details-tabs .race-car-dropdown { inset: calc(100% + 4px) 0 auto auto; width: min(300px, 75vw); }
   .race-details-tabs .race-car-dropdown:not([hidden]) { display: block; }
 
-  .race-notice:not(:empty) {
-    position: absolute;
-    grid-area: auto;
-    z-index: 15;
-    inset: auto 6px 6px;
-    padding: 0;
-  }
   .race-dock, .race-dock[data-mode="plan"] {
     display: flex;
     min-height: 0;
@@ -585,4 +588,16 @@
   }
   .race-actions { padding: 4px 8px; }
   .race-actions .btn { min-height: 40px; padding-block: 4px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 650px) {
+  .race-phase-compact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+  }
+  .race-phase-name { grid-column: 1 / -1; }
+  .race-phase-heat::before { content: none; }
 }

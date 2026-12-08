@@ -48,7 +48,7 @@ Las variables nuevas solo llegan a los despliegues que se hagan **después** de 
 1. Abre `https://kill-engine.vercel.app/api/health`: debe responder `{"ok":true}`.
 2. En la portada elige **En línea** → **Crear sala**, escribe tu nombre, elige circuito, modo, coches y tu color, y pulsa crear.
 3. En la sala de espera pulsa **Copiar enlace** y abre ese enlace en otro dispositivo (o en una ventana privada). Elige nombre y un color libre y entra.
-4. Cuando estén todos, el anfitrión pulsa **Iniciar carrera**. Los asientos vacíos los maneja la computadora.
+4. Cuando estén todos, el anfitrión pulsa **Iniciar carrera**. La IA maneja los coches vacíos. Antes de iniciar, el anfitrión puede desactivar **Permitir relevos durante la carrera**.
 
 Si la sala se crea y el segundo jugador entra, el multijugador ya está activo.
 
@@ -58,7 +58,8 @@ Si la sala se crea y el segundo jugador entra, el multijugador ya está activo.
 |---|---|---|
 | «Servidor sin base de datos configurada» (503) | Falta la base o no se volvió a desplegar | Revisa el paso 2 y haz **Redeploy** (paso 3) |
 | «Ese color ya está ocupado» | Otro jugador eligió ese color | Elige otro color; en la sala de espera puedes cambiarlo |
-| «La sala está llena» o «La carrera ya comenzó» | Ya no hay asientos o el anfitrión inició | Pide al anfitrión una sala nueva |
+| «La sala está llena» o «No quedan coches de la IA disponibles» | Se ocuparon todos los lugares disponibles | Pide al anfitrión una sala nueva |
+| «El anfitrión desactivó los relevos durante la carrera» | La carrera ya comenzó y el anfitrión desactivó esa opción en el vestíbulo | Pide al anfitrión una sala nueva |
 | Demasiadas peticiones (429) | Límite por conexión: 10 salas nuevas o 30 ingresos cada 10 minutos | Espera unos minutos |
 | La sala ya no existe | Las salas vencen 6 h después de la última jugada, o 2 h después de terminar | Crea una sala nueva |
 

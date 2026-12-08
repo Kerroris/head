@@ -41,6 +41,7 @@ export default function App() {
   const inRoom = Boolean(session.room.credentials);
 
   const handleConfirmLeave = () => {
+    if (race?.leaveOptions?.busy) return;
     setDialog(null);
     race.exit();
   };
@@ -68,7 +69,7 @@ export default function App() {
           sound={sound}
           exitLabel={isRacing ? 'Salir' : ''}
           onOpen={setDialog}
-          onExit={() => setDialog('leave')}
+          onExit={() => race?.state.phase === 'finished' ? handleConfirmLeave() : setDialog('leave')}
         />
         <AnimatePresence mode="wait" initial={false}>
           <motion.main
@@ -90,6 +91,7 @@ export default function App() {
       <Dialogs
         dialog={dialog}
         state={race ? race.state : null}
+        leaveOptions={race?.leaveOptions}
         inRoom={inRoom}
         onClose={() => setDialog(null)}
         onConfirmLeave={handleConfirmLeave}

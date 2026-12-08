@@ -63,19 +63,22 @@ export const joinRoom = async (roomMode, body) => roomMode === 'peer'
 
 export const getRoom = async (seat) => seat.mode === 'peer'
   ? (await import('./lan-peer.js')).peerRoomRequest(seat, 'view')
-  : request(roomPath(seat.code, seat.mode), { token: seat.token });
+  : request(roomPath(seat.code, seat.mode), { token: seat.token, signal: AbortSignal.timeout?.(7000) });
 
-const postToRoom = async (seat, message) => seat.mode === 'peer'
+const postToRoom = async (seat, message, signal) => seat.mode === 'peer'
   ? (await import('./lan-peer.js')).peerRoomRequest(seat, 'act', message)
-  : request(roomPath(seat.code, seat.mode), { method: 'POST', token: seat.token, body: message });
+  : request(roomPath(seat.code, seat.mode), { method: 'POST', token: seat.token, body: message, signal });
 
 export async function closeRoom(seat, keepHosting) {
   if (seat?.mode === 'peer') (await import('./lan-peer.js')).closePeerRoom(seat.code, keepHosting);
 }
 
 export const startRace = (credentials) => postToRoom(credentials, { type: 'start' });
-export const leaveRoom = (credentials) => postToRoom(credentials, { type: 'leave' });
+export const leaveRoom = (credentials) =>
+  postToRoom(credentials, { type: 'leave' }, AbortSignal.timeout?.(7000));
 export const setReady = (credentials, ready) => postToRoom(credentials, { type: 'ready', ready });
+export const setAllowRelief = (credentials, allowRelief) =>
+  postToRoom(credentials, { type: 'allowRelief', allowRelief });
 
 export const changeTeam = (credentials, team) => postToRoom(credentials, { type: 'team', team });
 

@@ -46,16 +46,22 @@ export default function PhaseBanner({ state, mode, me, position, isJammed, deadl
     ? 'Mano bloqueada: completa la jugada con calor.'
     : INSTRUCTIONS[mode] || (active ? 'Turno de ' + active.name : 'Se resuelve la ronda.');
   const phase = PHASE_NAMES[state.phase] + ' · Ronda ' + state.round;
+  const compactPhase = ({ planning: 'Planificación', discard: 'Descarte' }[state.phase] || PHASE_NAMES[state.phase])
+    + ' · Ronda ' + state.round;
   const modeName = gameMode(state.mode).name;
-  const heat = 'Calor ' + me.engine + '/' + me.heatTotal + ' · ' + position + '.º';
-  const compactText = [phase, resolution, heat, instruction].filter(Boolean).join(' · ');
+  const heat = 'Calor ' + me.engine + '/' + me.heatTotal;
+  const place = position + '.º';
+  const compactDetails = [place, resolution, instruction].filter(Boolean).join(' · ');
   const isTimed = Number.isFinite(deadline);
 
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 items-start gap-2">
-        <p className="race-phase-compact hidden flex-1 truncate text-xs font-bold text-brass-light" title={compactText}>
-          {compactText}
+        <p className="race-phase-compact hidden min-w-0 flex-1 items-center gap-1 text-xs font-bold text-brass-light"
+          title={`${phase} · ${heat} · ${compactDetails}`}>
+          <span className="race-phase-name shrink-0 whitespace-nowrap">{compactPhase}</span>
+          <span className={'race-phase-heat shrink-0 whitespace-nowrap' + (me.engine <= 1 ? ' text-ember-glow' : '')}>{heat}</span>
+          <span className="min-w-0 truncate">· {compactDetails}</span>
         </p>
         <div className="race-phase-full flex min-w-0 flex-1 items-center justify-between gap-2 text-xs font-bold leading-4">
           <p className={'min-w-0 text-brass-light' + (isTimed ? ' truncate' : '')}
@@ -68,7 +74,7 @@ export default function PhaseBanner({ state, mode, me, position, isJammed, deadl
             )}
           </p>
           <p className={'shrink-0 lg:hidden ' + (me.engine <= 1 ? 'text-ember-glow' : '')}>
-            {heat}
+            {heat} · {place}
           </p>
         </div>
         {isTimed && <TurnCountdown deadline={deadline} />}

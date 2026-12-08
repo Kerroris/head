@@ -22,15 +22,19 @@ function roomRace(room) {
     submitPlan: room.submitPlan,
     submitAction: room.submitAction,
     exit: room.leave,
+    leaveOptions: { busy: room.busy, lastHuman: view.seats.length === 1, lanHosting: view.lanHosting === true },
     roomCode: view.code,
     raceId: room.credentials.mode + '-' + view.code,
     isReconnecting: room.connection === 'retrying',
+    expiryKey: view.expiryKey,
+    expiryNotice: room.expiryNotice,
+    dismissExpiryNotice: room.dismissExpiryNotice,
     isHotSeat: false,
     deadline: view.deadline ?? null,
   };
 }
 
-function localRace(local) {
+function localRace(local, room) {
   return {
     state: local.state,
     meId: local.actorId,
@@ -40,12 +44,17 @@ function localRace(local) {
     submitPlan: local.submitPlan,
     submitAction: local.submitAction,
     exit: local.quit,
+    leaveOptions: { busy: false, lastHuman: false, lanHosting: false },
     roomCode: '',
     raceId: 'local-' + local.raceId,
     isReconnecting: false,
+    exitNotice: room.notice,
+    dismissExitNotice: room.dismissNotice,
+    expiryKey: local.expiryKey,
+    expiryNotice: local.expiryNotice,
+    dismissExpiryNotice: local.dismissExpiryNotice,
     deadline: local.deadline,
-    // Several people share this device, so "tú" would be wrong for everyone but the one holding it.
-    isHotSeat: local.game.players.filter((player) => player.human).length > 1,
+    isHotSeat: local.isHotSeat,
   };
 }
 
@@ -74,7 +83,7 @@ export default function useSession() {
   const screen = pickScreen(room, local, invite);
   let race = null;
   if (screen === SCREENS.RACE || screen === SCREENS.CURTAIN) {
-    race = room.credentials ? roomRace(room) : localRace(local);
+    race = room.credentials ? roomRace(room) : localRace(local, room);
   }
   return { screen, room, local, race, invite };
 }

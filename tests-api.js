@@ -7,6 +7,7 @@ const { createUpstashStore } = require('./lib/store-upstash');
 const { selectStore } = require('./lib/store');
 const { createApi } = require('./lib/http');
 const { createSignalService } = require('./lib/lan-signal');
+const { TIME_EXPIRED } = require('./lib/race-clock');
 const { createServer, listLanOrigins } = require('./server');
 
 const tests = []; let passed = 0;
@@ -380,15 +381,22 @@ test('La búsqueda en el servidor LAN incluye carreras en curso con coches de IA
   const open = (await serverRequest(enabled, '/api/lan/create', { ...config, name: 'Sala libre' })).data;
   const full = (await serverRequest(enabled, '/api/lan/create', config)).data;
   const racing = (await serverRequest(enabled, '/api/lan/create', { ...config, name: 'Carrera abierta' })).data;
+  const closed = (await serverRequest(enabled, '/api/lan/create', { ...config, allowRelief: false })).data;
   await serverRequest(enabled, '/api/lan/join', { code: full.code });
   await serverRequest(enabled, '/api/lan/room/' + racing.code, { type: 'start' }, racing.token);
+  await serverRequest(enabled, '/api/lan/room/' + closed.code, { type: 'start' }, closed.token);
+  const denied = await serverRequest(enabled, '/api/lan/join', { code: closed.code });
+  assert.equal(denied.status, 409);
+  assert.match(denied.data.error, /desactivó los relevos/);
   assert.deepEqual((await serverRequest(enabled, '/api/lan/discovery')).data, {
     rooms: [
       { code: open.code, host: 'Sala libre', seats: 1, capacity: 2, status: 'lobby', available: 1 },
       { code: racing.code, host: 'Carrera abierta', seats: 1, capacity: 2, status: 'racing', available: 1 },
     ],
   });
-  assert.equal((await serverRequest(enabled, '/api/lan/join', { code: racing.code })).data.status, 'racing');
+  const joined = await serverRequest(enabled, '/api/lan/join', { code: racing.code, name: 'Relevo' });
+  assert.equal(joined.data.status, 'racing');
+  assert.equal(joined.data.state.log[0].text, 'Relevo releva a la IA en el coche 2');
   const remaining = await serverRequest(enabled, '/api/lan/discovery');
   assert.deepEqual(remaining.data.rooms.map((listed) => listed.code), [open.code]);
   assert.equal((await serverRequest(enabled, '/api/discovery')).status, 404);
@@ -418,6 +426,7 @@ test('Dos ingresos no pueden tomar el mismo coche de IA en una carrera en curso'
   assert.equal(racers.find((result) => result.status === 'rejected').reason.status, 409);
   const racer = added[0].value;
   assert.equal(racer.status, 'racing');
+  assert.equal(racer.allowRelief, true);
   assert.equal(racer.me, car.id);
   assert.equal(racer.state.players[car.id].human, true);
   assert.deepEqual(racer.state.players[car.id].hand, car.hand);
@@ -429,6 +438,28 @@ test('Dos ingresos no pueden tomar el mismo coche de IA en una carrera en curso'
   assert.equal((await service.view(ip, code, racer.token)).me, car.id);
 });
 
+test('El anfitrión controla los relevos con una opción booleana en el vestíbulo', async () => {
+  const server = createServer();
+  const config = { track: 0, laps: 1, count: 3 };
+  for (const allowRelief of ['false', 0, null, {}]) {
+    assert.equal((await serverRequest(server, '/api/create', { ...config, allowRelief })).status, 400);
+  }
+  const { data: host } = await serverRequest(server, '/api/create', config);
+  const { data: guest } = await serverRequest(server, '/api/join', { code: host.code });
+  const path = '/api/room/' + host.code;
+  assert.equal(host.allowRelief, true);
+  const setRelief = (allowRelief, token) => serverRequest(server, path, { type: 'allowRelief', allowRelief }, token);
+  assert.equal((await setRelief(false, guest.token)).status, 403);
+  assert.equal((await setRelief('false', host.token)).status, 400);
+  assert.equal((await setRelief(false, host.token)).data.allowRelief, false);
+  assert.equal((await serverRequest(server, path, undefined, guest.token)).data.allowRelief, false);
+  assert.equal((await serverRequest(server, path, { type: 'start' }, host.token)).data.allowRelief, false);
+  assert.equal((await setRelief(true, host.token)).status, 409);
+  const denied = await serverRequest(server, '/api/join', { code: host.code });
+  assert.equal(denied.status, 409);
+  assert.match(denied.data.error, /desactivó los relevos/);
+});
+
 test('Salir de una carrera cede el coche a la IA y conserva los identificadores de los demás', async () => {
   const service = createRoomService(createMemoryStore()), ip = '192.168.5.2';
   const [host, guest] = await room(service, ip, 2, 1);
@@ -437,6 +468,7 @@ test('Salir de una carrera cede el coche a la IA y conserva los identificadores 
   await status(service.view(ip, host.code, host.token), 401);
   const view = await service.view(ip, host.code, guest.token);
   assert.equal(view.me, 1);
+  assert.equal(view.host, true);
   assert.equal(view.state.players[0].human, false);
   assert.equal(view.state.players[0].name, 'Anfitrión');
   assert(view.state.ready.includes(0));
@@ -459,44 +491,103 @@ test('Salir del vestíbulo libera el asiento y pasa el control al siguiente pilo
   assert.equal((await service.act(ip, host.code, guest.token, { type: 'start' })).status, 'racing');
 });
 
-test('Corto avanza una sola vez por vencimiento y conserva el mismo plazo dentro del turno', async () => {
+for (const [label, make] of Object.entries(STORES)) {
+  test(label + ': la salida de un piloto inactivo conserva la revisión de una reacción válida', async () => {
+    const { store } = make();
+    const service = createRoomService(store), ip = '192.168.5.7';
+    const seats = await room(service, ip, 2);
+    const { code } = seats[0];
+    await service.act(ip, code, seats[0].token, { type: 'start' });
+    for (const seat of seats) {
+      const { state } = await service.view(ip, code, seat.token);
+      await service.act(ip, code, seat.token, {
+        type: 'plan', round: state.round, plan: M.aiPlan(state, state.players[seat.me]),
+      });
+    }
+    const { state, revision } = await service.view(ip, code, seats[0].token);
+    await service.act(ip, code, seats[1 - state.active].token, { type: 'leave' });
+    const result = await service.act(ip, code, seats[state.active].token, {
+      type: 'action', revision: state.revision, action: { type: 'finishReact' },
+    });
+    assert.equal(result.revision, revision + 2);
+    assert(result.state.revision > state.revision);
+  });
+
+  test(label + ': Corto avanza una sola vez por vencimiento y conserva el mismo plazo dentro del turno', async () => {
+    let time = 100_000;
+    const now = () => time;
+    const { store } = make(0, now);
+    const service = createRoomService(store, { now }), ip = '192.168.5.4';
+    const host = await service.create(ip, { track: 0, laps: 1, count: 2, pace: 'corto' });
+    const guest = await service.join(ip, { code: host.code });
+    const seats = [host, guest];
+    const read = (id) => service.view(ip, host.code, seats[id].token);
+    const send = (id, action) => service.act(ip, host.code, seats[id].token, action);
+    const start = await send(0, { type: 'start' });
+    assert.equal(start.clock.deadline - start.serverNow, 30_000);
+    time += 5000;
+    const planned = await send(0, {
+      type: 'plan', round: start.state.round, plan: M.aiPlan(start.state, start.state.players[0]),
+    });
+    assert.deepEqual(planned.clock, start.clock);
+    const count = store.stats.ttls.length;
+    time = start.clock.deadline - 1;
+    assert.deepEqual((await read(1)).state.ready, [0]);
+    assert.equal(store.stats.ttls.length, count);
+    time += 1;
+    const views = await Promise.all([read(0), read(1)]);
+    assert.equal(views[0].revision, planned.revision + 1);
+    assert.equal(views[0].revision, views[1].revision);
+    assert(views[0].state.log.some((entry) => entry.expiredPhase === 'planning' && entry.expiredPilot === 1));
+    const acting = views[0].state.active;
+    const turn = views[acting];
+    assert.equal(turn.clock.deadline - turn.serverNow, 15_000);
+    assert(turn.state.players.every((pilot) => pilot.human));
+    time += 3000;
+    const reacted = await send(acting, { type: 'action', action: { type: 'finishReact' }, revision: turn.state.revision });
+    assert.deepEqual(reacted.clock, turn.clock);
+    time = turn.clock.deadline;
+    const late = await status(send(acting, { type: 'action', action: { type: 'discard' }, revision: reacted.state.revision }), 409);
+    assert.equal(late.message, TIME_EXPIRED);
+    const { room: persisted } = await store.read(host.code);
+    assert.equal(persisted.revision, reacted.revision + 1);
+    assert.equal(persisted.state.active, 1 - acting);
+    assert.equal(persisted.clock.deadline, time + 15_000);
+    assert(persisted.state.log.some((entry) => entry.expiredPilot === acting && entry.expiredPhase === reacted.state.phase));
+    const after = await read(1 - acting);
+    assert.equal(after.state.active, 1 - acting);
+    assert.equal(after.clock.deadline - after.serverNow, 15_000);
+    assert(after.state.players.every((pilot) => pilot.human));
+  });
+}
+
+test('Una falla al vencer el turno detiene el reloj y conserva el estado jugable', async () => {
   let time = 100_000;
   const now = () => time;
-  const store = counted(createMemoryStore({ now }));
-  const service = createRoomService(store, { now }), ip = '192.168.5.4';
+  const store = createMemoryStore({ now });
+  const service = createRoomService(store, { now }), ip = '192.168.5.8';
   const host = await service.create(ip, { track: 0, laps: 1, count: 2, pace: 'corto' });
-  const guest = await service.join(ip, { code: host.code });
-  const seats = [host, guest];
-  const read = (id) => service.view(ip, host.code, seats[id].token);
-  const send = (id, action) => service.act(ip, host.code, seats[id].token, action);
-  const start = await send(0, { type: 'start' });
-  assert.equal(start.clock.deadline - start.serverNow, 30_000);
-  time += 5000;
-  const planned = await send(0, {
-    type: 'plan', round: start.state.round, plan: M.aiPlan(start.state, start.state.players[0]),
+  const start = await service.act(ip, host.code, host.token, { type: 'start' });
+  const { room: before } = await store.read(host.code);
+  const { aiPlan, auto } = M;
+  time = start.clock.deadline;
+  let recovered;
+  try {
+    // Fail after submitting the timed-out pilot's plan, with changes already made to the draft.
+    M.auto = () => { throw new Error('Falla deliberada'); };
+    recovered = await service.view(ip, host.code, host.token);
+    assert.equal(recovered.clock, null);
+    assert.match(recovered.state.log[0].text, /El reloj se detuvo/);
+    assert.deepEqual(recovered.state.ready, start.state.ready);
+    assert.equal(recovered.state.revision, before.state.revision);
+    assert.equal((await service.view(ip, host.code, host.token)).revision, recovered.revision);
+  } finally {
+    M.auto = auto;
+  }
+  const result = await service.act(ip, host.code, host.token, {
+    type: 'plan', round: recovered.state.round, plan: aiPlan(recovered.state, recovered.state.players[0]),
   });
-  assert.deepEqual(planned.clock, start.clock);
-  const count = store.stats.ttls.length;
-  time = start.clock.deadline - 1;
-  assert.deepEqual((await read(1)).state.ready, [0]);
-  assert.equal(store.stats.ttls.length, count);
-  time += 1;
-  const views = await Promise.all([read(0), read(1)]);
-  assert.equal(views[0].revision, planned.revision + 1);
-  assert.equal(views[0].revision, views[1].revision);
-  const acting = views[0].state.active;
-  const turn = views[acting];
-  assert.equal(turn.clock.deadline - turn.serverNow, 15_000);
-  assert(turn.state.players.every((pilot) => pilot.human));
-  time += 3000;
-  const reacted = await send(acting, { type: 'action', action: { type: 'finishReact' }, revision: turn.state.revision });
-  assert.deepEqual(reacted.clock, turn.clock);
-  time = turn.clock.deadline;
-  await status(send(acting, { type: 'action', action: { type: 'discard' }, revision: reacted.state.revision }), 409);
-  const after = await read(1 - acting);
-  assert.equal(after.state.active, 1 - acting);
-  assert.equal(after.clock.deadline - after.serverNow, 15_000);
-  assert(after.state.players.every((pilot) => pilot.human));
+  assert.notEqual(result.state.phase, 'planning');
 });
 
 test('Mediano concede más tiempo y Por turnos conserva la espera sin límite', async () => {

@@ -6,7 +6,7 @@ export const RULES = [
     id: 'goal',
     title: 'Objetivo',
     paragraphs: [
-      'Cruza la línea de meta de la última vuelta antes que los demás. Juegan de 2 a 10 coches; los lugares que ninguna persona ocupa los maneja un piloto automático que usa mazo y motor igual que tú.',
+      'Cruza la línea de meta de la última vuelta antes que los demás. Juegan de 2 a 10 coches. La IA maneja los coches sin piloto y usa mazo y motor igual que tú.',
     ],
   },
   {
@@ -104,7 +104,7 @@ export const RULES = [
     id: 'online',
     title: 'Juego en línea',
     paragraphs: [
-      'El anfitrión crea la sala y comparte el código o el enlace. Antes de iniciar puede transferir el anfitrión a otra persona, y al hacerlo sale de la sala. En la carrera solo ves tu propia mano. Tu asiento queda guardado en este navegador: una vez iniciada la carrera no se puede entrar desde otro dispositivo.',
+      'El anfitrión crea la sala y comparte el código o el enlace. Antes de iniciar puede transferir el control de la sala a otra persona y salir. En la carrera solo ves tu propia mano. Tu asiento queda guardado en este navegador. Si el anfitrión permite relevos, puedes entrar a una carrera en curso y tomar un coche de la IA con su mano actual.',
     ],
   },
 ];

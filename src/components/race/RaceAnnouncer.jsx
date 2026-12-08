@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { PHASE_NAMES, resolutionLabel } from '../../lib/race.js';
 
+export const RECONNECTING = 'Conexión interrumpida. Reintentando…';
+
 export default function RaceAnnouncer({ race, curtain = false }) {
   const { state, meId } = race;
   const announced = useRef(state.results.length);
@@ -21,6 +23,10 @@ export default function RaceAnnouncer({ race, curtain = false }) {
     <div aria-live="polite" className="sr-only">
       {!curtain && <p>{PHASE_NAMES[state.phase]}, ronda {state.round}{turn}{danger}</p>}
       {arrivals.map((id) => <p key={id}>{state.players[id].name} cruzó la meta.</p>)}
+      {race.isReconnecting && <p>{RECONNECTING}</p>}
+      {race.error && <p>{race.error}</p>}
+      {race.exitNotice && <p>{race.exitNotice}</p>}
+      {race.expiryNotice && <p key={race.expiryKey}>{race.expiryNotice}</p>}
     </div>
   );
 }

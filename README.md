@@ -14,15 +14,15 @@ Hay tres formas de jugar:
 
 1. En el [sitio de Kill Engine](https://kill-engine.vercel.app/), elige **Red local** → **Crear sala**.
 2. Los jugadores conectados a la misma red pueden elegir **Red local** → **Unirme a una sala** y seleccionar **Unirme** junto a la sala detectada. También pueden usar el código de la sala o el enlace del anfitrión.
-3. Cada jugador puede marcarse **Listo** en la sala. El anfitrión ve los estados y pulsa **Iniciar carrera** cuando estén preparados. Mantén abierta su pestaña.
+3. Los invitados pueden marcarse **Listo** en la sala. El anfitrión ve los estados y pulsa **Iniciar carrera** cuando estén preparados. Mantén abierta su pestaña.
 
 El sitio usa internet para cargar el juego y conectar los navegadores. Las jugadas viajan directamente por la red local. Si la red de invitados aísla los dispositivos entre sí, conéctalos a una red que permita la comunicación entre ellos.
 
 Si un jugador elige **Salir** durante la carrera, la IA toma su coche. Si sale el anfitrión de una partida en el navegador, su pestaña debe seguir abierta para que los demás puedan continuar.
 
-Si la carrera ya empezó, los invitados pueden entrar mientras quede un coche de IA que aún esté compitiendo. Reciben el coche con su posición, cartas y estado de motor actuales.
+Si la carrera ya empezó, elige **Relevar IA** junto a la sala detectada o usa su código. En el vestíbulo, el anfitrión puede desactivar **Permitir relevos durante la carrera**. Con el permiso activo y un coche de IA disponible, recibes el coche con su posición, cartas y estado de motor actuales.
 
-Al crear la partida, elige **Tiempo**. **Corto** da 30 s para planear y 15 s para resolver el turno. **Mediano** da 60 s y 30 s. **Por turnos** espera a que cada piloto termine. Si se acaba el tiempo, la IA completa lo que falte y el piloto vuelve a jugar en su próximo turno.
+Al crear la partida, elige **Tiempo**. **Corto** da 30 s para planear y 15 s para resolver el turno. **Mediano** da 60 s y 30 s. **Por turnos** espera a que cada piloto termine. Si se acaba el tiempo, la IA completa lo que falte. El juego muestra un aviso y registra el turno en la bitácora. El piloto vuelve a jugar en su próximo turno.
 
 ### Hospedar sin internet
 

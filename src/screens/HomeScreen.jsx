@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Flag } from 'lucide-react';
 import ChoiceGroup from '../components/ChoiceGroup.jsx';
 import ColorPicker from '../components/ColorPicker.jsx';
@@ -11,7 +12,7 @@ import useHomeForm from '../hooks/useHomeForm.js';
 import useLanOrigins from '../hooks/useLanOrigins.js';
 import { ROOM_CODE_LENGTH, ROOM_CODE_PATTERN } from '../lib/invite.js';
 import Motor from '../lib/motor.js';
-import { TIME_MODES } from '../lib/raceClock.js';
+import { findTimeMode, TIME_MODES } from '../lib/raceClock.js';
 import { teamOf } from '../lib/team.js';
 
 const MODES = [
@@ -89,9 +90,9 @@ function RaceSettings({ form }) {
     value: index + 1,
     label: String(index + 1),
   }));
-  const { planningSeconds, turnSeconds } = TIME_MODES.find(({ value }) => value === form.pace);
+  const { planningSeconds, turnSeconds } = findTimeMode(form.pace);
   const timeHint = planningSeconds
-    ? `${planningSeconds} s para planear · ${turnSeconds} s para resolver.`
+    ? `${planningSeconds} s para planear · ${turnSeconds} s para resolver. Si se acaba el tiempo, la IA juega tu turno.`
     : 'Cada piloto termina su turno a su ritmo.';
 
   return (
@@ -106,7 +107,7 @@ function RaceSettings({ form }) {
           options={CAR_OPTIONS}
           value={form.count}
           onChange={form.selectCount}
-          hint={form.inRoomMode ? 'Los lugares sin ocupar los toma un piloto automático.' : undefined}
+          hint={form.inRoomMode ? 'La IA controla los coches sin piloto.' : undefined}
         />
       </div>
       <ChoiceGroup
@@ -143,7 +144,7 @@ function JoinFields({ form }) {
         className="field display mt-1 max-w-xs text-2xl tracking-[0.3em]"
       />
       <span id="code-help" className="mt-1.5 block text-xs text-steel">
-        Son {ROOM_CODE_LENGTH} caracteres, sin 0, 1, I ni O.
+        Son {ROOM_CODE_LENGTH} caracteres, sin 0, 1, I ni O. Si la carrera ya empezó, puedes relevar a la IA cuando el anfitrión lo permita.
       </span>
     </label>
   );
@@ -166,29 +167,31 @@ function GridStrip({ players }) {
 function ColorFields({ form, busy, taken }) {
   if (form.inRoomMode) {
     return (
-      <ColorPicker legend="Color de tu auto" id={0} value={form.roomTeam}
+      <ColorPicker legend="Color de tu coche" id={0} value={form.roomTeam}
         onChange={form.setRoomTeam} disabled={busy} taken={taken} automatic />
     );
   }
   const teams = form.teams.slice(0, form.humans);
   return teams.map((team, id) => (
-    <ColorPicker key={id} legend={form.humans === 1 ? 'Color de tu auto' : 'Color del piloto ' + (id + 1)}
+    <ColorPicker key={id} legend={form.humans === 1 ? 'Color de tu coche' : 'Color del piloto ' + (id + 1)}
       id={id} value={team} taken={teams.filter((_, index) => index !== id)}
       onChange={(next) => form.setHumanTeam(id, next)} />
   ));
 }
 
+const LAN_CONNECTING = 'Conectando con el servidor de red local…';
+
 function LanStatus({ origins, direct }) {
   if (direct) return <p className="text-sm text-steel">En la misma red, comparte el enlace y deja abierta la pestaña del anfitrión.</p>;
   if (window.location.protocol === 'https:') {
-    return <Notice>Este navegador no admite la conexión directa. Abre el juego en un navegador compatible con WebRTC.</Notice>;
+    return <Notice tone="static">Este navegador no admite la conexión directa. Abre el juego en un navegador compatible con WebRTC.</Notice>;
   }
   if (origins === null) {
-    return <p role="status" className="text-sm text-steel">Conectando con el servidor de red local…</p>;
+    return <p className="text-sm text-steel">{LAN_CONNECTING}</p>;
   }
   if (origins === false) {
     return (
-      <Notice>
+      <Notice tone="static">
         Abre el enlace que te pasó el anfitrión. Si vas a hospedar, ejecuta <code>npm run build</code> y luego{' '}
         <code>npm run start:lan</code> en la computadora anfitriona. Abre la dirección que aparece en la terminal.
       </Notice>
@@ -196,7 +199,7 @@ function LanStatus({ origins, direct }) {
   }
   if (!origins.length) {
     return (
-      <Notice tone="error">
+      <Notice tone="static">
         El servidor está activo. Conecta la computadora anfitriona a la red y recarga la página.
         Si configuraste <code>HOST</code>, reinicia el servidor con la dirección IPv4 de esa red.
       </Notice>
@@ -209,6 +212,7 @@ function LanStatus({ origins, direct }) {
  * Entry screen for selecting where to play, setting up a race, or joining a room.
  */
 export default function HomeScreen({ room, local, invite }) {
+  const [discoveryMessage, setDiscoveryMessage] = useState('');
   const hasHero = useArt(HERO_URL);
   const form = useHomeForm(invite);
   const isLan = form.mode === 'lan';
@@ -216,6 +220,8 @@ export default function HomeScreen({ room, local, invite }) {
   const direct = isLan && hosted && window.isSecureContext && typeof window.RTCPeerConnection === 'function';
   const lanOrigins = useLanOrigins(isLan && !hosted);
   const canConfigure = !isLan || direct || Boolean(lanOrigins?.length);
+  const showNearby = canConfigure && form.isJoining && isLan;
+  const lanMessage = isLan && !hosted && lanOrigins === null ? LAN_CONNECTING : '';
   const roomMode = direct ? 'peer' : form.mode;
   const submitKey = form.inRoomMode ? form.roomAction : 'local';
   const serverError = form.inRoomMode ? room.error : local.error;
@@ -267,7 +273,12 @@ export default function HomeScreen({ room, local, invite }) {
       </section>
       <GridStrip players={gridTeams.map((team, id) => ({ id, team }))} />
       <form onSubmit={handleSubmit} className="panel rivets space-y-6 p-5 sm:p-6">
-        {room.notice && <Notice tone="error" onDismiss={room.dismissNotice}>{room.notice}</Notice>}
+        <p role="status" className="sr-only">
+          {[room.notice, lanMessage, showNearby && discoveryMessage].filter(Boolean).join(' ')}
+        </p>
+        {room.notice && (
+          <Notice tone="static" onDismiss={room.dismissNotice}>{room.notice}</Notice>
+        )}
         <ChoiceGroup legend="Dónde juegas" name="mode" options={MODES} value={form.mode} onChange={selectMode} />
         {isLan && <LanStatus origins={lanOrigins} direct={direct} />}
         {canConfigure && (
@@ -276,8 +287,9 @@ export default function HomeScreen({ room, local, invite }) {
               <ChoiceGroup legend="Sala" name="room-action" options={isLan ? LAN_ACTIONS : ROOM_ACTIONS}
                 value={form.roomAction} onChange={form.setRoomAction} />
             )}
-            {form.isJoining && isLan && (
-              <NearbyRooms key={roomMode} mode={roomMode} autoSearch={!invite?.code} busy={room.busy} onJoin={joinNearby} />
+            {showNearby && (
+              <NearbyRooms key={roomMode} mode={roomMode} autoSearch={!invite?.code} busy={room.busy}
+                onJoin={joinNearby} onStatus={setDiscoveryMessage} />
             )}
             {form.isJoining ? <JoinFields form={form} /> : <RaceSettings form={form} />}
             <NameFields form={form} />

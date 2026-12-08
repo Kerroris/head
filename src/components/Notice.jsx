@@ -1,20 +1,19 @@
 import { X } from 'lucide-react';
 
 const BASE = 'flex items-start justify-between gap-3 rounded-md border border-l-4 px-3 py-2 text-sm font-medium ';
-const TONES = {
-  error: 'border-rosso-bright bg-[#2a1214] text-ivory',
-  info: 'border-brass bg-gunmetal text-ivory',
-};
+const ERROR_STYLE = 'border-rosso-bright bg-[#2a1214] text-ivory';
+const INFO_STYLE = 'border-brass bg-gunmetal text-ivory';
+const ROLES = { error: 'alert', info: 'status' };
 
 /**
  * Inline message. Errors use role="alert" so a screen reader announces them at once; info uses
- * role="status". Pass `onDismiss` to show a close button.
+ * role="status". The static tone has no live role. Pass `onDismiss` to show a close button.
  */
 export default function Notice({ tone = 'info', onDismiss, children }) {
   return (
     <div
-      role={tone === 'error' ? 'alert' : 'status'}
-      className={BASE + TONES[tone]}
+      role={ROLES[tone]}
+      className={BASE + (tone === 'error' ? ERROR_STYLE : INFO_STYLE)}
     >
       <p className="py-0.5">{children}</p>
       {onDismiss && (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { isLanMode } from '../lib/invite.js';
+import { TIME_EXPIRED } from '../lib/raceClock.js';
 import { loadCredentials, saveCredentials } from '../lib/storage.js';
 import usePolling from './usePolling.js';
 
@@ -9,14 +10,16 @@ const DEFAULT_RETRY_SECONDS = 5;
 const SEAT_LOST_MESSAGE = 'Tu asiento en la sala ya no está activo. Vuelve a entrar con el código.';
 const HOST_TRANSFERRED_MESSAGE = 'Transferiste el anfitrión y saliste de la sala.';
 
-function receivedView(next, previous) {
+function receivedView(next, started, received, previous) {
   const clock = next.clock;
-  let deadline = null;
-  if (clock && Number.isFinite(next.serverNow)) {
-    const unchanged = clock.key === previous?.clock?.key && clock.deadline === previous?.clock?.deadline;
-    deadline = unchanged ? previous.deadline : Date.now() + Math.max(0, clock.deadline - next.serverNow);
-  }
-  return { ...next, deadline };
+  const deadline = clock && Number.isFinite(next.serverNow)
+    ? received + clock.deadline - next.serverNow - (received - started) / 2
+    : null;
+  const snapshot = previous?.revision === next.revision ? previous : next;
+  const expiry = snapshot.state?.log?.find((entry) => entry.expiredPilot === snapshot.me);
+  const expiryKey = expiry ? [snapshot.code, snapshot.me, expiry.round, expiry.expiredPhase].join(':') : null;
+  const dismissedExpiry = previous === null ? expiryKey : previous.dismissedExpiry;
+  return { ...snapshot, deadline, serverNow: next.serverNow, expiryKey, dismissedExpiry };
 }
 
 // A different invitation takes precedence over a previously saved seat.
@@ -42,6 +45,7 @@ export default function useRoom(invite, dismissInvite) {
   const [joinConflict, setJoinConflict] = useState(null);
   const [connection, setConnection] = useState('ok');
   const latestRequest = useRef(0);
+  const loading = useRef(null);
   const isBusy = useRef(false);
   // After a 429 the server says how long to wait (Retry-After); polling stays quiet until then.
   const pausedUntil = useRef(0);
@@ -67,13 +71,13 @@ export default function useRoom(invite, dismissInvite) {
     setNotice(message);
   }, [credentials]);
 
-  const enterRoom = useCallback((data, mode) => {
+  const enterRoom = useCallback((data, mode, started, received) => {
     const { token, ...nextView } = data;
     const seat = { code: nextView.code, token, mode };
     saveCredentials(seat);
     dismissInvite();
     setCredentials(seat);
-    setView(receivedView(nextView));
+    setView(receivedView(nextView, started, received, null));
     setError('');
     setNotice('');
     setConnection('ok');
@@ -84,23 +88,38 @@ export default function useRoom(invite, dismissInvite) {
     if (!credentials) return;
     latestRequest.current += 1;
     const ticket = latestRequest.current;
+    loading.current = ticket;
+    const started = Date.now();
     try {
       const next = await api.getRoom(credentials);
+      const received = Date.now();
       if (ticket !== latestRequest.current) return;
       setConnection('ok');
-      setView((current) => (current && current.revision === next.revision ? current : receivedView(next, current)));
+      setView((current) => receivedView(next, started, received, current));
     } catch (failure) {
       if (ticket !== latestRequest.current) return;
-      if (failure.status === 401 || failure.status === 404) forgetSeat(SEAT_LOST_MESSAGE);
+      if (failure.status === 401 || failure.status === 404) forgetSeat(SEAT_LOST_MESSAGE, true);
       else if (!noteRateLimit(failure)) setConnection('retrying');
+    } finally {
+      if (loading.current === ticket) loading.current = null;
     }
   }, [credentials, forgetSeat, noteRateLimit]);
 
   const poll = useCallback(() => {
-    if (!isBusy.current && Date.now() >= pausedUntil.current) loadRoom();
+    if (!isBusy.current && loading.current === null && Date.now() >= pausedUntil.current) loadRoom();
   }, [loadRoom]);
 
   usePolling(poll, { enabled: Boolean(credentials), intervalMs: POLL_MS });
+
+  const deadline = view?.deadline;
+  const serverNow = view?.serverNow;
+  useEffect(() => {
+    if (!Number.isFinite(deadline) || busy) return undefined;
+    const timer = window.setTimeout(() => {
+      if (!isBusy.current && Date.now() >= pausedUntil.current) void loadRoom();
+    }, Math.max(0, deadline - Date.now(), pausedUntil.current - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [deadline, serverNow, busy, loadRoom]);
 
   // Runs one server call that answers with a room view; a 409 refetches so the person can choose again.
   const runAction = useCallback(async (call) => {
@@ -110,13 +129,15 @@ export default function useRoom(invite, dismissInvite) {
     setError('');
     latestRequest.current += 1;
     const ticket = latestRequest.current;
+    const started = Date.now();
     let accepted = false;
     try {
       const next = await call();
-      if (ticket === latestRequest.current) setView((current) => receivedView(next, current));
+      const received = Date.now();
+      if (ticket === latestRequest.current) setView((current) => receivedView(next, started, received, current));
       accepted = true;
     } catch (failure) {
-      if (!noteRateLimit(failure)) setError(failure.message);
+      if (failure.message !== TIME_EXPIRED && !noteRateLimit(failure)) setError(failure.message);
       if (failure.status === 409) await loadRoom();
     } finally {
       isBusy.current = false;
@@ -130,8 +151,10 @@ export default function useRoom(invite, dismissInvite) {
     isBusy.current = true;
     setBusy(true);
     setError('');
+    const started = Date.now();
     try {
-      enterRoom(await call(), mode);
+      const next = await call();
+      enterRoom(next, mode, started, Date.now());
       return true;
     } catch (failure) {
       if (!noteRateLimit(failure)) setError(failure.message);
@@ -155,6 +178,10 @@ export default function useRoom(invite, dismissInvite) {
 
   const start = useCallback(() => runAction(() => api.startRace(credentials)), [runAction, credentials]);
   const setReady = useCallback((ready) => runAction(() => api.setReady(credentials, ready)), [runAction, credentials]);
+  const setAllowRelief = useCallback(
+    (allow) => runAction(() => api.setAllowRelief(credentials, allow)),
+    [runAction, credentials],
+  );
   const changeTeam = useCallback((team) => runAction(() => api.changeTeam(credentials, team)), [runAction, credentials]);
 
   // The server removes the previous host's seat on transfer, so the room is left instead of refetched.
@@ -185,7 +212,7 @@ export default function useRoom(invite, dismissInvite) {
   const leave = useCallback(async () => {
     if (isBusy.current) return;
     dismissInvite();
-    if (!credentials || !view) {
+    if (!credentials) {
       forgetSeat('');
       return;
     }
@@ -197,21 +224,28 @@ export default function useRoom(invite, dismissInvite) {
       await api.leaveRoom(credentials);
       forgetSeat('', true);
     } catch (failure) {
-      if (failure.status === 401 || failure.status === 404) forgetSeat('', true);
-      else if (!noteRateLimit(failure)) setError(failure.message);
+      const message = failure.status === 401 || failure.status === 404
+        ? ''
+        : 'No se pudo avisar a la sala que saliste. ' + failure.message;
+      forgetSeat(message, true);
     } finally {
       isBusy.current = false;
       setBusy(false);
     }
-  }, [credentials, view, dismissInvite, forgetSeat, noteRateLimit]);
+  }, [credentials, dismissInvite, forgetSeat]);
   const dismissError = useCallback(() => {
     setError('');
     setJoinConflict(null);
   }, []);
   const dismissNotice = useCallback(() => setNotice(''), []);
+  const expiryKey = view?.expiryKey;
+  const expiryNotice = expiryKey && expiryKey !== view.dismissedExpiry ? TIME_EXPIRED : '';
+  const dismissExpiryNotice = useCallback(() => {
+    setView((current) => current && current.expiryKey === expiryKey ? { ...current, dismissedExpiry: expiryKey } : current);
+  }, [expiryKey]);
 
   return {
-    credentials, view, busy, error, notice, connection, joinConflict,
-    create, join, start, setReady, changeTeam, transferHost, submitPlan, submitAction, leave, dismissError, dismissNotice,
+    credentials, view, busy, error, notice, connection, joinConflict, expiryNotice, dismissExpiryNotice,
+    create, join, start, setReady, setAllowRelief, changeTeam, transferHost, submitPlan, submitAction, leave, dismissError, dismissNotice,
   };
 }

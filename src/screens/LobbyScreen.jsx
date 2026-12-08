@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Crown, LogOut, Play } from 'lucide-react';
-import Notice from '../components/Notice.jsx';
+import { Check, Copy, Crown, LogOut, Play, X } from 'lucide-react';
 import ColorPicker from '../components/ColorPicker.jsx';
 import PilotBadge from '../components/PilotBadge.jsx';
 import TeamCar from '../components/TeamCar.jsx';
@@ -8,6 +7,7 @@ import useCopyText from '../hooks/useCopyText.js';
 import useLanOrigins from '../hooks/useLanOrigins.js';
 import { gameMode } from '../lib/gameModes.js';
 import { buildInviteUrl, isLanMode } from '../lib/invite.js';
+import { DEFAULT_TIME_MODE, findTimeMode } from '../lib/raceClock.js';
 import { teamOf } from '../lib/team.js';
 import { teamCarName } from '../lib/art.js';
 
@@ -16,26 +16,20 @@ const COPY_LABELS = { idle: 'Copiar enlace', copied: 'Enlace copiado', manual: '
 // The host always holds seat 0: the server re-numbers seats when the host is transferred.
 const HOST_SEAT = 0;
 
-function InviteLink({ link }) {
-  const { status, copy } = useCopyText();
+function InviteLink({ link, status, copy }) {
   return (
-    <>
-      <div className="mx-auto flex max-w-md flex-col gap-2 sm:flex-row">
-        <input readOnly value={link} aria-label="Enlace de invitación"
-          onFocus={(event) => event.target.select()} className="field text-sm" />
-        <button type="button" onClick={() => copy(link)} className="btn shrink-0">
-          <Copy aria-hidden="true" className="h-4 w-4" />{COPY_LABELS[status]}
-        </button>
-      </div>
-      <p aria-live="polite" className="min-h-5 text-sm text-brass-light">
-        {status === 'copied' && 'Enlace copiado al portapapeles.'}
-        {status === 'manual' && 'Selecciona el enlace y cópialo manualmente.'}
-      </p>
-    </>
+    <div className="mx-auto flex max-w-md flex-col gap-2 sm:flex-row">
+      <input readOnly value={link} aria-label="Enlace de invitación"
+        onFocus={(event) => event.target.select()} className="field text-sm" />
+      <button type="button" onClick={() => copy(link)} className="btn shrink-0">
+        <Copy aria-hidden="true" className="h-4 w-4" />{COPY_LABELS[status]}
+      </button>
+    </div>
   );
 }
 
-function Invitation({ code, mode }) {
+function Invitation({ code, mode, error }) {
+  const { status, copy } = useCopyText();
   const [selectedOrigin, setSelectedOrigin] = useState('');
   const isLan = isLanMode(mode);
   const origins = useLanOrigins(mode === 'lan');
@@ -43,6 +37,9 @@ function Invitation({ code, mode }) {
   const needsNetworkAddress = mode === 'lan' && !origins?.includes(current);
   const origin = needsNetworkAddress ? selectedOrigin || origins?.[0] : current;
   const link = origin ? buildInviteUrl(code, mode, origin) : '';
+  const message = link
+    ? { copied: 'Enlace copiado al portapapeles.', manual: 'Selecciona el enlace y cópialo manualmente.' }[status]
+    : origins === null ? 'Buscando la dirección de red…' : 'Usa la dirección que aparece en la terminal del anfitrión.';
 
   return (
     <>
@@ -55,11 +52,11 @@ function Invitation({ code, mode }) {
           </select>
         </label>
       )}
-      {link ? <InviteLink key={link} link={link} /> : (
-        <p role="status" className="text-sm text-steel">
-          {origins === null ? 'Buscando la dirección de red…' : 'Usa la dirección que aparece en la terminal del anfitrión.'}
-        </p>
-      )}
+      {link && <InviteLink link={link} status={status} copy={copy} />}
+      <p role="status" className="min-h-5 text-sm text-brass-light">
+        {message}
+        {error && <span className="sr-only"> {error}</span>}
+      </p>
     </>
   );
 }
@@ -71,7 +68,7 @@ function SeatRow({ seat, canTransfer, busy, onTransfer }) {
         <span className="h-7 w-7 rounded-full border-2 border-dashed border-rivet" aria-hidden="true" />
         <span>
           <span className="block font-bold text-steel">Lugar libre</span>
-          <span className="block text-xs text-steel">Lo ocupará un piloto automático al iniciar.</span>
+          <span className="block text-xs text-steel">La IA lo ocupará al iniciar.</span>
         </span>
       </li>
     );
@@ -84,9 +81,11 @@ function SeatRow({ seat, canTransfer, busy, onTransfer }) {
         <span className="block truncate font-bold">{seat.name}</span>
         <span className="flex flex-wrap items-center gap-x-2 text-xs">
           <span className="capitalize text-steel">{teamCarName(teamOf(seat))}</span>
-          <span className={'font-bold ' + (seat.ready ? 'text-signal' : 'text-steel')}>
-            {seat.ready ? 'Listo' : 'Pendiente'}
-          </span>
+          {seat.id !== HOST_SEAT && (
+            <span className={'font-bold ' + (seat.ready ? 'text-signal' : 'text-steel')}>
+              {seat.ready ? 'Listo' : 'Pendiente'}
+            </span>
+          )}
         </span>
         {seat.id === HOST_SEAT && (
           <span className="eyebrow inline-flex items-center gap-1 text-brass-light">
@@ -119,7 +118,9 @@ export default function LobbyScreen({ room }) {
   const { view, busy, error, credentials } = room;
   const seats = Array.from({ length: view.count }, (_, index) => view.seats[index] || null);
   const mine = view.seats.find((seat) => seat.id === view.me);
-  const readyCount = view.seats.filter((seat) => seat.ready).length;
+  const guests = view.seats.filter((seat) => seat.id !== HOST_SEAT);
+  const readyCount = guests.filter((seat) => seat.ready).length;
+  const timeMode = findTimeMode(view.pace ?? DEFAULT_TIME_MODE);
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 p-4 py-8">
@@ -127,21 +128,31 @@ export default function LobbyScreen({ room }) {
         <p className="eyebrow text-steel">
           {isLanMode(credentials.mode) ? 'Código de la sala en red local' : 'Código de la sala'}
         </p>
-        <p aria-label={'Código ' + view.code.split('').join(' ')} className="display text-6xl tracking-[0.25em] text-ivory sm:text-7xl">
-          {view.code}
+        <p className="display text-6xl tracking-[0.25em] text-ivory sm:text-7xl">
+          <span aria-hidden="true">{view.code}</span>
+          <span className="sr-only">{view.code.split('').join(' ')}</span>
         </p>
-        <Invitation key={view.code} code={view.code} mode={credentials.mode} />
+        <Invitation key={view.code} code={view.code} mode={credentials.mode} error={error} />
       </header>
-      {error && <Notice tone="error" onDismiss={room.dismissError}>{error}</Notice>}
+      {error && (
+        <div className="flex items-center justify-between gap-3 rounded-md border border-rosso-bright bg-carbon px-3 py-2 text-sm">
+          <p>{error}</p>
+          <button type="button" onClick={room.dismissError} className="btn btn-ghost" aria-label="Cerrar aviso">
+            <X aria-hidden="true" className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       <section aria-label="Pilotos" className="space-y-2">
         <h2 className="display text-2xl text-ivory">Pilotos ({view.seats.length} de {view.count})</h2>
         <div className="flex flex-wrap justify-between gap-2 text-sm font-semibold">
-          <p className="text-steel">Modo: {gameMode(view.mode).name}</p>
-          <p className={readyCount === view.seats.length ? 'text-signal' : 'text-steel'}>
-            {readyCount === view.seats.length ? 'Todos listos' : `${readyCount} de ${view.seats.length} listos`}
-          </p>
+          <p className="text-steel">{gameMode(view.mode).name} · {timeMode?.label}</p>
+          {guests.length > 0 && (
+            <p className={readyCount === guests.length ? 'text-signal' : 'text-steel'}>
+              {readyCount} de {guests.length} listos
+            </p>
+          )}
         </div>
-        <ul className="space-y-2" aria-live="polite">
+        <ul className="space-y-2">
           {seats.map((seat, index) => (
             <SeatRow
               key={index}
@@ -155,13 +166,21 @@ export default function LobbyScreen({ room }) {
       </section>
       {mine && (
         <ColorPicker legend="Cambiar color" id={mine.id} value={teamOf(mine)}
-          onChange={room.changeTeam} taken={view.seats.filter((seat) => seat !== mine).map(teamOf)} />
+          disabled={busy} onChange={room.changeTeam} taken={view.seats.filter((seat) => seat !== mine).map(teamOf)} />
+      )}
+      {view.host && (
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" className="h-5 w-5 accent-brass" checked={view.allowRelief}
+            disabled={busy} onChange={(event) => room.setAllowRelief(event.target.checked)} />
+          Permitir relevos durante la carrera
+        </label>
       )}
       <div className="flex flex-wrap gap-3">
-        {mine && (
+        {mine && !view.host && (
           <button type="button" aria-pressed={Boolean(mine.ready)} disabled={busy}
-            className="btn aria-pressed:border-signal aria-pressed:text-signal" onClick={() => room.setReady(!mine.ready)}>
-            <Check aria-hidden="true" className="h-4 w-4" />Listo
+            className="btn aria-pressed:border-signal aria-pressed:bg-signal aria-pressed:text-oil hover:aria-pressed:bg-signal"
+            onClick={() => room.setReady(!mine.ready)}>
+            <Check aria-hidden="true" className="h-4 w-4" />{mine.ready ? 'Quitar listo' : 'Listo'}
           </button>
         )}
         {view.host ? (
