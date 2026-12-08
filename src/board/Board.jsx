@@ -1,25 +1,29 @@
 import { useId, useRef } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import BoardControls from './BoardControls';
 import Car from './Car';
 import FinishStrip from './FinishStrip';
 import Scenery from './Scenery';
 import TrackLayer from './TrackLayer';
+import TrackTitle from './TrackTitle';
 import { lanePoint, parseViewBox, trackMetrics, wrapSpace } from './geometry';
+import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import { teamColor } from './palette';
 import useBoardView from './useBoardView';
 import useCarMotion from './useCarMotion';
+import useParticles from './useParticles';
 
 function BoardStage({ state, track, meId, palette }) {
   const titleId = useId();
   const svgRef = useRef(null);
   const boxRef = useRef(null);
-  const reducedMotion = Boolean(useReducedMotion());
+  const reducedMotion = usePrefersReducedMotion();
   const view = useBoardView({ svgRef, boxRef, track, reducedMotion });
-  const bind = useCarMotion({ state, track, reducedMotion });
-
+  const fxRef = useRef(null);
   const { w, h } = parseViewBox(track);
-  const { unit } = trackMetrics(track);
+  const { unit, carScale } = trackMetrics(track);
+  const fx = useParticles({ layerRef: fxRef, unit, enabled: !reducedMotion });
+  const bind = useCarMotion({ state, track, reducedMotion, fx, camera: view, palette });
+
   const racing = state.players.filter((player) => player.finish === null);
   const mine = racing.find((player) => player.id === meId);
 
@@ -33,17 +37,18 @@ function BoardStage({ state, track, meId, palette }) {
       tabIndex={0}
       role="group"
       aria-label={`Tablero de ${track.name}. Flechas para mover, más y menos para acercar, 0 para ver todo.`}
-      className="relative w-full overflow-hidden rounded-lg border-[3px] border-[#20272d] bg-[#f7f0dc]
-        shadow-lg focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#df4537]"
-      style={{ aspectRatio: `${w} / ${h}`, minHeight: 320, maxHeight: '78vh', backgroundColor: track.land }}
+      className="relative min-h-[240px] w-full min-w-0 max-w-full overflow-hidden rounded-lg border-[3px]
+        border-[#20272d] bg-[#f7f0dc] shadow-lg sm:min-h-[320px] focus-visible:outline-3
+        focus-visible:outline-offset-2 focus-visible:outline-[#df4537]"
+      style={{ aspectRatio: `${w} / ${h}`, maxHeight: '78vh', backgroundColor: track.land }}
     >
       <svg
         ref={svgRef}
-        role="img"
+        role="group"
         aria-labelledby={titleId}
         className="block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
       >
-        <title id={titleId}>{`Circuito ${track.name}, ${track.length} espacios por vuelta`}</title>
+        <title id={titleId}>{`Circuito ${track.name}, ${track.length} casillas por vuelta`}</title>
         <Scenery track={track} />
         <TrackLayer track={track} />
         {racing.map((player) => (
@@ -53,13 +58,15 @@ function BoardStage({ state, track, meId, palette }) {
             name={player.name}
             gear={player.gear}
             color={teamColor(player.id, palette)}
-            scale={unit}
+            scale={carScale}
             isMe={player.id === meId}
-            spaceLabel={`espacio ${wrapSpace(player.pos, track.length)}`}
+            spaceLabel={`casilla ${wrapSpace(player.pos, track.length)}`}
             binding={bind(player.id)}
           />
         ))}
+        <g ref={fxRef} pointerEvents="none" aria-hidden="true" />
       </svg>
+      <TrackTitle track={track} />
       <BoardControls
         canLocate={Boolean(mine)}
         onZoomIn={view.zoomIn}

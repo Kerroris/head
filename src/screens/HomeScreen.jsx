@@ -2,6 +2,7 @@ import { Flag } from 'lucide-react';
 import ChoiceGroup from '../components/ChoiceGroup.jsx';
 import Notice from '../components/Notice.jsx';
 import TrackPicker from '../components/TrackPicker.jsx';
+import { HERO_URL, useArt } from '../lib/art.js';
 import useHomeForm from '../hooks/useHomeForm.js';
 import { ROOM_CODE_LENGTH, ROOM_CODE_PATTERN } from '../lib/invite.js';
 import Motor from '../lib/motor.js';
@@ -57,7 +58,10 @@ function NameFields({ form }) {
 }
 
 function RaceSettings({ form }) {
-  const humanOptions = Array.from({ length: form.count }, (_, index) => ({ value: index + 1, label: String(index + 1) }));
+  const humanOptions = Array.from({ length: form.count }, (_, index) => ({
+    value: index + 1,
+    label: String(index + 1),
+  }));
   return (
     <>
       <TrackPicker tracks={Motor.tracks} value={form.track} onChange={form.selectTrack} />
@@ -114,6 +118,7 @@ function JoinFields({ form }) {
  * and `local` are the session hooks; `invitedCode` comes from ?room=.
  */
 export default function HomeScreen({ room, local, invitedCode }) {
+  const hasHero = useArt(HERO_URL);
   const form = useHomeForm(invitedCode);
   const submitKey = form.mode === 'local' ? 'local' : form.onlineAction;
   const serverError = form.mode === 'local' ? local.error : room.error;
@@ -128,12 +133,19 @@ export default function HomeScreen({ room, local, invitedCode }) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 py-8">
-      <section className="border-4 border-ink bg-racing px-5 py-6 text-white">
-        <p className="eyebrow text-brass-light">Gran Premio de cartas · 2 a 8 pilotos</p>
-        <h1 className="display text-5xl leading-none sm:text-7xl">Motor Rojo</h1>
-        <p className="mt-2 max-w-xl text-base font-medium">
-          Elige marcha, juega cartas, cuida el calor del motor y cruza la meta primero.
-        </p>
+      <section
+        className="relative overflow-hidden border-4 border-ink bg-racing bg-cover bg-center px-5 py-6 text-white
+          sm:py-10"
+        style={hasHero ? { backgroundImage: 'url(' + HERO_URL + ')' } : undefined}
+      >
+        {hasHero && <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-transparent" />}
+        <div className="relative">
+          <p className="eyebrow text-brass-light">Gran Premio de cartas · 2 a 8 pilotos</p>
+          <h1 className="display text-5xl leading-none drop-shadow sm:text-7xl">Motor Rojo</h1>
+          <p className="mt-2 max-w-xl text-base font-medium">
+            Elige marcha, juega cartas, cuida el calor del motor y cruza la meta primero.
+          </p>
+        </div>
       </section>
       <form onSubmit={handleSubmit} className="panel space-y-5 p-5">
         {room.notice && <Notice tone="error" onDismiss={room.dismissNotice}>{room.notice}</Notice>}

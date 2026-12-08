@@ -1,7 +1,7 @@
 import { LocateFixed, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 
 const BUTTON =
-  'inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md border-2 border-[#20272d] ' +
+  'inline-flex h-9 min-w-9 items-center justify-center sm:h-11 sm:min-w-11 gap-2 rounded-md border-2 border-[#20272d] ' +
   'bg-[#f7f0dc] px-2.5 text-sm font-bold text-[#20272d] shadow-sm hover:bg-white ' +
   'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#df4537] ' +
   'disabled:cursor-not-allowed disabled:opacity-50';

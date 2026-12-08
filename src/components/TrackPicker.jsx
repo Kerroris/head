@@ -26,7 +26,7 @@ export default function TrackPicker({ tracks, value, onChange }) {
               className="peer sr-only"
             />
             <span className={CARD}>
-              <span className={PREVIEW}>
+              <span aria-hidden="true" className={PREVIEW}>
                 <TrackPreview track={track} />
               </span>
               <span className="display mt-1 block text-lg leading-tight">{track.name}</span>

@@ -5,6 +5,7 @@ import { loadCredentials, saveCredentials } from '../lib/storage.js';
 import usePolling from './usePolling.js';
 
 const POLL_MS = 1200;
+const DEFAULT_RETRY_SECONDS = 5;
 const SEAT_LOST_MESSAGE = 'Tu asiento en la sala ya no está activo. Vuelve a entrar con el código.';
 const HOST_TRANSFERRED_MESSAGE = 'Transferiste el anfitrión y saliste de la sala.';
 
@@ -34,6 +35,16 @@ export default function useRoom() {
   const [connection, setConnection] = useState('ok');
   const latestRequest = useRef(0);
   const isBusy = useRef(false);
+  // After a 429 the server says how long to wait (Retry-After); polling stays quiet until then.
+  const pausedUntil = useRef(0);
+
+  const noteRateLimit = useCallback((failure) => {
+    if (failure.status !== 429) return false;
+    const seconds = failure.retryAfter || DEFAULT_RETRY_SECONDS;
+    pausedUntil.current = Date.now() + seconds * 1000;
+    setError('Demasiadas solicitudes. Intenta de nuevo en ' + seconds + ' s.');
+    return true;
+  }, []);
 
   useEffect(() => () => {
     latestRequest.current += 1;
@@ -71,12 +82,12 @@ export default function useRoom() {
     } catch (failure) {
       if (ticket !== latestRequest.current) return;
       if (failure.status === 401 || failure.status === 404) forgetSeat(SEAT_LOST_MESSAGE);
-      else setConnection('retrying');
+      else if (!noteRateLimit(failure)) setConnection('retrying');
     }
-  }, [credentials, forgetSeat]);
+  }, [credentials, forgetSeat, noteRateLimit]);
 
   const poll = useCallback(() => {
-    if (!isBusy.current) loadRoom();
+    if (!isBusy.current && Date.now() >= pausedUntil.current) loadRoom();
   }, [loadRoom]);
 
   usePolling(poll, { enabled: Boolean(credentials), intervalMs: POLL_MS });
@@ -95,14 +106,14 @@ export default function useRoom() {
       if (ticket === latestRequest.current) setView(next);
       accepted = true;
     } catch (failure) {
-      setError(failure.message);
+      if (!noteRateLimit(failure)) setError(failure.message);
       if (failure.status === 409) await loadRoom();
     } finally {
       isBusy.current = false;
       setBusy(false);
     }
     return accepted;
-  }, [loadRoom]);
+  }, [loadRoom, noteRateLimit]);
 
   const enter = useCallback(async (call) => {
     if (isBusy.current) return false;
@@ -113,13 +124,13 @@ export default function useRoom() {
       enterRoom(await call());
       return true;
     } catch (failure) {
-      setError(failure.message);
+      if (!noteRateLimit(failure)) setError(failure.message);
       return false;
     } finally {
       isBusy.current = false;
       setBusy(false);
     }
-  }, [enterRoom]);
+  }, [enterRoom, noteRateLimit]);
 
   const create = useCallback((config) => enter(() => api.createRoom(config)), [enter]);
   const join = useCallback((form) => enter(() => api.joinRoom(form)), [enter]);
@@ -136,12 +147,12 @@ export default function useRoom() {
       await api.transferHost(credentials, targetId);
       forgetSeat(HOST_TRANSFERRED_MESSAGE);
     } catch (failure) {
-      setError(failure.message);
+      if (!noteRateLimit(failure)) setError(failure.message);
     } finally {
       isBusy.current = false;
       setBusy(false);
     }
-  }, [credentials, forgetSeat]);
+  }, [credentials, forgetSeat, noteRateLimit]);
 
   const submitPlan = useCallback((plan) => runAction(
     () => api.sendPlan(credentials, plan, view.state.round),

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import useLatest from './useLatest.js';
 
 // Calls `callback` once when enabled and then every `intervalMs`. It pauses while the tab is hidden
-// and runs again as soon as the tab is visible.
+// and runs again as soon as the tab is visible (once).
 export default function usePolling(callback, { enabled, intervalMs }) {
   const latest = useLatest(callback);
 
@@ -30,12 +30,11 @@ export default function usePolling(callback, { enabled, intervalMs }) {
 
     run();
     start();
+    // Only visibilitychange: coming back to a tab fires it together with `focus`, which doubled the GET.
     document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('focus', handleVisibility);
     return () => {
       stop();
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('focus', handleVisibility);
     };
   }, [enabled, intervalMs, latest]);
 }

@@ -8,6 +8,12 @@ const WHEEL_SENSITIVITY = 0.0015;
 const LINE_HEIGHT_PX = 16;
 const KEY_PAN_RATIO = 0.15;
 const KEY_ZOOM_FACTOR = 1.4;
+// Camera that follows a moving car: it only starts if the person has not touched the board for a few
+// seconds, eases toward the car and goes back to where it was shortly after the last car stops.
+const USER_IDLE_MS = 4000;
+const FOLLOW_ZOOM = 2.2;
+const FOLLOW_EASE_MS = 140;
+const RETURN_DELAY_MS = 650;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const mix = (from, to, t) => from + (to - from) * t;
@@ -15,7 +21,8 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
  * Controls the view of `svg` inside `box` for a board of `viewBox` ({ x, y, w, h }).
- * Returns `{ zoomBy, reset, focusOn, destroy }`; call `destroy` to remove every listener.
+ * Returns `{ zoomBy, reset, focusOn, follow, release, destroy }`; call `destroy` to remove every
+ * listener. `follow(point)` is called every frame while a car moves and `release()` when it stops.
  */
 export function createViewController({ svg, box, viewBox, reducedMotion }) {
   const { x: originX, y: originY, w: boardW, h: boardH } = viewBox;
@@ -23,6 +30,11 @@ export function createViewController({ svg, box, viewBox, reducedMotion }) {
   let boxSize = { w: box.clientWidth || 1, h: box.clientHeight || 1 };
   let glide = null;
   let view = null;
+  let lastUserAt = -Infinity;
+  let following = null;
+  let followedAt = 0;
+  let returnTimer = 0;
+  let writeFrame = 0;
 
   const fitWidth = () => Math.max(boardW, (boardH * boxSize.w) / boxSize.h);
 
@@ -39,8 +51,18 @@ export function createViewController({ svg, box, viewBox, reducedMotion }) {
     };
   }
 
-  function apply() {
+  function write() {
     svg.setAttribute('viewBox', `${view.cx - view.w / 2} ${view.cy - view.h / 2} ${view.w} ${view.h}`);
+  }
+
+  // Several callers can move the camera in one frame (every moving car follows it): the viewBox is
+  // written once per animation frame, the numbers in `view` are always current.
+  function apply() {
+    if (writeFrame) return;
+    writeFrame = requestAnimationFrame(() => {
+      writeFrame = 0;
+      write();
+    });
   }
 
   function setView(target) {
@@ -73,10 +95,51 @@ export function createViewController({ svg, box, viewBox, reducedMotion }) {
     });
   }
 
+  // Any touch of the board by the person (drag, wheel, keys, buttons) takes the camera back from the car.
+  function noteUser() {
+    lastUserAt = performance.now();
+    window.clearTimeout(returnTimer);
+    following = null;
+  }
+
+  function follow(point) {
+    const now = performance.now();
+    if (reducedMotion || now - lastUserAt < USER_IDLE_MS) return;
+    window.clearTimeout(returnTimer);
+    if (!following) {
+      stopGlide();
+      following = { start: view, wasFitting: view.w >= fitWidth() - 0.5 };
+      followedAt = now;
+    }
+    const ease = 1 - Math.exp(-Math.min(now - followedAt, 100) / FOLLOW_EASE_MS);
+    followedAt = now;
+    const width = following.wasFitting ? fitWidth() / FOLLOW_ZOOM : view.w;
+    setView({
+      cx: mix(view.cx, point.x, ease),
+      cy: mix(view.cy, point.y, ease),
+      w: mix(view.w, width, ease),
+    });
+  }
+
+  function release() {
+    if (!following) return;
+    window.clearTimeout(returnTimer);
+    returnTimer = window.setTimeout(() => {
+      if (!following) return;
+      const back = following.start;
+      following = null;
+      glideTo({ cx: back.cx, cy: back.cy, w: back.w });
+    }, RETURN_DELAY_MS);
+  }
+
+  // Board point under a screen point, from the numbers in `view` (the DOM may lag one frame behind).
   function toBoardPoint(clientX, clientY) {
-    const matrix = svg.getScreenCTM();
-    if (!matrix) return { x: view.cx, y: view.cy };
-    return new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { x: view.cx, y: view.cy };
+    return {
+      x: view.cx - view.w / 2 + ((clientX - rect.left) / rect.width) * view.w,
+      y: view.cy - view.h / 2 + ((clientY - rect.top) / rect.height) * view.h,
+    };
   }
 
   function zoomAt(factor, clientX, clientY) {
@@ -91,18 +154,20 @@ export function createViewController({ svg, box, viewBox, reducedMotion }) {
   }
 
   function panByPixels(dx, dy) {
-    const scale = svg.getScreenCTM()?.a || 1;
+    const scale = (svg.getBoundingClientRect().width || 1) / view.w;
     setView({ cx: view.cx - dx / scale, cy: view.cy - dy / scale, w: view.w });
   }
 
   function handleWheel(event) {
     event.preventDefault();
+    noteUser();
     stopGlide();
     const pixels = event.deltaMode === 1 ? event.deltaY * LINE_HEIGHT_PX : event.deltaY;
     zoomAt(Math.exp(-pixels * WHEEL_SENSITIVITY), event.clientX, event.clientY);
   }
 
   function handlePointerDown(event) {
+    noteUser();
     stopGlide();
     svg.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -128,19 +193,23 @@ export function createViewController({ svg, box, viewBox, reducedMotion }) {
   }
 
   function zoomBy(factor) {
+    noteUser();
     glideTo({ cx: view.cx, cy: view.cy, w: view.w / factor });
   }
 
   function reset() {
+    noteUser();
     glideTo({ cx: originX + boardW / 2, cy: originY + boardH / 2, w: fitWidth() });
   }
 
   function focusOn(point, zoom = 2.6) {
+    noteUser();
     glideTo({ cx: point.x, cy: point.y, w: fitWidth() / zoom });
   }
 
   function handleKeyDown(event) {
     if (event.target !== box) return;
+    noteUser();
     const step = view.w * KEY_PAN_RATIO;
     const actions = {
       ArrowLeft: () => glideTo({ ...view, cx: view.cx - step }),
@@ -165,6 +234,7 @@ export function createViewController({ svg, box, viewBox, reducedMotion }) {
   });
 
   setView({ cx: originX + boardW / 2, cy: originY + boardH / 2, w: fitWidth() });
+  write();
   observer.observe(box);
   svg.addEventListener('wheel', handleWheel, { passive: false });
   svg.addEventListener('pointerdown', handlePointerDown);
@@ -177,7 +247,11 @@ export function createViewController({ svg, box, viewBox, reducedMotion }) {
     zoomBy,
     reset,
     focusOn,
+    follow,
+    release,
     destroy() {
+      window.clearTimeout(returnTimer);
+      cancelAnimationFrame(writeFrame);
       stopGlide();
       observer.disconnect();
       svg.removeEventListener('wheel', handleWheel);

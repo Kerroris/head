@@ -21,7 +21,9 @@ function roomRace(room) {
     submitAction: room.submitAction,
     exit: room.leave,
     roomCode: view.code,
+    raceId: 'room-' + view.code,
     isReconnecting: room.connection === 'retrying',
+    isHotSeat: false,
   };
 }
 
@@ -36,7 +38,10 @@ function localRace(local) {
     submitAction: local.submitAction,
     exit: local.quit,
     roomCode: '',
+    raceId: 'local-' + local.raceId,
     isReconnecting: false,
+    // Several people share this device, so "tú" would be wrong for everyone but the one holding it.
+    isHotSeat: local.game.players.filter((player) => player.human).length > 1,
   };
 }
 

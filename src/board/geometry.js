@@ -43,10 +43,41 @@ export function parseViewBox(track) {
   return { x, y, w, h };
 }
 
-/** Road width and a drawing unit, both scaled from the 1360-wide reference boards. */
+const CAR_LENGTH = 46;
+const CAR_FIT = 0.9;
+const MIN_CAR_SCALE = 0.5;
+const MAX_CAR_SCALE = 1.3;
+const metrics = new WeakMap();
+
+/** Median distance between the centres of consecutive spaces of a community board. */
+function medianGap(spaces) {
+  const gaps = spaces
+    .map(([x, y], i) => {
+      const [nextX, nextY] = spaces[(i + 1) % spaces.length];
+      return Math.hypot(x - nextX, y - nextY);
+    })
+    .sort((a, b) => a - b);
+  return gaps[Math.floor(gaps.length / 2)];
+}
+
+/**
+ * Drawing sizes of a track: `unit` scales marks from the 1360-wide reference boards; `width` is the
+ * road width (reference for drawn tracks, the median space gap for community boards, whose spaces
+ * are roughly square); `carScale` sizes a car so it fits inside one space.
+ */
 export function trackMetrics(track) {
-  const unit = parseViewBox(track).w / REFERENCE_WIDTH;
-  return { unit, width: REFERENCE_ROAD * unit };
+  if (!metrics.has(track)) {
+    const unit = parseViewBox(track).w / REFERENCE_WIDTH;
+    const hasSpaces = Array.isArray(track.spaces) && track.spaces.length > 1;
+    const width = hasSpaces ? medianGap(track.spaces) : REFERENCE_ROAD * unit;
+    const fitted = (width * CAR_FIT) / CAR_LENGTH;
+    metrics.set(track, {
+      unit,
+      width,
+      carScale: hasSpaces ? Math.min(MAX_CAR_SCALE, Math.max(MIN_CAR_SCALE, fitted)) : unit,
+    });
+  }
+  return metrics.get(track);
 }
 
 function samplerFromSpaces(spaces) {

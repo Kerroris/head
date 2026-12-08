@@ -5,13 +5,17 @@ const INK = '#171d20';
 const PAPER = '#f7f0dc';
 
 /**
- * One car on the board. `binding` is `bind(id)` from useCarMotion: it moves the outer group and
- * rotates the body, so the viewer ring and the gear badge always stay upright.
+ * One car on the board. `binding` is `bind(id)` from useCarMotion: it moves the outer group, rotates
+ * the body and its shadow, so the viewer ring and the gear badge always stay upright. The shadow is
+ * a separate node because it keeps a fixed offset (light from the top left) while the car turns.
  */
 function Car({ id, name, gear, color, scale, isMe, spaceLabel, binding }) {
   return (
     <g ref={binding.groupRef} role="img" aria-label={`${name}, marcha ${gear}, ${spaceLabel}`}>
       <g transform={`scale(${scale})`}>
+        <g ref={binding.shadowRef} opacity="0.3">
+          <rect x="-24" y="-12" width="48" height="24" rx="9" fill={INK} />
+        </g>
         {isMe && (
           <>
             <circle r="28" fill="none" stroke={INK} strokeWidth="5" opacity="0.55" />

@@ -22,7 +22,7 @@ function create(config={},rng=Math.random){const track=Number(config.track||0),c
 const names=['Piloto 1','Azzurra','Sol','Esmeralda','Violeta','Cobre','Plata','Sombra'],grid=shuffle(Array.from({length:count},(_,i)=>i),rng),t=tracks[track];
 const s={version:2,track,laps,count,stressPool:37-count*t.stress,round:1,phase:'planning',players:[],plans:{},order:[],cursor:0,active:null,turn:null,results:[],log:[],history:[],revision:0};
 s.players=names.slice(0,count).map((name,id)=>{const slot=grid.indexOf(id),p={id,name:String(config.names?.[id]|| (id<humans?'Piloto '+(id+1):name)).slice(0,24),human:id<humans,pos:-Math.floor(slot/2),lane:slot%2,gear:1,engine:t.heat,heatTotal:t.heat+1,deck:shuffle([1,1,1,2,2,2,3,3,3,4,4,4].map(v=>card('speed',v)).concat([card('speed',0,true),card('speed',5,true),card('heat',0,true)],Array.from({length:t.stress},()=>card('stress'))),rng),hand:[],discard:[],lastSpeed:0,lastPlayed:[],finish:null};refill(p,rng);return p;});log(s,'Parrilla preparada: dos coches por fila en las casillas 0, −1, −2 y −3, desde la línea de salida hacia atrás. Todos eligen marcha y cartas antes de revelar.');return s;}
-function log(s,text){s.log.unshift({round:s.round,text});s.log=s.log.slice(0,80);}
+function log(s,text,extra){s.log.unshift({round:s.round,text,...extra});s.log=s.log.slice(0,80);}
 function curves(s,from,to){const t=tracks[s.track],finish=t.length*s.laps,out=[];for(let lap=Math.max(0,Math.floor(from/t.length));lap<=Math.floor(to/t.length);lap++)for(const [at,limit]of t.corners){const pos=lap*t.length+at;if(pos>from&&pos<=to&&pos<finish)out.push({pos,limit,at});}return out;}
 function cost(s,p,speed,distance=speed){return curves(s,p.pos,p.pos+distance).reduce((a,c)=>a+Math.max(0,speed-c.limit),0);}
 function blocked(p,g){return p.hand.filter(c=>c.type!=='heat').length<g;}
@@ -57,7 +57,7 @@ break;
 }
 if(n){pay(p,n);turn.messages.push(n+' calor en curva '+c.at);}
 }
-p.lastSpeed=turn.speed;p.lastPlayed=turn.played.slice();s.phase='discard';log(s,p.name+': espacio '+(((p.pos%tracks[s.track].length)+tracks[s.track].length)%tracks[s.track].length)+(turn.messages.length?' · '+turn.messages.join(' · '):' · paso limpio'));}
+p.lastSpeed=turn.speed;p.lastPlayed=turn.played.slice();s.phase='discard';log(s,p.name+': espacio '+(((p.pos%tracks[s.track].length)+tracks[s.track].length)%tracks[s.track].length)+(turn.messages.length?' · '+turn.messages.join(' · '):' · paso limpio'),turn.spin?{spin:true,id:p.id}:undefined);}
 function action(s,id,a,rng=Math.random){if(s.active!==id)throw Error('Es el turno de otro piloto.');const p=s.players[id],t=s.turn;if(s.phase==='react'){
 if(a.type==='coolGear'){const n=p.gear===1?3:p.gear===2?1:0;if(t.gearCooled||!n)throw Error('Enfriamiento de marcha no disponible.');t.gearCooled=true;t.messages.push('enfría '+cool(p,n));}
 else if(a.type==='coolAdrenaline'){if(!t.eligible||t.adrenalineCooled)throw Error('Enfriamiento de adrenalina no disponible.');t.adrenalineCooled=true;t.messages.push('adrenalina enfría '+cool(p,1));}

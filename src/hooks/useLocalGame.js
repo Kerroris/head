@@ -15,6 +15,8 @@ function pickActor(game) {
   return humans.length ? humans[0].id : 0;
 }
 
+let raceCounter = 0;
+
 /**
  * One-device game: the engine runs in the browser and the full state is saved after every move.
  * Returns { game, state, actorId, needsCurtain, error, start, submitPlan, submitAction, unlock,
@@ -23,6 +25,8 @@ function pickActor(game) {
  */
 export default function useLocalGame() {
   const [game, setGame] = useState(loadLocalGame);
+  // Identifies this race for the screens (a new race, or a saved one reopened, gets a new id).
+  const [raceId, setRaceId] = useState(() => (raceCounter += 1));
   const [unlockedActor, setUnlockedActor] = useState(null);
   const [error, setError] = useState('');
 
@@ -43,6 +47,7 @@ export default function useLocalGame() {
       const next = Motor.create(config);
       Motor.auto(next);
       setGame(next);
+      setRaceId((raceCounter += 1));
       setUnlockedActor(null);
       setError('');
       return true;
@@ -79,7 +84,7 @@ export default function useLocalGame() {
   const dismissError = useCallback(() => setError(''), []);
 
   return {
-    game, state, actorId, needsCurtain, error,
+    game, raceId, state, actorId, needsCurtain, error,
     start, submitPlan, submitAction, unlock, quit, dismissError,
   };
 }

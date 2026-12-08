@@ -1,5 +1,5 @@
 import Motor from '../lib/motor.js';
-import { planForecast } from '../lib/forecast.js';
+import { planForecast, slipForecast } from '../lib/forecast.js';
 import { hasHeatInHand } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
 import ActionButton from './ActionButton.jsx';
@@ -13,7 +13,10 @@ function PlanActions({ state, me, gear, selected, busy, onPlan }) {
   const plural = gear === 1 ? '' : 's';
   return (
     <div className="space-y-2">
-      <p aria-live="polite" className={'text-sm font-bold ' + (problem ? 'text-racing-deep' : 'text-forest')}>
+      <p
+        aria-live="polite"
+        className={'text-sm font-bold ' + (problem ? 'text-racing-deep' : 'text-forest')}
+      >
         {problem || 'Listo para guardar tu jugada en secreto.'}
       </p>
       {forecast.count > 0 && (
@@ -97,14 +100,22 @@ function ReactActions({ me, turn, busy, onAction }) {
   );
 }
 
-function SlipActions({ busy, onAction }) {
+// What the extra 2 casillas of the slipstream cost in curves, said in one sentence.
+function slipHint(state, me) {
+  const { extra, willSpin } = slipForecast(state, me);
+  const advance = 'Avanzas 2 casillas sin sumar velocidad. ';
+  if (extra <= 0) return advance + 'No cruzas curvas nuevas.';
+  return advance + 'Curvas: ' + extra + ' de calor más' + (willSpin ? ' y habría trompo.' : '.');
+}
+
+function SlipActions({ state, me, busy, onAction }) {
   const reason = busy ? SENDING : '';
   return (
     <div className="space-y-3">
       <ActionButton
         primary
         label="Usar rebufo +2"
-        hint="Avanzas 2 casillas sin sumar velocidad."
+        hint={slipHint(state, me)}
         disabledReason={reason}
         onClick={() => onAction({ type: 'slip', use: true })}
       />
@@ -141,8 +152,10 @@ export default function PhaseActions({ mode, state, me, gear, selected, busy, on
   if (mode === MODES.PLAN) {
     return <PlanActions state={state} me={me} gear={gear} selected={selected} busy={busy} onPlan={onPlan} />;
   }
-  if (mode === MODES.REACT) return <ReactActions me={me} turn={state.turn} busy={busy} onAction={onAction} />;
-  if (mode === MODES.SLIP) return <SlipActions busy={busy} onAction={onAction} />;
+  if (mode === MODES.REACT) {
+    return <ReactActions me={me} turn={state.turn} busy={busy} onAction={onAction} />;
+  }
+  if (mode === MODES.SLIP) return <SlipActions state={state} me={me} busy={busy} onAction={onAction} />;
   if (mode === MODES.DISCARD) return <DiscardActions selected={selected} busy={busy} onAction={onAction} />;
   return null;
 }
