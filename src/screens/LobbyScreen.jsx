@@ -3,6 +3,7 @@ import Notice from '../components/Notice.jsx';
 import PilotBadge from '../components/PilotBadge.jsx';
 import TeamCar from '../components/TeamCar.jsx';
 import useCopyText from '../hooks/useCopyText.js';
+import { gameMode } from '../lib/gameModes.js';
 import { buildInviteUrl } from '../lib/invite.js';
 
 const COPY_LABELS = { idle: 'Copiar enlace', copied: 'Enlace copiado', manual: 'Copiar enlace' };
@@ -82,6 +83,7 @@ export default function LobbyScreen({ room }) {
       {error && <Notice tone="error" onDismiss={room.dismissError}>{error}</Notice>}
       <section aria-label="Pilotos" className="space-y-2">
         <h2 className="display text-2xl text-ivory">Pilotos ({view.seats.length} de {view.count})</h2>
+        <p className="text-sm font-semibold text-steel">Modo: {gameMode(view.mode).name}</p>
         <ul className="space-y-2" aria-live="polite">
           {seats.map((seat, index) => (
             <SeatRow

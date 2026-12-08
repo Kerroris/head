@@ -3,9 +3,10 @@ import { MODES } from '../lib/turnMode.js';
 
 const names = (players) => players.map((player) => player.name).join(', ');
 
-// `context`: { active, pending, isJammed }; `active` is the car whose turn it is.
+// `context`: { active, pending, isJammed, slip }; `active` is the car whose turn it is and `slip` the
+// spaces the slipstream gives in this race's mode.
 export function phaseCopy(mode, context) {
-  const { active, pending, isJammed } = context;
+  const { active, pending, isJammed, slip = 2 } = context;
   switch (mode) {
     case MODES.PLAN:
       return {
@@ -26,7 +27,8 @@ export function phaseCopy(mode, context) {
     case MODES.SLIP:
       return {
         title: 'Tienes un coche pegado o delante',
-        text: 'El rebufo te adelanta 2 casillas sin sumar velocidad, pero puede hacerte cruzar otra curva.',
+        text: 'El rebufo te adelanta ' + slip + ' casillas sin sumar velocidad, pero puede hacerte cruzar '
+          + 'otra curva.',
       };
     case MODES.DISCARD:
       return {

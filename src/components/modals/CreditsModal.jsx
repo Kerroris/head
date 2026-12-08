@@ -15,7 +15,7 @@ export default function CreditsModal({ onClose }) {
     <Modal title="Créditos y procedencia" onClose={onClose} wide>
       <div className="space-y-5 text-sm leading-relaxed text-ivory/90">
         <p>
-          <strong>Motor Rojo</strong> es un proyecto independiente, abierto, <strong>sin fines de lucro</strong> y
+          <strong>Kill Engine</strong> es un proyecto independiente, abierto, <strong>sin fines de lucro</strong> y
           con propósito exclusivamente <strong>educativo y recreativo</strong>.
         </p>
         <Section title="Inspiración y aviso legal">
@@ -57,14 +57,14 @@ export default function CreditsModal({ onClose }) {
         <Section title="Arte original">
           <p>
             Las cartas, los fondos de tablero (desierto, campiña, bosque, costa, colinas, aeródromo y ciudad), la
-            imagen de portada y el emblema son arte original creado para Motor Rojo con apoyo de generación de
+            imagen de portada y el emblema son arte original creado para Kill Engine con apoyo de generación de
             imágenes, sin logotipos ni arte comercial. La procedencia de cada pieza está documentada en el
             proyecto.
           </p>
         </Section>
         <Section title="Arte original de cartas (atlas de respaldo)">
           <p>
-            La ilustración de las cartas es una obra original creada para Motor Rojo en un atlas de 3 × 2 (coche
+            La ilustración de las cartas es una obra original creada para Kill Engine en un atlas de 3 × 2 (coche
             rojo en el desierto, azul en la campiña, amarillo en una curva, verde en una recta, cabina al
             atardecer para el estrés y motor caliente para el calor), sin logotipos ni arte comercial.
           </p>

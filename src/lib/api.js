@@ -1,4 +1,4 @@
-// Client for the Motor Rojo HTTP API. Every non-2xx answer becomes an ApiError carrying the
+// Client for the Kill Engine HTTP API. Every non-2xx answer becomes an ApiError carrying the
 // server message (Spanish) and the status; status 0 means the server could not be reached.
 
 const NETWORK_MESSAGE = 'No hay conexión con el servidor. Revisa tu red.';
@@ -36,8 +36,8 @@ async function request(path, { method = 'GET', token, body } = {}) {
 
 const roomPath = (code) => '/api/room/' + encodeURIComponent(code);
 
-export const createRoom = ({ name, track, laps, count }) =>
-  request('/api/create', { method: 'POST', body: { name, track, laps, count } });
+export const createRoom = ({ name, track, laps, count, mode }) =>
+  request('/api/create', { method: 'POST', body: { name, track, laps, count, mode } });
 
 export const joinRoom = ({ code, name }) =>
   request('/api/join', { method: 'POST', body: { code, name } });

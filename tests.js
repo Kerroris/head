@@ -10,8 +10,10 @@ assert.deepStrictEqual(positions,[-3,-3,-2,-2,-1,-1,0,0]);
 test('Reserva inicial de estrés para dos y ocho coches',()=>{
 assert.strictEqual(state(2).stressPool,31);
 assert.strictEqual(state(8).stressPool,13);
+assert.strictEqual(state(9).stressPool,13);
+assert.strictEqual(state(10).stressPool,13);
 });
-test('Límite de ocho y validación de configuración',()=>{assert.throws(()=>M.create({count:9}));assert.throws(()=>M.create({count:8,humans:9}));assert.throws(()=>M.create({track:9}));});
+test('Límite de diez y validación de configuración',()=>{assert.doesNotThrow(()=>M.create({count:10}));assert.throws(()=>M.create({count:11}));assert.throws(()=>M.create({count:10,humans:11}));assert.throws(()=>M.create({count:4,mode:'nada'}));assert.throws(()=>M.create({track:9}));});
 test('Se planifica en secreto hasta la última confirmación',()=>{let s=state(2);for(let p of s.players)p.hand=[speed(1),speed(2)];M.submit(s,0,{gear:1,cards:[0]},seed(1));assert.equal(s.phase,'planning');assert.equal(s.players[0].hand.length,2);M.submit(s,1,{gear:1,cards:[0]},seed(1));assert.equal(s.phase,'react');});
 test('Adrenalina congelada: uno hasta 4 coches, dos desde 5',()=>{for(let count of [2,4,5,8]){let s=state(count);const ids=M.order(s).map(p=>p.id);for(let p of s.players){p.hand=[speed(1)];M.submit(s,p.id,{gear:1,cards:[0]},seed(1));}assert.deepStrictEqual(s.adrenaline,ids.slice(-(count>=5?2:1)));}});
 test('Estrés descarta mejoras, calor y estrés hasta una básica',()=>{let p=state().players[0];p.deck=[speed(2),stress(),heat(),speed(5,true),speed(0,true)];p.discard=[];let played=[];assert.equal(M.flip(p,seed(1),played),2);assert.equal(played.length,1);assert.equal(p.discard.length,4);});
@@ -168,6 +170,80 @@ assert.strictEqual(totalStress,37,context);
 assert(s.round<300,context);
 }
 console.log('Tiempo de simulación: '+((performance.now()-started)/1000).toFixed(2)+' s.');
+});
+test('Parrilla de diez coches: cinco filas, plazas distintas y diez colores',()=>{
+const s=state(10);
+assert.equal(M.colors.length,10);
+assert.equal(new Set(s.players.map(p=>p.pos+':'+p.lane)).size,10);
+assert.deepStrictEqual(s.players.map(p=>p.pos+0).sort((a,b)=>a-b),[-4,-4,-3,-3,-2,-2,-1,-1,0,0]);
+assert.equal(new Set(s.players.map(p=>p.name)).size,10);
+});
+test('Modos: lista, valor por defecto y estado público',()=>{
+assert.deepStrictEqual(M.modes.map(m=>m.id),['clasico','sprint','resistencia','motor-al-limite','lluvia']);
+assert(M.modes.every(m=>m.name&&m.description));
+assert.equal(M.create({count:2,humans:0},seed(1)).mode,'clasico');
+assert.equal(M.publicState(M.create({count:2,humans:0,mode:'lluvia'},seed(1)),0).mode,'lluvia');
+});
+test('Modos: vueltas, calor inicial y reserva de estrés',()=>{
+const make=(mode,track=0,count=4)=>M.create({track,count,humans:0,laps:3,mode},seed(1));
+assert.equal(make('clasico').laps,3);
+assert.equal(make('sprint').laps,1);
+assert.equal(make('resistencia').laps,M.tracks[0].laps+1);
+assert.equal(make('resistencia',2).laps,4);
+const base=make('clasico');
+const long=make('resistencia');
+assert(long.players.every(p=>p.engine===M.tracks[0].heat+1&&p.heatTotal===p.engine+1));
+assert.equal(long.stressPool,base.stressPool+6);
+assert(make('motor-al-limite').players.every(p=>p.engine===Math.max(3,M.tracks[0].heat-2)));
+assert.equal(make('lluvia').stressPool,base.stressPool);
+});
+test('Lluvia: curvas con un límite menos (mínimo 1) y rebufo de 3 casillas',()=>{
+const dry=M.create({count:2,humans:0},seed(1)),wet=M.create({count:2,humans:0,mode:'lluvia'},seed(1));
+const limits=s=>M.curves(s,0,64).map(c=>c.limit);
+assert.deepStrictEqual(limits(wet),limits(dry).map(l=>Math.max(1,l-1)));
+assert(M.curves(wet,0,64).every(c=>c.limit>=1));
+const s=M.create({count:4,humans:4,mode:'lluvia'},seed(2)),p=beginAt(s,0,9,[]);
+s.turn.speed=1;p.pos=10;
+Object.assign(s.players[1],{pos:11,lane:0});
+M.action(s,0,{type:'finishReact'});
+assert.equal(s.phase,'slip');
+M.action(s,0,{type:'slip',use:true});
+assert.equal(p.pos,13);
+assert(s.turn.messages.includes('rebufo +3'));
+});
+test('Partidas guardadas sin modo siguen funcionando como Clásico',()=>{
+const s=M.create({count:2,humans:0},seed(3));
+delete s.mode;
+assert.equal(M.curves(s,0,64).length,M.tracks[0].corners.length);
+const rng=seed(3);M.auto(s,rng);
+assert.equal(s.phase,'finished');
+assert.equal(M.publicState(s,0).mode,undefined);
+});
+test('Lluvia: la IA y el rebufo usan la misma distancia (3 casillas)',()=>{
+const s=M.create({count:2,humans:2,mode:'lluvia'},seed(2)),p=beginAt(s,0,9,[]);
+s.turn.speed=1;p.pos=10;
+Object.assign(s.players[1],{pos:11,lane:0});
+const finish=M.tracks[0].length*s.laps;
+p.pos=finish-3;Object.assign(s.players[1],{pos:finish-3,lane:1});
+assert.equal(M.slipAvailable(s),false);
+});
+test('Todos los modos: carreras de 2, 6 y 10 coches en las nueve pistas conservan calor y estrés',()=>{
+for(const mode of M.modes)for(const [index,track] of M.tracks.entries())for(const count of [2,6,10]){
+const raceSeed=index*977+count*53+mode.id.length,rng=seed(raceSeed),s=M.create({track:index,count,humans:0,mode:mode.id},rng);
+const context=mode.id+' / '+track.id+' / '+count+' coches / semilla '+raceSeed;
+const heatEach=Math.max(3,track.heat+(mode.heatDelta||0))+1,stressTotal=37+3*Math.max(0,count-8)+(mode.stressDelta||0);
+M.auto(s,rng);
+assert.equal(s.phase,'finished',context);
+assert.equal(new Set(s.results).size,count,context);
+let stress=s.stressPool;
+for(const p of s.players){
+const cards=[...p.deck,...p.hand,...p.discard];
+stress+=cards.filter(c=>c.type==='stress').length;
+assert.equal(p.engine+cards.filter(c=>c.type==='heat').length,heatEach,context);
+}
+assert.strictEqual(stress,stressTotal,context);
+assert(s.round<300,context);
+}
 });
 test('Coches doblados comparten espacio físico sin superponerse',()=>{let s=state();s.players[0].pos=10;s.players[0].lane=0;s.players[1].pos=74;s.players[1].lane=1;M.place(s,s.players[2],74);assert.equal(s.players[2].pos,73);});
 console.log(passed+' pruebas aprobadas.');

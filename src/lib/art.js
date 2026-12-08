@@ -29,6 +29,8 @@ const TEAM_CARS = [
   { file: 'orange', name: 'naranja' },
   { file: 'silver', name: 'plateado' },
   { file: 'black', name: 'negro' },
+  { file: 'teal', name: 'turquesa' },
+  { file: 'pink', name: 'rosa' },
 ];
 export const TEAM_CAR_COUNT = TEAM_CARS.length;
 

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { phaseCopy } from '../content/phaseCopy.js';
+import { gameMode } from '../lib/gameModes.js';
 import { PHASE_NAMES } from '../lib/race.js';
 
 /**
@@ -13,6 +14,7 @@ export default function PhaseBanner({ state, mode, context }) {
   return (
     <div className="panel-raised relative overflow-hidden border-l-4 border-l-rosso-bright px-4 py-3">
       <p className="eyebrow text-brass-light">{PHASE_NAMES[state.phase]} · ronda {state.round}</p>
+      <p className="eyebrow text-steel">Modo {gameMode(state.mode).name}</p>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={key}

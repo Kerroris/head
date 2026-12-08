@@ -3,7 +3,7 @@
 import { lanePoint, offsetPoint, spacePoint, trackMetrics } from './geometry';
 
 const LABEL_EVERY = 5;
-const GRID_ROWS = 4;
+const GRID_ROWS = 5;
 const CHEQUER_COLUMNS = 8;
 
 const fmt = (n) => n.toFixed(1);
@@ -32,7 +32,7 @@ export function spaceLabels(track) {
   return labels;
 }
 
-/** Painted grid boxes: rows at spaces 0, -1, -2, -3, two cars per row. */
+/** Painted grid boxes: rows at spaces 0 to -4, two cars per row (up to 10 cars). */
 export function gridSlots(track) {
   const slots = [];
   for (let row = 0; row < GRID_ROWS; row += 1) {

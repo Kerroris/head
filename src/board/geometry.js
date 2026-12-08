@@ -129,11 +129,14 @@ export function lanePoint(track, pos, lane) {
   return makePoint(moved.x, moved.y, point.angle);
 }
 
-/** Corner lines: `at` is the first space past the line, so the line sits half a space before it. */
-export function cornerMarks(track) {
+/**
+ * Corner lines: `at` is the first space past the line, so the line sits half a space before it.
+ * `cornerDelta` is the game mode's change to every limit (Lluvia: −1); a limit never drops below 1.
+ */
+export function cornerMarks(track, cornerDelta = 0) {
   return (track.corners || []).map(([at, limit]) => ({
     at,
-    limit,
+    limit: Math.max(1, limit + cornerDelta),
     point: spacePoint(track, at - 0.5),
   }));
 }

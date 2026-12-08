@@ -1,4 +1,5 @@
 // Pure preview of a planned move, shown before the plan is sent.
+import { slipGain } from './gameModes.js';
 import Motor from './motor.js';
 
 const MAX_STRESS_FLIP = 4;
@@ -20,12 +21,12 @@ export function planForecast(state, me, gear, selected) {
   };
 }
 
-// Extra heat that using the slipstream (+2 casillas, same speed) would cost in curves, and whether
-// the engine could not pay the total (a spin).
+// Extra heat that using the slipstream (2 extra spaces, 3 in rain; same speed) would cost in curves,
+// and whether the engine could not pay the total (a spin).
 export function slipForecast(state, me) {
   const { turn } = state;
   const from = { pos: turn.from };
-  const withSlip = Motor.cost(state, from, turn.speed, me.pos + 2 - turn.from);
+  const withSlip = Motor.cost(state, from, turn.speed, me.pos + slipGain(state) - turn.from);
   const extra = withSlip - Motor.cost(state, from, turn.speed, me.pos - turn.from);
   return { extra, willSpin: withSlip > me.engine };
 }

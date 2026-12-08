@@ -5,7 +5,8 @@
 const HEAT_IN_CORNER = /^(\d+) calor en curva (\d+)/;
 /** Words the engine uses in the log and turn messages when a car spins (also read by moves.js). */
 export const SPIN_PHRASE = 'trompo antes de';
-const SLIPSTREAM = 'rebufo +2';
+// "rebufo +2", or +3 in modes with a slipstream bonus.
+const SLIPSTREAM = /^rebufo \+\d+$/;
 
 /** Messages of the acting car that are new since `previous` (all of them for a fresh turn). */
 export function newTurnMessages(previous, state) {
@@ -23,7 +24,7 @@ export function readTurnEvents(messages) {
   for (const message of messages) {
     const heat = HEAT_IN_CORNER.exec(message);
     if (heat) events.heat.push({ heat: Number(heat[1]), at: Number(heat[2]) });
-    else if (message === SLIPSTREAM) events.slipstream = true;
+    else if (SLIPSTREAM.test(message)) events.slipstream = true;
   }
   return events;
 }

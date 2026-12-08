@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Flag } from 'lucide-react';
 import PilotBadge from '../components/PilotBadge.jsx';
 import TeamCar from '../components/TeamCar.jsx';
+import { gameMode } from '../lib/gameModes.js';
 import { trackOf } from '../lib/race.js';
 
 // Podium columns left to right: second, first, third.
@@ -58,7 +59,9 @@ export default function ResultsScreen({ state, meId, isHotSeat = false, onNewRac
     <div className="mx-auto max-w-2xl space-y-5 p-4 py-8">
       <header className="text-center">
         <span aria-hidden="true" style={CHEQUER} className="mx-auto mb-4 block h-3 max-w-sm rounded-sm border border-rivet" />
-        <p className="eyebrow text-brass-light">Clasificación final · {trackOf(state).name}</p>
+        <p className="eyebrow text-brass-light">
+          Clasificación final · {trackOf(state).name} · modo {gameMode(state.mode).name}
+        </p>
         <h1 className="display mt-1 text-4xl text-ivory sm:text-5xl">Victoria de {winner.name}</h1>
         <p className="mt-1 text-sm text-steel">Todos los pilotos cruzaron la meta.</p>
       </header>

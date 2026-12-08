@@ -11,6 +11,7 @@ import { nightLand, teamColor } from './palette';
 import useBoardView from './useBoardView';
 import useCarMotion from './useCarMotion';
 import useParticles from './useParticles';
+import { cornerDelta } from '../lib/gameModes.js';
 
 function BoardStage({ state, track, meId, palette }) {
   const titleId = useId();
@@ -50,7 +51,7 @@ function BoardStage({ state, track, meId, palette }) {
       >
         <title id={titleId}>{`Circuito ${track.name}, ${track.length} casillas por vuelta`}</title>
         <Scenery track={track} />
-        <TrackLayer track={track} />
+        <TrackLayer track={track} cornerDelta={cornerDelta(state.mode)} />
         {racing.map((player) => (
           <Car
             key={player.id}
