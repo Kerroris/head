@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DEFAULT_MODE, modeLaps } from '../lib/gameModes.js';
 import Motor from '../lib/motor.js';
 import { ROOM_CODE_LENGTH, isValidCode, normalizeCode } from '../lib/invite.js';
+import { DEFAULT_TIME_MODE } from '../lib/raceClock.js';
 
 const DEFAULT_COUNT = 6;
 const MAX_NAME_LENGTH = 24;
@@ -19,6 +20,7 @@ export default function useHomeForm(invite) {
   const [count, setCount] = useState(DEFAULT_COUNT);
   const [humans, setHumans] = useState(1);
   const [gameMode, setGameMode] = useState(DEFAULT_MODE);
+  const [pace, setPace] = useState(DEFAULT_TIME_MODE);
   const [names, setNames] = useState([]);
   const [teams, setTeams] = useState(() => Motor.colors.map((_, team) => team));
   const [roomTeam, setRoomTeam] = useState();
@@ -66,16 +68,20 @@ export default function useHomeForm(invite) {
     laps: raceLaps,
     count,
     mode: gameMode,
+    pace,
     humans,
     teams: teams.slice(0, humans),
     names: Array.from({ length: humans }, (_, index) => cleanName(names[index] || '')),
   });
-  const createPayload = () => ({ name: cleanName(name), track, laps: raceLaps, count, mode: gameMode, team: roomTeam });
+  const createPayload = () => ({
+    name: cleanName(name), track, laps: raceLaps, count, mode: gameMode, pace, team: roomTeam,
+  });
   const joinPayload = () => ({ code: normalizeCode(code), name: cleanName(name), team: roomTeam });
 
   return {
     mode, setMode, inRoomMode, roomAction, setRoomAction, track, selectTrack, laps, setLaps,
     count, selectCount, humans, setHumans, names, setHumanName, name, gameMode, setGameMode, fixedLaps,
+    pace, setPace,
     code, setCode: (value) => setCode(normalizeCode(value).slice(0, ROOM_CODE_LENGTH)),
     isJoining, joinProblem, localConfig, createPayload, joinPayload,
     teams, setHumanTeam, roomTeam, setRoomTeam,

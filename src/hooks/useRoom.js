@@ -9,6 +9,16 @@ const DEFAULT_RETRY_SECONDS = 5;
 const SEAT_LOST_MESSAGE = 'Tu asiento en la sala ya no está activo. Vuelve a entrar con el código.';
 const HOST_TRANSFERRED_MESSAGE = 'Transferiste el anfitrión y saliste de la sala.';
 
+function receivedView(next, previous) {
+  const clock = next.clock;
+  let deadline = null;
+  if (clock && Number.isFinite(next.serverNow)) {
+    const unchanged = clock.key === previous?.clock?.key && clock.deadline === previous?.clock?.deadline;
+    deadline = unchanged ? previous.deadline : Date.now() + Math.max(0, clock.deadline - next.serverNow);
+  }
+  return { ...next, deadline };
+}
+
 // A different invitation takes precedence over a previously saved seat.
 function loadInitialCredentials(invite) {
   const saved = loadCredentials();
@@ -63,7 +73,7 @@ export default function useRoom(invite, dismissInvite) {
     saveCredentials(seat);
     dismissInvite();
     setCredentials(seat);
-    setView(nextView);
+    setView(receivedView(nextView));
     setError('');
     setNotice('');
     setConnection('ok');
@@ -78,7 +88,7 @@ export default function useRoom(invite, dismissInvite) {
       const next = await api.getRoom(credentials);
       if (ticket !== latestRequest.current) return;
       setConnection('ok');
-      setView((current) => (current && current.revision === next.revision ? current : next));
+      setView((current) => (current && current.revision === next.revision ? current : receivedView(next, current)));
     } catch (failure) {
       if (ticket !== latestRequest.current) return;
       if (failure.status === 401 || failure.status === 404) forgetSeat(SEAT_LOST_MESSAGE);
@@ -103,7 +113,7 @@ export default function useRoom(invite, dismissInvite) {
     let accepted = false;
     try {
       const next = await call();
-      if (ticket === latestRequest.current) setView(next);
+      if (ticket === latestRequest.current) setView((current) => receivedView(next, current));
       accepted = true;
     } catch (failure) {
       if (!noteRateLimit(failure)) setError(failure.message);

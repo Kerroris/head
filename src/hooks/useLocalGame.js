@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Motor from '../lib/motor.js';
+import { DEFAULT_TIME_MODE, nextClock, playExpired } from '../lib/raceClock.js';
 import { loadLocalGame, saveLocalGame } from '../lib/storage.js';
 
 // The human who must act on this device: the first human still planning, else the active human.
@@ -15,6 +16,16 @@ function pickActor(game) {
   return humans.length ? humans[0].id : 0;
 }
 
+function requiresCurtain(game, actor, unlockedActor) {
+  return game.phase !== 'finished' && unlockedActor !== actor && game.players.filter((pilot) => pilot.human).length > 1;
+}
+
+function deviceClock(game, unlockedActor, time) {
+  const actor = pickActor(game);
+  if (requiresCurtain(game, actor, unlockedActor)) return null;
+  return nextClock(game, game.pace, game.clock, time, actor);
+}
+
 let raceCounter = 0;
 
 /**
@@ -23,8 +34,9 @@ let raceCounter = 0;
  * quit, dismissError }. `state` is the public view for the acting human, so screens cannot read
  * another hand. `needsCurtain` is true while the device must be handed to `actorId` first.
  */
-export default function useLocalGame() {
+export default function useLocalGame(active = true) {
   const [game, setGame] = useState(loadLocalGame);
+  const gameRef = useRef(game);
   // Identifies this race for the screens (a new race, or a saved one reopened, gets a new id).
   const [raceId, setRaceId] = useState(() => (raceCounter += 1));
   const [unlockedActor, setUnlockedActor] = useState(null);
@@ -36,17 +48,21 @@ export default function useLocalGame() {
 
   const actorId = game ? pickActor(game) : null;
   const state = useMemo(() => (game ? Motor.publicState(game, actorId) : null), [game, actorId]);
-  const humanCount = game ? game.players.filter((player) => player.human).length : 0;
-  const needsCurtain = Boolean(game)
-    && humanCount > 1
-    && game.phase !== 'finished'
-    && unlockedActor !== actorId;
+  const needsCurtain = Boolean(game && requiresCurtain(game, actorId, unlockedActor));
+  const clock = active && !needsCurtain ? game?.clock : null;
+
+  const commit = useCallback((next) => {
+    gameRef.current = next;
+    setGame(next);
+  }, []);
 
   const start = useCallback((config) => {
     try {
       const next = Motor.create(config);
       Motor.auto(next);
-      setGame(next);
+      next.pace = config.pace ?? DEFAULT_TIME_MODE;
+      next.clock = deviceClock(next, null, Date.now());
+      commit(next);
       setRaceId((raceCounter += 1));
       setUnlockedActor(null);
       setError('');
@@ -55,36 +71,61 @@ export default function useLocalGame() {
       setError(failure.message);
       return false;
     }
-  }, []);
+  }, [commit]);
 
-  const apply = useCallback((change) => {
+  const apply = useCallback((change, scheduledClock) => {
     try {
-      const next = structuredClone(game);
-      change(next);
-      Motor.auto(next);
-      setGame(next);
-      setError('');
-      return true;
+      const current = gameRef.current;
+      if (!current || (scheduledClock && current.clock !== scheduledClock)) return false;
+      const actor = pickActor(current);
+      if (requiresCurtain(current, actor, unlockedActor)) return false;
+      const time = Date.now();
+      const expired = current.clock?.deadline <= time;
+      if (scheduledClock && !expired) return false;
+      const next = structuredClone(current);
+      if (expired) playExpired(Motor, next, actor);
+      else {
+        change(next, actor);
+        Motor.auto(next);
+      }
+      next.clock = deviceClock(next, unlockedActor, time);
+      commit(next);
+      setError(expired && !scheduledClock ? 'Se agotó el tiempo. La IA completó la jugada.' : '');
+      return !expired;
     } catch (failure) {
       setError(failure.message);
       return false;
     }
-  }, [game]);
+  }, [commit, unlockedActor]);
+
+  useEffect(() => {
+    if (!clock) return undefined;
+    const timer = window.setTimeout(() => apply(null, clock), Math.max(0, clock.deadline - Date.now()) + 8);
+    return () => window.clearTimeout(timer);
+  }, [apply, clock]);
 
   const submitPlan = useCallback(
-    (plan) => apply((next) => Motor.submit(next, actorId, plan)),
-    [apply, actorId],
+    (plan) => apply((next, actor) => Motor.submit(next, actor, plan)),
+    [apply],
   );
   const submitAction = useCallback(
-    (action) => apply((next) => Motor.action(next, actorId, action)),
-    [apply, actorId],
+    (action) => apply((next, actor) => Motor.action(next, actor, action)),
+    [apply],
   );
-  const unlock = useCallback(() => setUnlockedActor(actorId), [actorId]);
-  const quit = useCallback(() => setGame(null), []);
+  const unlock = useCallback(() => {
+    const current = gameRef.current;
+    if (!current) return;
+    const actor = pickActor(current);
+    setUnlockedActor(actor);
+    const next = { ...current, clock: null };
+    next.clock = deviceClock(next, actor, Date.now());
+    commit(next);
+  }, [commit]);
+  const quit = useCallback(() => commit(null), [commit]);
   const dismissError = useCallback(() => setError(''), []);
 
   return {
-    game, raceId, state, actorId, needsCurtain, error,
+    game, raceId, state, actorId, needsCurtain, error, deadline: clock?.deadline ?? null,
     start, submitPlan, submitAction, unlock, quit, dismissError,
   };
 }

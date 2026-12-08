@@ -11,6 +11,7 @@ import useHomeForm from '../hooks/useHomeForm.js';
 import useLanOrigins from '../hooks/useLanOrigins.js';
 import { ROOM_CODE_LENGTH, ROOM_CODE_PATTERN } from '../lib/invite.js';
 import Motor from '../lib/motor.js';
+import { TIME_MODES } from '../lib/raceClock.js';
 import { teamOf } from '../lib/team.js';
 
 const MODES = [
@@ -88,6 +89,11 @@ function RaceSettings({ form }) {
     value: index + 1,
     label: String(index + 1),
   }));
+  const { planningSeconds, turnSeconds } = TIME_MODES.find(({ value }) => value === form.pace);
+  const timeHint = planningSeconds
+    ? `${planningSeconds} s para planear · ${turnSeconds} s para resolver.`
+    : 'Cada piloto termina su turno a su ritmo.';
+
   return (
     <>
       <GameModePicker value={form.gameMode} onChange={form.setGameMode} />
@@ -103,6 +109,9 @@ function RaceSettings({ form }) {
           hint={form.inRoomMode ? 'Los lugares sin ocupar los toma un piloto automático.' : undefined}
         />
       </div>
+      <ChoiceGroup
+        legend="Tiempo" name="pace" options={TIME_MODES} value={form.pace} onChange={form.setPace} hint={timeHint}
+      />
       {form.mode === 'local' && (
         <ChoiceGroup
           legend="Personas en este dispositivo"

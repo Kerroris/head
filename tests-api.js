@@ -399,6 +399,70 @@ test('Salir del vestíbulo libera el asiento y pasa el control al siguiente pilo
   assert.equal((await service.act(ip, host.code, guest.token, { type: 'start' })).status, 'racing');
 });
 
+test('Corto avanza una sola vez por vencimiento y conserva el mismo plazo dentro del turno', async () => {
+  let time = 100_000;
+  const now = () => time;
+  const store = counted(createMemoryStore({ now }));
+  const service = createRoomService(store, { now }), ip = '192.168.5.4';
+  const host = await service.create(ip, { track: 0, laps: 1, count: 2, pace: 'corto' });
+  const guest = await service.join(ip, { code: host.code });
+  const seats = [host, guest];
+  const read = (id) => service.view(ip, host.code, seats[id].token);
+  const send = (id, action) => service.act(ip, host.code, seats[id].token, action);
+  const start = await send(0, { type: 'start' });
+  assert.equal(start.clock.deadline - start.serverNow, 30_000);
+  time += 5000;
+  const planned = await send(0, {
+    type: 'plan', round: start.state.round, plan: M.aiPlan(start.state, start.state.players[0]),
+  });
+  assert.deepEqual(planned.clock, start.clock);
+  const count = store.stats.ttls.length;
+  time = start.clock.deadline - 1;
+  assert.deepEqual((await read(1)).state.ready, [0]);
+  assert.equal(store.stats.ttls.length, count);
+  time += 1;
+  const views = await Promise.all([read(0), read(1)]);
+  assert.equal(views[0].revision, planned.revision + 1);
+  assert.equal(views[0].revision, views[1].revision);
+  const acting = views[0].state.active;
+  const turn = views[acting];
+  assert.equal(turn.clock.deadline - turn.serverNow, 15_000);
+  assert(turn.state.players.every((pilot) => pilot.human));
+  time += 3000;
+  const reacted = await send(acting, { type: 'action', action: { type: 'finishReact' }, revision: turn.state.revision });
+  assert.deepEqual(reacted.clock, turn.clock);
+  time = turn.clock.deadline;
+  await status(send(acting, { type: 'action', action: { type: 'discard' }, revision: reacted.state.revision }), 409);
+  const after = await read(1 - acting);
+  assert.equal(after.state.active, 1 - acting);
+  assert.equal(after.clock.deadline - after.serverNow, 15_000);
+  assert(after.state.players.every((pilot) => pilot.human));
+});
+
+test('Mediano concede más tiempo y Por turnos conserva la espera sin límite', async () => {
+  let time = 200_000;
+  const now = () => time;
+  const service = createRoomService(createMemoryStore({ now }), { now }), ip = '192.168.5.5';
+  const config = { track: 0, laps: 1, count: 2 };
+  await status(service.create(ip, { ...config, pace: 'rapido' }), 400);
+  const medium = await service.create(ip, { ...config, pace: 'mediano' });
+  const mediumStart = await service.act(ip, medium.code, medium.token, { type: 'start' });
+  assert.equal(mediumStart.clock.deadline - mediumStart.serverNow, 60_000);
+  time = mediumStart.clock.deadline;
+  const mediumTurn = await service.view(ip, medium.code, medium.token);
+  assert.equal(mediumTurn.clock.deadline - mediumTurn.serverNow, 30_000);
+
+  const untimed = await service.create(ip, config);
+  const start = await service.act(ip, untimed.code, untimed.token, { type: 'start' });
+  assert.equal(start.pace, 'turnos');
+  assert.equal(start.clock, null);
+  time += 600_000;
+  const after = await service.view(ip, untimed.code, untimed.token);
+  assert.equal(after.state.phase, 'planning');
+  assert.deepEqual(after.state.ready, [1]);
+  assert.equal(after.revision, start.revision);
+});
+
 test('La señalización LAN aísla las ofertas por sala y las respuestas por asiento', async () => {
   let time = Date.now();
   const signal = createSignalService(createMemoryStore({ now: () => time }), () => time);
