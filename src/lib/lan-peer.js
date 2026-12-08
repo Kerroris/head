@@ -1,7 +1,13 @@
-import { createRoomService, TTL } from '../../lib/room-service.mjs';
-import { createMemoryStore } from '../../lib/memory-store.mjs';
+import '../../engine.js';
+import '../../lib/errors.js';
+import '../../lib/memory-store.js';
+import '../../lib/room-service.js';
 import { ApiError, request } from './api.js';
 import { connectChannel, describe, lanError, localSdp, newPeer, serveChannel, waitForChannel } from './lan-channel.js';
+
+const { Motor, KillEngineErrors, KillEngineMemoryStore, KillEngineRoomService } = globalThis;
+const { createRoomService, TTL } = KillEngineRoomService(Motor, KillEngineErrors);
+const createMemoryStore = KillEngineMemoryStore(KillEngineErrors.fail);
 
 const HOST_KEY = 'kill-engine-lan-host';
 const PAUSE = 1250;

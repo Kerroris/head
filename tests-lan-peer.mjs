@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import Motor from './engine.js';
 import signalModule from './lib/lan-signal.js';
-import { createMemoryStore } from './lib/memory-store.mjs';
+import memoryModule from './lib/store-memory.js';
 import { localSdp } from './src/lib/lan-channel.js';
 
 const peers = new Map();
@@ -82,7 +82,7 @@ globalThis.sessionStorage = {
   removeItem: (key) => values.delete(key),
 };
 globalThis.RTCPeerConnection = Peer;
-const signal = signalModule.createSignalService(createMemoryStore());
+const signal = signalModule.createSignalService(memoryModule.createMemoryStore());
 let signalingOnline = true;
 globalThis.fetch = async (path, options) => {
   assert.equal(path, '/api/lan-signal');
