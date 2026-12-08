@@ -153,3 +153,22 @@ try {
   host.closePeerRoom(code);
   guest.closePeerRoom(code);
 }
+
+const nextHost = await host.createPeerRoom({ name: 'Anfitrión', track: 0, count: 2, laps: 1 });
+try {
+  const nextGuest = await guest.joinPeerRoom({ code: nextHost.code, name: 'Invitado' });
+  await host.peerRoomRequest(nextHost, 'act', { type: 'start' });
+  await host.peerRoomRequest(nextHost, 'act', { type: 'leave' });
+  host.closePeerRoom(nextHost.code, true);
+  const { state } = await guest.peerRoomRequest(nextGuest, 'view');
+  assert.equal(state.players[0].human, false);
+  assert(state.ready.includes(0));
+  const view = await guest.peerRoomRequest(nextGuest, 'act', {
+    type: 'plan', round: state.round, plan: Motor.aiPlan(state, state.players[1]),
+  });
+  assert.equal(view.state.active, 1);
+  console.log('OK la IA releva al anfitrión LAN y el invitado puede seguir jugando.');
+} finally {
+  host.closePeerRoom(nextHost.code);
+  guest.closePeerRoom(nextHost.code);
+}

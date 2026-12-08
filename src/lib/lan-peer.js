@@ -24,7 +24,7 @@ function signal(type, body, cancel) {
 }
 const wait = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
-let host;
+const hostedRooms = new Map();
 let guest;
 let restoring;
 
@@ -44,14 +44,14 @@ function readHost() {
 
 function createHost(secret) {
   const store = createMemoryStore();
-  const session = { secret, code: '', room: null, peers: new Set(), timer: null, active: false };
+  const session = { secret, code: '', room: null, peers: new Set(), timer: null, active: false, persist: true };
   const service = createRoomService({
     ...store,
     async cas(code, revision, room, ttl) {
       const result = await store.cas(code, revision, room, ttl);
       if (result) {
         session.room = room;
-        saveHost({ secret, room });
+        if (session.persist) saveHost({ secret, room });
       }
       return result;
     },
@@ -102,6 +102,7 @@ function listen(session) {
   const attempted = new Set();
   let nextAdvertisement = 0;
   const poll = async () => {
+    if (!session.room.seats.length) return closePeerRoom(session.code);
     if (Date.now() >= nextAdvertisement && joinableRoom(session.room)) {
       nextAdvertisement = Date.now() + ADVERTISE_EVERY;
       void signal('advertise', { code: session.code, secret: session.secret }).catch((error) => {
@@ -136,7 +137,7 @@ export async function createPeerRoom(body) {
   await signal('register', { code, secret: session.secret, discoverable: true });
   const { room } = await session.store.read(code);
   Object.assign(session, { code, room });
-  host = session;
+  hostedRooms.set(code, session);
   saveHost({ secret: session.secret, room });
   listen(session);
   return view;
@@ -156,7 +157,7 @@ async function restoreHost(code, token) {
     return null;
   }
   if (!readHost()) return null;
-  host = session;
+  hostedRooms.set(code, session);
   listen(session);
   return session;
 }
@@ -234,25 +235,33 @@ export async function discoverPeerRooms({ cancel, onRoom } = {}) {
   return results.filter(Boolean);
 }
 
-export const joinPeerRoom = (body) => guestRequest(body.code, { type: 'join', body });
+export function joinPeerRoom(body) {
+  const session = hostedRooms.get(body.code);
+  const message = { type: 'join', body };
+  return session ? dispatch(session, HOST_CLIENT, message) : guestRequest(body.code, message);
+}
 
 export async function peerRoomRequest({ code, token }, type, body) {
-  if (!host && readHost()?.room?.code === code) {
+  if (!hostedRooms.has(code) && readHost()?.room?.code === code) {
     restoring ??= restoreHost(code, token).finally(() => { restoring = null; });
     await restoring;
   }
   const message = { type, token, body };
-  if (host?.code === code) return dispatch(host, HOST_CLIENT, message);
+  const session = hostedRooms.get(code);
+  if (session) return dispatch(session, HOST_CLIENT, message);
   return guestRequest(code, message);
 }
 
-export function closePeerRoom(code) {
-  if (host?.code === code) {
-    const session = host;
-    host = null;
-    session.active = false;
-    clearTimeout(session.timer);
-    for (const peer of session.peers) peer.close();
+export function closePeerRoom(code, keepHosting = false) {
+  const session = hostedRooms.get(code);
+  if (session) {
+    session.persist = false;
+    if (!keepHosting || !session.room.seats.length) {
+      hostedRooms.delete(code);
+      session.active = false;
+      clearTimeout(session.timer);
+      for (const peer of session.peers) peer.close();
+    }
   }
   if (readHost()?.room?.code === code) saveHost(null);
   if (guest?.code === code) disconnectGuest();

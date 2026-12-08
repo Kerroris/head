@@ -69,11 +69,12 @@ const postToRoom = async (seat, message) => seat.mode === 'peer'
   ? (await import('./lan-peer.js')).peerRoomRequest(seat, 'act', message)
   : request(roomPath(seat.code, seat.mode), { method: 'POST', token: seat.token, body: message });
 
-export async function closeRoom(seat) {
-  if (seat?.mode === 'peer') (await import('./lan-peer.js')).closePeerRoom(seat.code);
+export async function closeRoom(seat, keepHosting) {
+  if (seat?.mode === 'peer') (await import('./lan-peer.js')).closePeerRoom(seat.code, keepHosting);
 }
 
 export const startRace = (credentials) => postToRoom(credentials, { type: 'start' });
+export const leaveRoom = (credentials) => postToRoom(credentials, { type: 'leave' });
 
 export const changeTeam = (credentials, team) => postToRoom(credentials, { type: 'team', team });
 

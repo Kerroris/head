@@ -154,7 +154,7 @@ export default function LobbyScreen({ room }) {
         ) : (
           <p className="flex-1 self-center text-sm text-steel">Esperando a que el anfitrión inicie la carrera.</p>
         )}
-        <button type="button" onClick={room.leave} className="btn btn-ghost">
+        <button type="button" onClick={room.leave} disabled={busy} className="btn btn-ghost">
           <LogOut aria-hidden="true" className="h-4 w-4" />Salir de la sala
         </button>
       </div>

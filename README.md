@@ -18,6 +18,8 @@ Hay tres formas de jugar:
 
 El sitio usa internet para cargar el juego y conectar los navegadores. Las jugadas viajan directamente por la red local. Si la red de invitados aísla los dispositivos entre sí, conéctalos a una red que permita la comunicación entre ellos.
 
+Si un jugador elige **Salir** durante la carrera, la IA toma su coche. Si sale el anfitrión de una partida en el navegador, su pestaña debe seguir abierta para que los demás puedan continuar.
+
 ### Hospedar sin internet
 
 Si necesitas abrir el juego en una red sin internet, puedes servirlo desde una computadora con el proyecto compilado.

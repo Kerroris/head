@@ -48,9 +48,9 @@ export default function useRoom(invite, dismissInvite) {
     latestRequest.current += 1;
   }, []);
 
-  const forgetSeat = useCallback((message) => {
+  const forgetSeat = useCallback((message, keepHosting = false) => {
     latestRequest.current += 1;
-    void api.closeRoom(credentials);
+    void api.closeRoom(credentials, keepHosting);
     saveCredentials(null);
     setCredentials(null);
     setView(null);
@@ -171,10 +171,28 @@ export default function useRoom(invite, dismissInvite) {
     () => api.sendAction(credentials, action, view.state.revision),
   ), [runAction, credentials, view]);
 
-  const leave = useCallback(() => {
+  const leave = useCallback(async () => {
+    if (isBusy.current) return;
     dismissInvite();
-    forgetSeat('');
-  }, [dismissInvite, forgetSeat]);
+    if (!credentials || !view) {
+      forgetSeat('');
+      return;
+    }
+    isBusy.current = true;
+    setBusy(true);
+    setError('');
+    latestRequest.current += 1;
+    try {
+      await api.leaveRoom(credentials);
+      forgetSeat('', true);
+    } catch (failure) {
+      if (failure.status === 401 || failure.status === 404) forgetSeat('', true);
+      else if (!noteRateLimit(failure)) setError(failure.message);
+    } finally {
+      isBusy.current = false;
+      setBusy(false);
+    }
+  }, [credentials, view, dismissInvite, forgetSeat, noteRateLimit]);
   const dismissError = useCallback(() => {
     setError('');
     setJoinConflict(null);
