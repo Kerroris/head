@@ -1,0 +1,25 @@
+import { useEffect, useRef, useState } from 'react';
+import { PHASE_NAMES } from '../../lib/race.js';
+
+export default function RaceAnnouncer({ race, curtain = false }) {
+  const { state, meId } = race;
+  const announced = useRef(state.results.length);
+  const [arrivals, setArrivals] = useState([]);
+
+  useEffect(() => {
+    const start = announced.current;
+    announced.current = state.results.length;
+    if (state.results.length > start) setArrivals(state.results.slice(start));
+  }, [state.results]);
+
+  const me = state.players[meId];
+  const turn = state.active === null ? '' : '. Turno de ' + state.players[state.active].name;
+  const danger = me.engine <= 1 && state.phase !== 'finished' ? '. Motor con ' + me.engine + ' de calor' : '';
+
+  return (
+    <div aria-live="polite" className="sr-only">
+      {!curtain && <p>{PHASE_NAMES[state.phase]}, ronda {state.round}{turn}{danger}</p>}
+      {arrivals.map((id) => <p key={id}>{state.players[id].name} cruzó la meta.</p>)}
+    </div>
+  );
+}

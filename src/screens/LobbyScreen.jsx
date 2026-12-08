@@ -103,7 +103,7 @@ export default function LobbyScreen({ room }) {
       </section>
       {mine && (
         <ColorPicker legend="Cambiar color" id={mine.id} value={teamOf(mine)}
-          onChange={room.changeTeam} disabled={busy} taken={view.seats.filter((seat) => seat !== mine).map(teamOf)} />
+          onChange={room.changeTeam} taken={view.seats.filter((seat) => seat !== mine).map(teamOf)} />
       )}
       <div className="flex flex-wrap gap-3">
         {view.host ? (

@@ -2,16 +2,17 @@ import { rankPlayers, readyIds } from '../lib/race.js';
 import { teamOf } from '../lib/team.js';
 import PilotBadge from './PilotBadge.jsx';
 
-function describeStatus(state, player, leader, ready) {
+function describeStatus(state, player, leader, ready, actingId) {
   if (player.finish !== null) return 'Meta';
+  if (actingId === player.id) return 'En turno';
   if (state.phase === 'planning') return ready.has(player.id) ? 'Listo' : 'Eligiendo';
-  if (state.active === player.id) return 'En turno';
   const gap = leader.pos - player.pos;
   return gap > 0 ? '+' + gap + ' cas.' : 'Líder';
 }
 
-export default function Standings({ state, meId }) {
+export default function Standings({ state, meId, isHotSeat }) {
   const ranked = rankPlayers(state);
+  const actingId = isHotSeat && state.phase === 'planning' ? meId : state.active;
   const ready = new Set(readyIds(state));
   return (
     <ol aria-label="Clasificación" className="divide-y divide-rivet rounded border border-rivet bg-oil">
@@ -26,7 +27,8 @@ export default function Standings({ state, meId }) {
           <PilotBadge id={player.id} team={teamOf(player)} />
           <span className="truncate text-sm font-bold" title={player.name}>{player.name}</span>
           <span className="text-xs font-semibold text-brass-light">
-            {describeStatus(state, player, ranked[0], ready)}
+            {isHotSeat && (player.human ? 'Persona · ' : 'Automático · ')}
+            {describeStatus(state, player, ranked[0], ready, actingId)}
           </span>
         </li>
       ))}

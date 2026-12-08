@@ -1,7 +1,6 @@
 import { useId, useRef } from 'react';
 import BoardControls from './BoardControls';
 import Car from './Car';
-import { CarShapeContext } from './CarBody';
 import FinishStrip from './FinishStrip';
 import Scenery from './Scenery';
 import TrackLayer from './TrackLayer';
@@ -57,18 +56,18 @@ function BoardStage({ state, track, meId, palette }) {
         {racing.map((player) => {
           const team = teamOf(player);
           return (
-            <CarShapeContext.Provider key={player.id} value={carShape(team)}>
-              <Car
-                id={player.id}
-                name={player.name}
-                gear={player.gear}
-                color={teamColor(team, palette)}
-                scale={carScale}
-                isMe={player.id === meId}
-                spaceLabel={`casilla ${wrapSpace(player.pos, track.length)}`}
-                binding={bind(player.id)}
-              />
-            </CarShapeContext.Provider>
+            <Car
+              key={player.id}
+              id={player.id}
+              name={player.name}
+              gear={player.gear}
+              color={teamColor(team, palette)}
+              shape={carShape(team)}
+              scale={carScale}
+              isMe={player.id === meId}
+              spaceLabel={`casilla ${wrapSpace(player.pos, track.length)}`}
+              binding={bind(player.id)}
+            />
           );
         })}
         <g ref={fxRef} pointerEvents="none" aria-hidden="true" />

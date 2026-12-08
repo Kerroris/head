@@ -6,7 +6,7 @@ import TeamCar from './TeamCar.jsx';
 const OPTION_CLASS = 'flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 rounded-md border '
   + 'border-rivet bg-gunmetal p-2 text-center text-sm text-ivory peer-checked:border-brass-light '
   + 'peer-checked:ring-2 peer-checked:ring-brass-light peer-focus-visible:outline-2 '
-  + 'peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brass-light peer-disabled:border-dashed';
+  + 'peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brass-light peer-disabled:border-dashed peer-disabled:opacity-60';
 
 export default function ColorPicker({ legend, id, value, onChange, taken = [], disabled = false, automatic = false }) {
   const name = useId();

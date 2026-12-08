@@ -10,11 +10,26 @@ const hintTone = (isDisabled, isReady) => {
  * The hint is associated with the button for assistive technology.
  */
 export default function ActionButton({
-  label, hint, disabledReason = '', primary = false, isReady = false, onClick,
+  label, hint, disabledReason = '', primary = false, isReady = false, compact = false, onClick,
 }) {
   const hintId = useId();
   const description = disabledReason || hint;
   const isDisabled = Boolean(disabledReason);
+  if (compact) {
+    return (
+      <button
+        type="button"
+        disabled={isDisabled}
+        aria-label={label}
+        aria-describedby={description ? hintId : undefined}
+        onClick={onClick}
+        className="btn h-full w-full flex-col gap-0 px-1 py-1 text-sm leading-4 tracking-normal"
+      >
+        <span>{label}</span>
+        {description && <span id={hintId} className="text-xs font-medium normal-case">{description}</span>}
+      </button>
+    );
+  }
   return (
     <div>
       <button

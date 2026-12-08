@@ -10,7 +10,7 @@ import RevealCard from './RevealCard.jsx';
  */
 export default function TurnFeed({ state, me, mode, raceId }) {
   const { turn, active } = state;
-  if (!turn || active === null) return null;
+  if (!turn || active === null) return <p className="text-sm text-steel">Aún no hay una jugada revelada en esta ronda.</p>;
   const actor = state.players[active];
   const isMine = active === me.id;
   const isDeciding = isMine && (mode === MODES.REACT || mode === MODES.SLIP);

@@ -41,11 +41,6 @@ export function nextCurve(state, player) {
 
 export const readyIds = (state) => state.ready || [];
 
-export function pendingPlayers(state) {
-  const ready = readyIds(state);
-  return state.players.filter((player) => player.finish === null && !ready.includes(player.id));
-}
-
 export const heatInHand = (player) => (player.hand || []).filter((card) => card.type === 'heat').length;
 
 export const hasHeatInHand = (player) => heatInHand(player) > 0;

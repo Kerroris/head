@@ -21,7 +21,7 @@ const countOf = (hand, type) => (hand || []).filter((card) => card.type === type
  * The viewer's control panel for one phase. It owns the draft (chosen gear and cards), so the race
  * screen remounts it with a new `key` whenever the round, phase or acting car changes.
  */
-export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceId, children }) {
+export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceId, isHotSeat, children }) {
   const [gear, setGear] = useState(me.gear);
   const [leaving, setLeaving] = useState([]);
   const { selected, toggle, clear } = useCardSelection();
@@ -88,8 +88,6 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
           <PhaseBanner state={state} mode={mode} me={me} position={position} isJammed={isJammed} />
         </section>
         <section
-          id="mis-controles-escritorio"
-          tabIndex={-1}
           aria-label="Cabina"
           className="hidden shrink-0 space-y-1 rounded-md border border-rivet bg-carbon p-2 lg:block"
         >
@@ -97,7 +95,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
             handStress={countOf(me.hand, 'stress')} />
           {shifter}
         </section>
-        <RaceDetails state={state} me={me} mode={mode} raceId={raceId} />
+        <RaceDetails state={state} me={me} mode={mode} raceId={raceId} isHotSeat={isHotSeat} />
         <section aria-labelledby="race-standings-title" className="hidden min-h-0 flex-col gap-1 lg:flex">
           <h2 id="race-standings-title" className="display text-sm text-steel">Clasificación</h2>
           <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
@@ -107,6 +105,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
         id="mis-controles"
         tabIndex={-1}
         aria-label="Controles de turno"
+        data-mode={mode}
         className="race-dock min-w-0 rounded-md border border-rivet bg-carbon"
       >
         {isPlanning && <div className="px-2 pt-2 lg:hidden">{shifter}</div>}

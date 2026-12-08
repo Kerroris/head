@@ -11,7 +11,7 @@ const VIEWS = [
   ['stats', 'Mi coche'],
 ];
 
-export default function RaceDetails({ state, me, mode, raceId }) {
+export default function RaceDetails({ state, me, mode, raceId, isHotSeat }) {
   const [view, setView] = useState(null);
   return (
     <>
@@ -30,17 +30,8 @@ export default function RaceDetails({ state, me, mode, raceId }) {
       </div>
       {view && (
         <Modal title={VIEWS.find(([id]) => id === view)[1]} onClose={() => setView(null)} bottomOnMobile>
-          {view === 'standings' && <Standings state={state} meId={me.id} />}
-          {view === 'log' && (
-            <div className="space-y-3">
-              <TurnFeed state={state} me={me} mode={mode} raceId={raceId} />
-              <ol aria-label="Eventos de carrera" className="space-y-1 text-sm">
-                {[...(state.log || [])].reverse().map((entry, index) => (
-                  <li key={index}><span className="font-bold text-brass-light">R{entry.round}</span> · {entry.text}</li>
-                ))}
-              </ol>
-            </div>
-          )}
+          {view === 'standings' && <Standings state={state} meId={me.id} isHotSeat={isHotSeat} />}
+          {view === 'log' && <TurnFeed state={state} me={me} mode={mode} raceId={raceId} />}
           {view === 'stats' && (
             <>
               <p className="mb-2 text-sm font-bold">

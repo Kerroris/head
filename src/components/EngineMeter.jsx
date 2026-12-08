@@ -1,4 +1,4 @@
-﻿export default function EngineMeter({ engine, total, handHeat, handStress }) {
+export default function EngineMeter({ engine, total, handHeat, handStress }) {
   const danger = engine <= 1;
   return (
     <div>

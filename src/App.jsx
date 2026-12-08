@@ -1,5 +1,6 @@
 import { Suspense, lazy, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import RaceAnnouncer from './components/race/RaceAnnouncer.jsx';
 import AppHeader from './components/AppHeader.jsx';
 import Dialogs from './components/Dialogs.jsx';
 import usePrefersReducedMotion from './hooks/usePrefersReducedMotion.js';
@@ -47,6 +48,7 @@ export default function App() {
   if (screen === SCREENS.CURTAIN) {
     return (
       <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
+        <RaceAnnouncer key={race.raceId} race={race} curtain />
         {renderScreen(session)}
       </MotionConfig>
     );
@@ -54,6 +56,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
+      {race && <RaceAnnouncer key={race.raceId} race={race} />}
       {/* The race grid uses the space below the header. Results can scroll inside main. */}
       <div className={isRacing ? 'grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden' : ''}>
         <AppHeader

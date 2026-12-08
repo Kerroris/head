@@ -24,7 +24,7 @@ export default function FinishStrip({ players, palette }) {
     >
       <div aria-hidden="true" className="mb-1 h-2 rounded-sm" style={CHEQUER_STYLE} />
       <h3 className="display text-[11px] tracking-[0.2em] text-brass-light">Llegada</h3>
-      <ol aria-live="polite" className="mt-1 space-y-1">
+      <ol className="mt-1 space-y-1">
         {finished.map((player) => {
           const team = teamOf(player);
           const color = teamColor(team, palette);

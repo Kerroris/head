@@ -1,4 +1,4 @@
-﻿import { gameMode } from '../lib/gameModes.js';
+import { gameMode } from '../lib/gameModes.js';
 import { PHASE_NAMES } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
 

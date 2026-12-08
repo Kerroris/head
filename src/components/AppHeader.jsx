@@ -16,8 +16,8 @@ export default function AppHeader({ compact, roomCode, canShowHistory, exitLabel
       <div aria-hidden="true" className="h-1 bg-gradient-to-r from-rosso-deep via-rosso-bright to-rosso-deep" />
       <div
         className={
-          'mx-auto flex max-w-[1600px] flex-wrap items-center justify-between '
-          + (compact ? ' gap-1 px-2 py-0.5 lg:px-4 lg:py-2' : ' gap-x-4 gap-y-2 px-4 py-2')
+          'mx-auto flex max-w-[1600px] items-center justify-between '
+          + (compact ? ' flex-nowrap gap-1 px-2 py-0.5 lg:px-4 lg:py-2' : ' flex-wrap gap-x-4 gap-y-2 px-4 py-2')
         }
       >
         <div className={compact ? 'flex items-center gap-1.5 lg:gap-3' : 'flex items-center gap-3'}>
@@ -36,25 +36,25 @@ export default function AppHeader({ compact, roomCode, canShowHistory, exitLabel
           )}
           <div className="leading-none">
             <p className={compact ? 'display text-sm text-ivory lg:text-2xl' : 'display text-2xl text-ivory'}>Kill Engine</p>
-            <p className="eyebrow mt-1 text-brass-light">
+            <p className={'eyebrow mt-1 text-brass-light ' + (compact && !roomCode ? 'hidden lg:block' : '')}>
               {roomCode ? 'Sala ' + roomCode : 'Resistencia 1966'}
             </p>
           </div>
         </div>
-        <nav aria-label="Ayuda y opciones" className={compact ? 'flex gap-1 lg:gap-2' : 'flex flex-wrap gap-1.5 sm:gap-2'}>
-          <button type="button" className={BUTTON} onClick={() => onOpen('rules')}>
+        <nav aria-label="Ayuda y opciones" className={compact ? 'flex shrink-0 gap-1 lg:gap-2' : 'flex flex-wrap gap-1.5 sm:gap-2'}>
+          <button type="button" className={BUTTON} aria-label="Reglas" onClick={() => onOpen('rules')}>
             <BookOpen aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>Reglas</span>
           </button>
           {canShowHistory && (
-            <button type="button" className={BUTTON} onClick={() => onOpen('history')}>
+            <button type="button" className={BUTTON} aria-label="Historial" onClick={() => onOpen('history')}>
               <History aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>Historial</span>
             </button>
           )}
-          <button type="button" className={BUTTON} onClick={() => onOpen('credits')}>
+          <button type="button" className={BUTTON} aria-label="Créditos" onClick={() => onOpen('credits')}>
             <ScrollText aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>Créditos</span>
           </button>
           {exitLabel && (
-            <button type="button" className={BUTTON} onClick={onExit}>
+            <button type="button" className={BUTTON} aria-label={exitLabel} onClick={onExit}>
               <LogOut aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>{exitLabel}</span>
             </button>
           )}

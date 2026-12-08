@@ -405,6 +405,21 @@ test('Dos ingresos simultáneos no pueden tomar el mismo color', async () => {
   assert.deepEqual((await service.view(ip, host.code, host.token)).seats.map(s => s.team), [0, 5]);
 });
 
+test('Dos cambios simultáneos en la sala no pueden tomar el mismo color', async () => {
+  const service = createRoomService(createMemoryStore(), { jitter: () => 0 }), ip = '16.0.0.3';
+  const host = await service.create(ip, { track: 0, laps: 1, count: 3 });
+  const guest = await service.join(ip, { code: host.code });
+  const results = await Promise.allSettled([host, guest].map(seat =>
+    service.act(ip, host.code, seat.token, { type: 'team', team: 5 }),
+  ));
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  const winner = results.findIndex(result => result.status === 'fulfilled');
+  assert.equal(results[1 - winner].reason.status, 409);
+
+  const view = await service.view(ip, host.code, host.token);
+  assert.deepEqual(view.seats.map(seat => seat.team), winner === 0 ? [5, 1] : [0, 5]);
+});
+
 test('HTTP publica los colores ocupados al rechazar un ingreso', async () => {
   const api = createApi(createRoomService(createMemoryStore()));
   const created = fakeRes(), rejected = fakeRes();

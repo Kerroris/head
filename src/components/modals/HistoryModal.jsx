@@ -1,3 +1,4 @@
+import { teamOf } from '../../lib/team.js';
 import Modal from '../Modal.jsx';
 import MiniCard from '../MiniCard.jsx';
 import PilotBadge from '../PilotBadge.jsx';
@@ -11,7 +12,7 @@ function RoundTable({ state, round }) {
       <ul className="divide-y divide-rivet overflow-hidden rounded-md border border-rivet bg-gunmetal">
         {round.players.map((entry) => (
           <li key={entry.id} className="flex flex-wrap items-center gap-2 px-2 py-1.5">
-            <PilotBadge id={entry.id} size={24} />
+            <PilotBadge id={entry.id} team={teamOf(state.players[entry.id])} size={24} />
             <span className="min-w-24 flex-1 font-bold">{state.players[entry.id].name}</span>
             <span className="flex gap-1">
               {(entry.played || []).map((card, index) => <MiniCard key={index} card={card} />)}

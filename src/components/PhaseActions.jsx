@@ -38,39 +38,39 @@ function PlanActions({ state, me, gear, selected, busy, onPlan }) {
 }
 
 function boostReason(me, turn) {
-  if (turn.boost) return 'Ya lo usaste este turno.';
-  return me.engine < 1 ? 'El motor no tiene calor.' : '';
+  if (turn.boost) return 'Ya lo usaste.';
+  return me.engine < 1 ? 'Sin calor en motor.' : '';
 }
 
 function reactButtons(me, turn) {
-  const heatBlock = hasHeatInHand(me) ? '' : 'No tienes calor en la mano.';
+  const heatBlock = hasHeatInHand(me) ? '' : 'Sin calor en mano.';
   const buttons = [];
   if (me.gear <= 2) {
     buttons.push({
       type: 'coolGear',
-      label: 'Enfriar por marcha',
-      hint: 'Devuelve hasta ' + (me.gear === 1 ? 3 : 1) + ' de calor.',
-      reason: turn.gearCooled ? 'Ya lo usaste este turno.' : heatBlock,
+      label: 'Enfriar marcha',
+      hint: 'Hasta ' + (me.gear === 1 ? 3 : 1) + ' de calor.',
+      reason: turn.gearCooled ? 'Ya lo usaste.' : heatBlock,
     });
   }
   if (turn.eligible) {
     buttons.push({
       type: 'coolAdrenaline',
-      label: 'Enfriar por adrenalina',
-      hint: 'Devuelve 1 de calor.',
-      reason: turn.adrenalineCooled ? 'Ya lo usaste este turno.' : heatBlock,
+      label: 'Enfriar adrenalina',
+      hint: 'Quita 1 calor.',
+      reason: turn.adrenalineCooled ? 'Ya lo usaste.' : heatBlock,
     });
     buttons.push({
       type: 'adrenaline',
       label: 'Adrenalina +1',
-      hint: '1 casilla y 1 de velocidad.',
-      reason: turn.adrenalineUsed ? 'Ya la usaste este turno.' : '',
+      hint: '+1 casilla y velocidad.',
+      reason: turn.adrenalineUsed ? 'Ya la usaste.' : '',
     });
   }
   buttons.push({
     type: 'boost',
-    label: 'Impulso por 1 calor',
-    hint: 'Revela una carta básica extra.',
+    label: 'Impulso · 1 calor',
+    hint: 'Revela 1 carta básica.',
     reason: boostReason(me, turn),
   });
   return buttons;
@@ -88,6 +88,7 @@ function ReactActions({ state, me, busy, onAction }) {
         {reactButtons(me, turn).map((button) => (
           <ActionButton
             key={button.type}
+            compact
             label={button.label}
             hint={button.hint}
             disabledReason={busy ? SENDING : button.reason}
