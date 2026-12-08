@@ -1,8 +1,12 @@
-import { rankPlayers, readyIds } from '../lib/race.js';
+import { rankPlayers, readyIds, resolutionOrder } from '../lib/race.js';
 import { teamOf } from '../lib/team.js';
 import PilotBadge from './PilotBadge.jsx';
 
-function describeStatus(state, player, leader, ready, actingId) {
+function describeStatus(state, player, leader, ready, actingId, turnIndex) {
+  if (turnIndex >= 0) {
+    if (actingId === player.id) return 'Moviendo';
+    return turnIndex < state.cursor ? 'Ya movió' : 'Por mover';
+  }
   if (player.finish !== null) return 'Meta';
   if (actingId === player.id) return 'En turno';
   if (state.phase === 'planning') return ready.has(player.id) ? 'Listo' : 'Eligiendo';
@@ -14,6 +18,7 @@ export default function Standings({ state, meId, isHotSeat }) {
   const ranked = rankPlayers(state);
   const actingId = isHotSeat && state.phase === 'planning' ? meId : state.active;
   const ready = new Set(readyIds(state));
+  const order = resolutionOrder(state);
   return (
     <ol aria-label="Clasificación" className="divide-y divide-rivet rounded border border-rivet bg-oil">
       {ranked.map((player, index) => (
@@ -26,9 +31,12 @@ export default function Standings({ state, meId, isHotSeat }) {
           <span className="display text-center text-sm text-brass-light">{index + 1}</span>
           <PilotBadge id={player.id} team={teamOf(player)} />
           <span className="truncate text-sm font-bold" title={player.name}>{player.name}</span>
-          <span className="text-xs font-semibold text-brass-light">
-            {isHotSeat && (player.human ? 'Persona · ' : 'Automático · ')}
-            {describeStatus(state, player, ranked[0], ready, actingId)}
+          <span className="flex flex-wrap justify-end gap-x-1 text-xs font-semibold text-brass-light">
+            {isHotSeat && <span>{player.human ? 'Persona' : 'Automático'} ·</span>}
+            <span>{describeStatus(state, player, ranked[0], ready, actingId, order.indexOf(player.id))}</span>
+            {order.includes(player.id) && state.adrenaline?.includes(player.id) && (
+              <span className="text-ember-glow">Adrenalina</span>
+            )}
           </span>
         </li>
       ))}

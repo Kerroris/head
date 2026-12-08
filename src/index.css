@@ -260,6 +260,20 @@
 .race-side { grid-area: side; }
 .race-board { grid-area: board; }
 
+.race-car-dropdown {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  z-index: 5;
+  max-height: min(320px, 55dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Phone panel: compact tiles so all of them fit over the board without an inner scroll. */
+.race-car-dropdown dl { gap: 4px; }
+.race-car-dropdown dt { font-size: 0.6875rem; }
+.race-car-dropdown dd { font-size: 0.9375rem; }
+
 .race-board > div {
   height: 100%;
   min-height: 0;
@@ -392,6 +406,11 @@
   .race-dock[data-mode="plan"] .race-hand {
     --card-w: clamp(84px, calc(28dvh - 112px), 100px);
   }
+
+  /* Outside planning the dock is short (no hand, no lever): the board takes the freed height. */
+  .race-screen:has(.race-dock:not([data-mode="plan"])) .race-board {
+    flex: 1 1 auto;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -410,6 +429,15 @@
       "dock dock" auto / minmax(0, 1fr) clamp(19rem, 23vw, 24rem);
     column-gap: 10px;
     padding: 4px 10px 10px;
+  }
+
+  .race-side:has(.race-car-details [aria-expanded="true"]) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .race-side:has(.race-car-details [aria-expanded="true"]) > section {
+    flex-shrink: 0;
   }
 
   .race-dock {

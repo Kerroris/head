@@ -4,6 +4,7 @@ import Motor from './motor.js';
 
 const ROOM_KEY = 'motor-rojo-room-v3';
 const LOCAL_KEY = 'motor-rojo-local-v3';
+const CAR_DETAILS_KEY = 'motor-rojo-car-details-v3';
 
 function readJson(key) {
   try {
@@ -42,3 +43,7 @@ export function loadLocalGame() {
 
 // Pass null to discard the saved game.
 export const saveLocalGame = (state) => writeJson(LOCAL_KEY, state);
+
+export const loadCarDetails = () => readJson(CAR_DETAILS_KEY) || {};
+
+export const saveCarDetails = (details) => writeJson(CAR_DETAILS_KEY, details);

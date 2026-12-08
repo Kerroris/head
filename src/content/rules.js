@@ -30,6 +30,13 @@ export const RULES = [
     ],
   },
   {
+    id: 'turn-order',
+    title: 'Orden del turno',
+    paragraphs: [
+      'La ronda se resuelve coche por coche, desde el líder hasta el último. Los coches de atrás esperan mientras reaccionas y descartas. El último coche al empezar la ronda recibe adrenalina (los dos últimos si corren 5 o más).',
+    ],
+  },
+  {
     id: 'modes',
     title: 'Modos de juego',
     paragraphs: [
