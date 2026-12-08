@@ -89,7 +89,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
         </section>
         <section
           aria-label="Cabina"
-          className="hidden shrink-0 space-y-1 rounded-md border border-rivet bg-carbon p-2 lg:block"
+          className="hidden shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-2 rounded-md border border-rivet bg-carbon p-2 lg:grid"
         >
           <EngineMeter engine={me.engine} total={me.heatTotal} handHeat={heatInHand(me)}
             handStress={countOf(me.hand, 'stress')} />
@@ -108,7 +108,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
         data-mode={mode}
         className="race-dock min-w-0 rounded-md border border-rivet bg-carbon"
       >
-        {isPlanning && <div className="px-2 pt-2 lg:hidden">{shifter}</div>}
+        {isPlanning && <div className="px-2 pt-1 lg:hidden">{shifter}</div>}
         <section aria-label="Cartas en mano" className={'race-hand min-w-0 bg-gunmetal ' + (showHand ? '' : 'max-lg:hidden')}>
           <Hand
             hand={me.hand || []}
