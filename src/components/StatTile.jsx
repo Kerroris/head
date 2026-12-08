@@ -1,9 +1,11 @@
-/** Label and value pair used by the cockpit gauges. */
-export default function StatTile({ label, children }) {
+const TONES = { stress: 'text-stress' };
+
+/** Label and value pair used by the cockpit gauges. `tone` 'stress' colours the value violet. */
+export default function StatTile({ label, tone, children }) {
   return (
-    <div className="border-2 border-ink bg-paper-deep px-2 py-1.5">
-      <dt className="eyebrow text-[11px] text-ink-soft">{label}</dt>
-      <dd className="display text-lg leading-tight">{children}</dd>
+    <div className="min-w-0 border border-rivet bg-gunmetal px-2 py-1.5">
+      <dt className="eyebrow text-[11px] leading-tight text-steel">{label}</dt>
+      <dd className={'display text-lg leading-tight ' + (TONES[tone] || 'text-ivory')}>{children}</dd>
     </div>
   );
 }

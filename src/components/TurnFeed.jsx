@@ -17,11 +17,14 @@ export default function TurnFeed({ state, me, mode, raceId }) {
   // One key per reveal (race, round, acting car, card): a card that already flipped never flips again.
   const flipKey = [raceId, state.round, active].join(':');
   return (
-    <section aria-label="Jugada revelada" className="border-2 border-ink bg-paper px-3 py-2">
+    <section
+      aria-label="Jugada revelada"
+      className="border border-rivet border-l-4 border-l-brass bg-carbon px-3 py-2 text-ivory"
+    >
       <p className="flex items-center gap-2 font-bold">
-        <PilotBadge id={actor.id} size={24} />
+        <PilotBadge id={actor.id} size={26} />
         {isMine ? 'Tu jugada' : actor.name}
-        <span className="display ml-auto text-xl">{turn.speed} de velocidad</span>
+        <span className="display ml-auto text-xl text-brass-light">{turn.speed} de velocidad</span>
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {turn.played.map((card, index) => (
@@ -34,7 +37,7 @@ export default function TurnFeed({ state, me, mode, raceId }) {
         ))}
       </div>
       {curves && (
-        <p className={'mt-2 text-sm font-semibold ' + (curves.willSpin ? 'text-racing-deep' : '')}>
+        <p className={'mt-2 text-sm font-semibold ' + (curves.willSpin ? 'text-ember-glow' : '')}>
           {curves.willSpin
             ? 'Las curvas cuestan ' + curves.heat + ' de calor y tu motor tiene ' + me.engine
               + ': habrá trompo.'
@@ -42,7 +45,7 @@ export default function TurnFeed({ state, me, mode, raceId }) {
         </p>
       )}
       {turn.messages.length > 0 && (
-        <ul className="mt-2 list-disc pl-5 text-sm font-semibold">
+        <ul className="mt-2 list-disc pl-5 text-sm">
           {turn.messages.map((message, index) => <li key={index}>{message}</li>)}
         </ul>
       )}
