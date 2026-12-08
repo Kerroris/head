@@ -1,5 +1,7 @@
-import { useId } from 'react';
+import { createContext, useContext, useId } from 'react';
 import { EMBER, EMBER_GLOW, IVORY, OIL } from './palette';
+
+export const CarShapeContext = createContext(null);
 
 // Mid-1960s endurance car seen from above, nose towards +x, about 46 x 24 units, centred on the
 // origin, with glowing headlights and exhausts. Five silhouettes echo the team portraits: a closed
@@ -128,7 +130,8 @@ function Gradients({ ids }) {
  * the headlight cone, which reaches past the 46 x 24 box, so leave it off in small icons that clip.
  */
 export default function CarBody({ color, number, shape = 'prototype', beams = false }) {
-  const body = SHAPES[shape] || SHAPES.prototype;
+  const teamShape = useContext(CarShapeContext);
+  const body = SHAPES[teamShape ?? shape] || SHAPES.prototype;
   const base = useId();
   const ids = Object.fromEntries(
     ['shade', 'shine', 'lamp', 'heat', 'beam'].map((name) => [name, `${base}-${name}`]),
