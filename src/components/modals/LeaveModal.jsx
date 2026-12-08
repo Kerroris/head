@@ -6,7 +6,7 @@ export default function LeaveModal({ inRoom, onConfirm, onClose }) {
     <Modal title="¿Salir de la carrera?" onClose={onClose}>
       <p className="text-sm text-ivory/90">
         {inRoom
-          ? 'Perderás el acceso a tu asiento en esta carrera.'
+          ? 'La IA tomará el control de tu coche y la carrera seguirá para los demás.'
           : 'Se borrará la carrera guardada en este dispositivo.'}
       </p>
       <div className="mt-5 flex flex-wrap gap-3">

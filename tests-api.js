@@ -369,6 +369,36 @@ test('La búsqueda en el servidor LAN devuelve solo salas con lugares libres y c
   assert.equal((await serverRequest(enabled, '/api/discovery')).status, 404);
 });
 
+test('Salir de una carrera cede el coche a la IA y conserva los identificadores de los demás', async () => {
+  const service = createRoomService(createMemoryStore()), ip = '192.168.5.2';
+  const [host, guest] = await room(service, ip, 2, 1);
+  await service.act(ip, host.code, host.token, { type: 'start' });
+  assert.deepEqual(await service.act(ip, host.code, host.token, { type: 'leave' }), { ok: true });
+  await status(service.view(ip, host.code, host.token), 401);
+  const view = await service.view(ip, host.code, guest.token);
+  assert.equal(view.me, 1);
+  assert.equal(view.state.players[0].human, false);
+  assert.equal(view.state.players[0].name, 'Anfitrión');
+  assert(view.state.ready.includes(0));
+  await service.act(ip, host.code, guest.token, {
+    type: 'plan', round: view.state.round, plan: M.aiPlan(view.state, view.state.players[1]),
+  });
+  assert.deepEqual(await service.act(ip, host.code, guest.token, { type: 'leave' }), { ok: true });
+  await status(service.view(ip, host.code, guest.token), 404);
+});
+
+test('Salir del vestíbulo libera el asiento y pasa el control al siguiente piloto', async () => {
+  const service = createRoomService(createMemoryStore()), ip = '192.168.5.3';
+  const [host, guest] = await room(service, ip, 2, 1);
+  await service.act(ip, host.code, host.token, { type: 'leave' });
+  const lobby = await service.view(ip, host.code, guest.token);
+  assert.equal(lobby.host, true);
+  assert.equal(lobby.me, 0);
+  const replacement = await service.join(ip, { code: host.code, name: 'Relevo' });
+  assert.equal(replacement.me, 1);
+  assert.equal((await service.act(ip, host.code, guest.token, { type: 'start' })).status, 'racing');
+});
+
 test('La señalización LAN aísla las ofertas por sala y las respuestas por asiento', async () => {
   let time = Date.now();
   const signal = createSignalService(createMemoryStore({ now: () => time }), () => time);
