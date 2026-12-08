@@ -1,111 +1,111 @@
 [
   {
     "file": "public/assets/art/cards/speed-1.webp",
-    "width": 512,
-    "height": 768,
-    "bytes": 72584
+    "width": 360,
+    "height": 540,
+    "bytes": 25918
   },
   {
     "file": "public/assets/art/cards/speed-2.webp",
-    "width": 512,
-    "height": 768,
-    "bytes": 86584
+    "width": 360,
+    "height": 540,
+    "bytes": 30460
   },
   {
     "file": "public/assets/art/cards/speed-3.webp",
-    "width": 512,
-    "height": 768,
-    "bytes": 83568
+    "width": 360,
+    "height": 540,
+    "bytes": 27928
   },
   {
     "file": "public/assets/art/cards/speed-4.webp",
-    "width": 512,
-    "height": 768,
-    "bytes": 61346
+    "width": 360,
+    "height": 540,
+    "bytes": 23284
   },
   {
     "file": "public/assets/art/cards/upgrade-0.webp",
-    "width": 512,
-    "height": 768,
-    "bytes": 86158
+    "width": 360,
+    "height": 540,
+    "bytes": 30754
   },
   {
     "file": "public/assets/art/cards/upgrade-5.webp",
-    "width": 512,
-    "height": 768,
-    "bytes": 74346
+    "width": 360,
+    "height": 540,
+    "bytes": 26972
   },
   {
     "file": "public/assets/art/cards/stress.webp",
-    "width": 512,
-    "height": 768,
-    "bytes": 83044
+    "width": 360,
+    "height": 540,
+    "bytes": 31768
   },
   {
     "file": "public/assets/art/cards/heat.webp",
-    "width": 512,
-    "height": 768,
-    "bytes": 85434
+    "width": 360,
+    "height": 540,
+    "bytes": 36286
   },
   {
     "file": "public/assets/art/cards/back.webp",
-    "width": 512,
-    "height": 768,
-    "bytes": 86512
+    "width": 360,
+    "height": 540,
+    "bytes": 35838
   },
   {
     "file": "public/assets/art/boards/desert.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 127614
+    "bytes": 106194
   },
   {
     "file": "public/assets/art/boards/fields.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 137736
+    "bytes": 107958
   },
   {
     "file": "public/assets/art/boards/forest.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 212756
+    "bytes": 190744
   },
   {
     "file": "public/assets/art/boards/coast-harbour.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 138178
+    "bytes": 113254
   },
   {
     "file": "public/assets/art/boards/hills-vineyards.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 192012
+    "bytes": 166550
   },
   {
     "file": "public/assets/art/boards/airfield.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 159060
+    "bytes": 132406
   },
   {
     "file": "public/assets/art/boards/city-street.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 214446
+    "bytes": 201762
   },
   {
     "file": "public/assets/art/hero.webp",
-    "width": 1680,
-    "height": 720,
-    "bytes": 246636
+    "width": 1440,
+    "height": 617,
+    "bytes": 111664
   },
   {
     "file": "public/assets/art/emblem.webp",
-    "width": 512,
-    "height": 512,
-    "bytes": 58982
+    "width": 256,
+    "height": 256,
+    "bytes": 20798
   },
   {
     "file": "public/favicon.png",
