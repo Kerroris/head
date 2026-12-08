@@ -17,11 +17,9 @@ export default function useRaceAudio(race, curtain, enabled) {
   const syncMotor = useCallback(() => {
     const { engine, selectedGear, remoteTurn, motions } = audio.current;
     if (!engine) return;
-    const moving = [...motions].filter((motion) => motion.playing);
-    const revving = moving.some((motion) => motion.local);
-    const remoteMove = moving.length > 0 && !revving;
-    engine.setRate(gearToRate(selectedGear, BASE_GEAR) * (revving ? 1.13 : 1));
-    engine.setVolume(revving ? 0.42 : (remoteTurn || remoteMove ? 0.11 : IDLE));
+    const moving = [...motions].some((motion) => motion.playing);
+    engine.setRate(gearToRate(selectedGear, BASE_GEAR));
+    engine.setVolume(remoteTurn || moving ? 0.11 : IDLE);
   }, []);
 
   const stop = useCallback((finishing = false) => {
@@ -81,11 +79,10 @@ export default function useRaceAudio(race, curtain, enabled) {
     syncMotor();
   }, [syncMotor]);
 
-  const playMotorMotion = useCallback((local, delayMs, durationMs) => {
+  const playMotorMotion = useCallback((delayMs, durationMs) => {
     if (document.hidden) return () => {};
     const { motions } = audio.current;
-    const motion = { local, playing: false, stop: end };
-    const length = local ? Math.min(580, Math.max(220, durationMs)) : durationMs;
+    const motion = { playing: false, stop: end };
     let endTimer;
     const startTimer = window.setTimeout(() => {
       const mix = audio.current;
@@ -95,7 +92,7 @@ export default function useRaceAudio(race, curtain, enabled) {
       }
       motion.playing = true;
       syncMotor();
-      endTimer = window.setTimeout(end, length);
+      endTimer = window.setTimeout(end, durationMs);
     }, delayMs);
     motions.add(motion);
 

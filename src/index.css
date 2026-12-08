@@ -288,6 +288,19 @@
   max-height: none !important;
 }
 
+.board-camera-trigger { display: none; }
+.board-camera-stack { display: flex; flex-direction: column; }
+.app-header-race-status:empty { display: none; }
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .board-camera { display: flex; flex-direction: row-reverse; gap: 2px; }
+  .board-camera-trigger { display: grid; }
+  .board-camera[data-open="false"] .board-camera-stack { display: none; }
+  .board-track-title { border-width: 1px; padding: 1px 4px; }
+  .board-track-title p:first-child { font-size: 10px; letter-spacing: 0.04em; }
+  .board-track-title p + p { display: none; }
+}
+
 .race-dock {
   grid-area: dock;
   padding-bottom: max(4px, env(safe-area-inset-bottom));
@@ -457,4 +470,116 @@
 
   .race-hand { --card-w: clamp(72px, 8.15dvh, 88px); }
   .race-dock:has(.race-actions:empty) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Phone landscape: keep in sync with LANDSCAPE_QUERY in src/components/Cockpit.jsx. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .race-app-header {
+    position: relative;
+    z-index: 20;
+    height: 44px;
+  }
+
+  .race-app-header .app-header-pinstripe { height: 2px; }
+  .race-app-header .app-header-row {
+    height: 41px;
+    max-width: none;
+    justify-content: flex-end;
+    padding: 0 max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
+  }
+  .race-app-header .app-header-brand {
+    margin-right: auto;
+  }
+  .race-app-header:has(.app-header-race-status > *) .app-header-brand { display: none; }
+  .app-header-race-status { flex: 1; min-width: 0; }
+  .race-app-header nav { gap: 2px; }
+  .race-app-header nav > .btn {
+    width: 40px;
+    min-width: 40px;
+    min-height: 38px;
+    padding: 0;
+  }
+  .race-app-header nav > .btn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .race-screen {
+    position: relative;
+    display: grid;
+    grid-template: "board dock" minmax(0, 1fr) / minmax(0, 1fr) min(55vw, clamp(340px, 42vw, 380px));
+    gap: 6px;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+
+  .race-screen > :is(.race-side, .race-board, .race-dock) { margin: 0; }
+  .race-board { min-height: 0; }
+  .race-board > div { border-radius: 0 6px 6px 0; }
+  .race-screen > div.race-side { grid-area: dock; }
+
+  .app-header-race-status > .race-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+  }
+  .app-header-race-status > .race-side > :not(.race-phase, .race-details-tabs, dialog) { display: none; }
+  .race-phase {
+    border: 0;
+    padding: 0 4px;
+  }
+  .race-phase-full { display: none; }
+  .race-phase-compact { display: block; }
+  .race-details-tabs {
+    display: flex;
+    gap: 2px;
+  }
+  .race-details-tabs .race-tab {
+    display: inline-flex;
+    min-height: 38px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .race-details-tabs .race-car-dropdown { inset: calc(100% + 4px) 0 auto auto; width: min(300px, 75vw); }
+  .race-details-tabs .race-car-dropdown:not([hidden]) { display: block; }
+
+  .race-notice:not(:empty) {
+    position: absolute;
+    grid-area: auto;
+    z-index: 15;
+    inset: auto 6px 6px;
+    padding: 0;
+  }
+  .race-dock, .race-dock[data-mode="plan"] {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .race-dock[data-mode="plan"] { justify-content: space-between; }
+  .race-dock > * { flex-shrink: 0; }
+  .race-dock-shifter { display: block; }
+  .race-dock-shifter .gear-plate { height: 80px; }
+  .race-dock-shifter .gear-position { height: 40px; }
+  .race-dock-shifter .gear-cost {
+    top: auto;
+    left: calc(50% + 17px);
+    translate: none;
+  }
+  .race-dock .race-hand { --card-w: 64px; }
+  .race-dock .race-hand[data-show="false"] { display: none; }
+  .race-dock .race-hand ul {
+    padding-top: 17px;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .race-actions { padding: 4px 8px; }
+  .race-actions .btn { min-height: 40px; padding-block: 4px; }
 }

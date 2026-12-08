@@ -18,7 +18,7 @@ const SKIP_LINK = 'sr-only focus:not-sr-only focus:absolute focus:left-3 focus:t
   + 'focus:inline-flex focus:min-h-11 focus:items-center bg-ivory px-3 py-2 font-bold text-oil';
 
 // Keep the board visible briefly for the final moves and celebration.
-export default function RaceScreen({ race }) {
+export default function RaceScreen({ race, raceStatusSlot }) {
   const { state, meId } = race;
   const reducedMotion = usePrefersReducedMotion();
   const isFinished = state.phase === 'finished';
@@ -96,6 +96,7 @@ export default function RaceScreen({ race }) {
       ) : (
         <Cockpit
           key={draftKey}
+          raceStatusSlot={raceStatusSlot}
           state={state}
           me={me}
           mode={getMode(state, meId)}

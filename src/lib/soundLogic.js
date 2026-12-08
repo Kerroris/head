@@ -1,4 +1,5 @@
-export const ENGINE_CUES = new Set(['engineShort', 'engine', 'engineFast', 'boost']);
+export const ENGINE_PASS_CUES = ['engineShort', 'engine', 'engineFast'];
+export const ENGINE_CUES = new Set([...ENGINE_PASS_CUES, 'boost']);
 export const MAX_VOICES = 16;
 
 export function pickVariant(variants, previous, isReady, random = Math.random) {
@@ -10,6 +11,29 @@ export function pickVariant(variants, previous, isReady, random = Math.random) {
 
 export const gearToRate = (gear, baseGear = 1) => 1.12 ** (gear - baseGear);
 
+// The area under the rate curve is the amount of source material consumed per output second.
+function averageRate(envelope) {
+  let average = 0;
+  for (let i = 1; i < envelope.length; i += 1) {
+    const [from, start] = envelope[i - 1];
+    const [to, end] = envelope[i];
+    average += (to - from) * (start + end) / 2;
+  }
+  return average;
+}
+
+export function fitSliceRates(envelope, rate, duration, sliceDuration, preservePitch = false) {
+  const base = preservePitch ? rate : Math.max(
+    rate * 0.88, Math.min(rate, (sliceDuration - 0.002) / (duration * averageRate(envelope))),
+  );
+  return envelope.map(([time, relativeRate]) => [time, relativeRate * base]);
+}
+
+export function fitSlicePlayback(envelope, rate, duration, sliceDuration, preservePitch) {
+  const rates = fitSliceRates(envelope, rate, duration, sliceDuration, preservePitch);
+  return { rates, duration: Math.min(duration, sliceDuration / averageRate(rates)) };
+}
+
 export function rankCarSounds(moves, meId, mePos, trackLength) {
   const distance = ({ from, to }) => {
     const wrapped = (pos) => {
@@ -19,7 +43,7 @@ export function rankCarSounds(moves, meId, mePos, trackLength) {
     return Math.min(wrapped(from), wrapped(to));
   };
   return moves
-    .filter(({ from, to, spin }) => to > from && spin !== 'before')
+    .filter(({ from, to, laneFrom, laneTo }) => from !== to || laneFrom !== laneTo)
     .sort((a, b) => Number(b.id === meId) - Number(a.id === meId) || distance(a) - distance(b))
     .slice(0, 3)
     .map(({ id }) => id);

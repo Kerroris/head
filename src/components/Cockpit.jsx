@@ -1,4 +1,5 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import useCardSelection from '../hooks/useCardSelection.js';
 import { RaceAudioContext } from '../hooks/useRaceAudio.js';
@@ -16,6 +17,17 @@ import RaceDetails from './race/RaceDetails.jsx';
 const HEAT_REASON = 'El calor no se juega: se recupera enfriando.';
 const DISCARD_REASON = 'Solo se descartan cartas de velocidad.';
 const FLY_OUT_MS = 280;
+// Keep in sync with the phone-landscape media queries in src/index.css.
+const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 500px) and (max-width: 1023px)';
+
+function subscribeLandscape(onChange) {
+  const media = window.matchMedia(LANDSCAPE_QUERY);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+const isLandscape = () => window.matchMedia(LANDSCAPE_QUERY).matches;
+const noLandscape = () => false;
 
 const countOf = (hand, type) => (hand || []).filter((card) => card.type === type).length;
 
@@ -23,12 +35,13 @@ const countOf = (hand, type) => (hand || []).filter((card) => card.type === type
  * The viewer's control panel for one phase. It owns the draft (chosen gear and cards), so the race
  * screen remounts it with a new `key` whenever the round, phase or acting car changes.
  */
-export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceId, isHotSeat, children }) {
+export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceId, isHotSeat, raceStatusSlot, children }) {
   const [gear, setGear] = useState(me.gear);
   const raceAudio = useContext(RaceAudioContext);
   const [leaving, setLeaving] = useState([]);
   const { selected, toggle, clear } = useCardSelection();
   const reducedMotion = usePrefersReducedMotion();
+  const compactLandscape = useSyncExternalStore(subscribeLandscape, isLandscape, noLandscape);
   const timer = useRef(0);
   const isPlanning = mode === MODES.PLAN;
   const isDiscarding = mode === MODES.DISCARD;
@@ -104,26 +117,30 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
     />
   );
 
+  const status = (
+    <aside className="race-side flex min-h-0 min-w-0 flex-col gap-1.5 lg:gap-2" aria-label="Estado de carrera">
+      <section className="race-phase rounded-md border border-rivet border-l-rosso-bright bg-carbon px-2 py-1 lg:px-2 lg:py-1.5">
+        <PhaseBanner state={state} mode={mode} me={me} position={position} isJammed={isJammed} />
+      </section>
+      <section
+        aria-label="Cabina"
+        className="hidden shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-2 rounded-md border border-rivet bg-carbon p-2 lg:grid"
+      >
+        <EngineMeter engine={me.engine} total={me.heatTotal} handHeat={heatInHand(me)}
+          handStress={countOf(me.hand, 'stress')} />
+        {shifter}
+      </section>
+      <RaceDetails state={state} me={me} mode={mode} raceId={raceId} isHotSeat={isHotSeat} />
+      <section aria-labelledby="race-standings-title" className="hidden min-h-0 flex-col gap-1 lg:flex">
+        <h2 id="race-standings-title" className="display text-sm text-steel">Clasificación</h2>
+        <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
+      </section>
+    </aside>
+  );
+
   return (
     <>
-      <aside className="race-side flex min-h-0 min-w-0 flex-col gap-1.5 lg:gap-2" aria-label="Estado de carrera">
-        <section className="rounded-md border border-rivet border-l-rosso-bright bg-carbon px-2 py-1 lg:px-2 lg:py-1.5">
-          <PhaseBanner state={state} mode={mode} me={me} position={position} isJammed={isJammed} />
-        </section>
-        <section
-          aria-label="Cabina"
-          className="hidden shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-2 rounded-md border border-rivet bg-carbon p-2 lg:grid"
-        >
-          <EngineMeter engine={me.engine} total={me.heatTotal} handHeat={heatInHand(me)}
-            handStress={countOf(me.hand, 'stress')} />
-          {shifter}
-        </section>
-        <RaceDetails state={state} me={me} mode={mode} raceId={raceId} isHotSeat={isHotSeat} />
-        <section aria-labelledby="race-standings-title" className="hidden min-h-0 flex-col gap-1 lg:flex">
-          <h2 id="race-standings-title" className="display text-sm text-steel">Clasificación</h2>
-          <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
-        </section>
-      </aside>
+      {compactLandscape && raceStatusSlot ? createPortal(status, raceStatusSlot) : status}
       <section
         id="mis-controles"
         tabIndex={-1}
@@ -131,8 +148,8 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
         data-mode={mode}
         className="race-dock min-w-0 rounded-md border border-rivet bg-carbon"
       >
-        {isPlanning && <div className="px-2 pt-1 lg:hidden">{shifter}</div>}
-        <section aria-label="Cartas en mano" className={'race-hand min-w-0 bg-gunmetal ' + (showHand ? '' : 'max-lg:hidden')}>
+        {isPlanning && <div className="race-dock-shifter px-2 pt-1 lg:hidden">{shifter}</div>}
+        <section aria-label="Cartas en mano" data-show={showHand} className={'race-hand min-w-0 bg-gunmetal ' + (showHand ? '' : 'max-lg:hidden')}>
           <Hand
             hand={me.hand || []}
             selected={selected}

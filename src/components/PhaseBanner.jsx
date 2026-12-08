@@ -17,22 +17,28 @@ export default function PhaseBanner({ state, mode, me, position, isJammed }) {
   const instruction = isJammed
     ? 'Mano bloqueada: completa la jugada con calor.'
     : INSTRUCTIONS[mode] || (active ? 'Turno de ' + active.name : 'Se resuelve la ronda.');
+  const phase = PHASE_NAMES[state.phase] + ' · Ronda ' + state.round;
+  const heat = 'Calor ' + me.engine + '/' + me.heatTotal + ' · ' + position + '.º';
+  const compactText = [phase, resolution, heat, instruction].filter(Boolean).join(' · ');
   return (
     <div className="min-w-0">
-      <div className="flex items-center justify-between gap-x-2 text-xs font-bold leading-4">
+      <p className="race-phase-compact hidden truncate text-xs font-bold text-brass-light" title={compactText}>
+        {compactText}
+      </p>
+      <div className="race-phase-full flex items-center justify-between gap-x-2 text-xs font-bold leading-4">
         <p className="min-w-0 text-brass-light">
           {resolution || (
             <>
-              {PHASE_NAMES[state.phase]} · Ronda {state.round}
+              {phase}
               <span className="hidden lg:inline"> · {gameMode(state.mode).name}</span>
             </>
           )}
         </p>
         <p className={'shrink-0 lg:hidden ' + (me.engine <= 1 ? 'text-ember-glow' : '')}>
-          Calor {me.engine}/{me.heatTotal} · {position}.º
+          {heat}
         </p>
       </div>
-      <p className="mt-0.5 text-xs leading-4 text-ivory">
+      <p className="race-phase-full mt-0.5 text-xs leading-4 text-ivory">
         {resolution && <>{PHASE_NAMES[state.phase]} · </>}
         {instruction}
       </p>

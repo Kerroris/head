@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { checkSoundBank } from '../../../scripts/check-sound-bank.mjs';
-import { carCues } from '../soundPlan.js';
-import { deckWasShuffled, gearToRate, pickVariant, rankCarSounds, voicesToSteal } from '../../lib/soundLogic.js';
+import { loggedSlipstreams, readTurnEvents } from '../fxPlan.js';
+import { planMoves } from '../moves.js';
+import { carCues, moveTimeAt, slipstreamPass } from '../soundPlan.js';
+import { deckWasShuffled, fitSlicePlayback, fitSliceRates, gearToRate, pickVariant, rankCarSounds, voicesToSteal } from '../../lib/soundLogic.js';
 
 const a = { file: 'one' };
 const b = { file: 'one' };
@@ -51,6 +53,88 @@ assert.equal(deckWasShuffled(null, { deckCount: 11, discardCount: 0 }), false);
 
 const bank = JSON.parse(readFileSync(new URL('../../lib/soundBank.json', import.meta.url), 'utf8'));
 checkSoundBank(bank);
+
+const moveAcross = (steps) => {
+  const before = new Map([[0, { pos: 90, lane: 0 }]]);
+  const after = new Map([[0, { pos: 90 + steps, lane: 1 }]]);
+  return { ...planMoves(before, after, [0], [])[0], delayMs: 275 };
+};
+for (const [steps, cue] of [[1, 'engineShort'], [6, 'engineShort'], [7, 'engine'], [11, 'engine'], [12, 'engineFast'], [40, 'engineFast']]) {
+  const move = moveAcross(steps);
+  const planned = carCues(move, { gear: 4 }, 0, {}, false, 0, (progress) => progress);
+  assert.equal(planned[0][0], cue);
+  const { delayMs, durationMs, panEnvelope } = planned[0][1];
+  assert.equal(delayMs, move.delayMs);
+  assert.equal(durationMs, move.moveMs, 'pass-by targets the end of the slide');
+  assert.equal(planned[1][0], 'engineIdle');
+  assert.equal(planned[1][1].durationMs, move.moveMs, 'idle rev covers the same slide');
+  assert.equal(planned[1][1].rateEnvelope.at(-1)[1], 1, 'idle settles at baseline');
+  assert.deepEqual([panEnvelope[0], panEnvelope.at(-1)], [[0, -0.6], [1, 0.6]]);
+}
+
+for (const gear of [1, 2, 3, 4]) {
+  let previousRates;
+  for (let steps = 1; steps <= 40; steps += 1) {
+    const [[cue, { durationMs, rate, rateEnvelope }]] = carCues(moveAcross(steps), { gear }, 0, {}, false, 0);
+    const seconds = durationMs / 1000;
+    const clip = bank.cues[cue][0].duration;
+    const fitted = fitSliceRates(rateEnvelope, rate, seconds, clip);
+    const { rates, duration } = fitSlicePlayback(rateEnvelope, rate, seconds, clip, true);
+    rates.forEach(([, value], i) => {
+      assert.ok(fitted[i][1] >= (rate * 0.88) * rateEnvelope[i][1], `pitch floor in gear ${gear} at ${steps} spaces`);
+      assert.ok(!previousRates || value >= previousRates[i][1], `pitch fell in gear ${gear} at ${steps} spaces`);
+    });
+    assert.ok(rates[1][1] > rates[0][1] && rates.at(-1)[1] < rates[0][1], 'pitch rises and then falls');
+    const consumed = rates.slice(1).reduce((total, [time, value], i) => {
+      const [before, previous] = rates[i];
+      return total + duration * (time - before) * (value + previous) / 2;
+    }, 0);
+    assert.ok(duration <= seconds && consumed <= clip + 1e-10, 'fade stays within the move and the slice');
+    if (steps === 40) {
+      assert.ok(duration < seconds && Math.abs(consumed - clip) < 1e-10, 'long passes fade at the slice end');
+    }
+    previousRates = rates;
+  }
+}
+
+const limited = fitSlicePlayback([[0, 1], [1, 1]], 1.2, 2, 1);
+assert.equal(limited.rates[0][1], 1.2 * 0.88, 'a timed slice stops slowing at the floor');
+assert.equal(limited.duration * limited.rates[0][1], 1, 'the fade ends at the source boundary');
+
+const draft = { ...moveAcross(3), from: 99, to: 102 };
+const cars = new Map([[0, { pos: 99 }], [1, { pos: 0 }]]);
+const localPass = slipstreamPass(draft, 3, undefined, cars, 0, 100);
+assert.deepEqual(localPass, { alongside: 100, viewerPassed: false }, 'alongside across the lap seam');
+const rivalPass = slipstreamPass(draft, 3, 99, cars, 1, 100);
+assert.deepEqual(rivalPass, { alongside: 100, viewerPassed: true });
+assert.equal(slipstreamPass({ ...draft, to: 100 }, 3, 99, cars, 1, 100), null, 'no pass if the slide stops alongside');
+const eased = moveTimeAt(1 / 3);
+assert.ok(Math.abs(moveTimeAt(0.5) - 0.395) < 1e-6, 'uses the slide curve rather than linear time');
+const draftCues = (id, pass, screenX) => carCues(
+  draft, { gear: 3 }, id, { slipstream: 3, pass }, false, 0, screenX,
+);
+const own = draftCues(0, localPass, (progress) => progress);
+const rival = draftCues(1, rivalPass, (progress) => progress);
+const rush = own.find(([cue]) => cue === 'slip')[1];
+const burst = own.at(-1)[1];
+const rivalBurst = rival.at(-1)[1];
+assert.equal(rush.delayMs, draft.delayMs + draft.moveMs * eased, 'rush starts alongside the other car');
+assert.ok(rush.delayMs < burst.delayMs && burst.delayMs < rush.delayMs + rush.durationMs);
+assert.ok(Math.abs(burst.delayMs + burst.durationMs - draft.delayMs - draft.moveMs) < 1e-6);
+assert.ok(burst.panEnvelope[0][1] < burst.panEnvelope[1][1], 'own pass pans toward the front');
+assert.ok(rivalBurst.panEnvelope[0][1] > rivalBurst.panEnvelope[1][1], 'being passed reverses the sweep');
+assert.ok(rivalBurst.volume < burst.volume);
+const returning = draftCues(0, localPass, (progress) => 1 - progress).at(-1)[1];
+assert.ok(returning.panEnvelope[0][1] > returning.panEnvelope[1][1], 'own pass follows a right-to-left track segment');
+
+assert.equal(readTurnEvents(['rebufo +3']).slipstream, 3);
+assert.deepEqual(
+  loggedSlipstreams([{ text: 'P1: espacio 2 · rebufo +3' }], [
+    { id: 0, name: 'P1', pos: 102 }, { id: 1, name: 'P1', pos: 103 },
+  ], 100),
+  new Map([[0, 3]]),
+  'finds a batched slipstream even after the active turn changes',
+);
 
 function rejectsBank(change, error) {
   const invalid = structuredClone(bank);

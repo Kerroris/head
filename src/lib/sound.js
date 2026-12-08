@@ -1,5 +1,5 @@
 import bank from './soundBank.json';
-import { ENGINE_CUES, pickVariant, voicesToSteal } from './soundLogic.js';
+import { ENGINE_CUES, ENGINE_PASS_CUES, fitSlicePlayback, pickVariant, voicesToSteal } from './soundLogic.js';
 import { loadSoundEnabled, loadSoundLevels, saveSoundEnabled, saveSoundLevels } from './storage.js';
 
 const MASTER_VOLUME = 0.58;
@@ -139,7 +139,7 @@ function updateDucking() {
   ramp(buses.get('ambience').duck.gain, gain, seconds);
 }
 
-function createVoice({ name, channel, bus, priority, buffer, rate, volume, pan }) {
+function createVoice({ name, channel, bus, priority, buffer, rate, volume, pan, panEnvelope }) {
   const victims = voicesToSteal([...voices], { name, priority });
   if (!victims) return null;
   victims.forEach((voice) => voice.stop());
@@ -151,7 +151,7 @@ function createVoice({ name, channel, bus, priority, buffer, rate, volume, pan }
   gain.gain.value = volume;
   source.connect(gain);
   let stereo;
-  if (pan && context.createStereoPanner) {
+  if ((pan || panEnvelope) && context.createStereoPanner) {
     stereo = context.createStereoPanner();
     stereo.pan.value = pan;
     gain.connect(stereo);
@@ -160,15 +160,18 @@ function createVoice({ name, channel, bus, priority, buffer, rate, volume, pan }
 
   function stop(seconds = FADE) {
     if (!voices.delete(voice)) return;
+    const now = context.currentTime;
+    const fadeTime = Math.min(seconds, (voice.endsAt ?? Infinity) - now);
+    if (fadeTime <= 0) return;
     if (document.hidden || context.state !== 'running') {
       source.stop();
     } else {
-      ramp(gain.gain, 0, seconds);
-      source.stop(context.currentTime + seconds);
+      ramp(gain.gain, 0, fadeTime);
+      source.stop(now + fadeTime);
     }
   }
 
-  const voice = { name, channel, priority, source, gain, stop };
+  const voice = { name, channel, priority, source, gain, stereo, stop };
   source.onended = () => {
     voices.delete(voice);
     if (ducking.delete(voice) && !ducking.size) updateDucking();
@@ -180,13 +183,29 @@ function createVoice({ name, channel, bus, priority, buffer, rate, volume, pan }
   return voice;
 }
 
-/** Schedule a loaded one-shot. The returned function cancels it or fades it out. */
-export function playSound(name, { volume = 1, rate = 1, pan = 0, delayMs = 0, channel = 'ui', priority } = {}) {
-  const variants = bank.cues[name];
+function applyEnvelope(param, envelope, start, duration) {
+  if (!param || !envelope?.length) return;
+  param.setValueAtTime(envelope[0][1], start);
+  for (const [at, value] of envelope.slice(1)) {
+    param.linearRampToValueAtTime(value, start + at * duration);
+  }
+}
+
+const FLAT_RATE = [[0, 1], [1, 1]];
+
+/** Schedule a loaded cue or a timed idle layer. The returned function cancels it or fades it out. */
+export function playSound(name, {
+  volume = 1, rate = 1, pan = 0, delayMs = 0, channel = 'ui', priority,
+  durationMs, attackMs = 52, rateEnvelope = FLAT_RATE, panEnvelope,
+} = {}) {
+  const loop = name === 'engineIdle' && durationMs > 0 ? bank.loops.engineIdle : null;
+  const variants = loop
+    ? [{ file: loop.file, offset: loop.loopStart, gain: loop.gain }]
+    : bank.cues[name];
   if (!canPlay() || !variants) return noop;
   const ready = new Set(variants.map(({ file }) => file).filter((file) => buffers.has(file)));
   if (!ready.size) return noop;
-  const bus = ENGINE_CUES.has(name) ? 'engine' : (buses.has(channel) ? channel : 'ui');
+  const bus = name === 'engineIdle' || ENGINE_CUES.has(name) ? 'engine' : (buses.has(channel) ? channel : 'ui');
   const ducks = DUCK_CUES.has(name);
   let timer;
   let voice;
@@ -196,19 +215,49 @@ export function playSound(name, { volume = 1, rate = 1, pan = 0, delayMs = 0, ch
     if (!canPlay() || volume <= 0 || levels[BUS_LEVEL[bus]] === 0) return;
     const variant = pickVariant(variants, lastVariant.get(name), (file) => ready.has(file));
     if (!variant) return;
+    const timed = durationMs > 0;
+    const gain = volume * variant.gain * 10 ** ((Math.random() * 3 - 1.5) / 20);
+    // Pass pitch tracks the move; shorten the fade timing if the slice runs out.
+    const enginePass = timed && ENGINE_PASS_CUES.includes(name);
+    const pitch = enginePass || loop ? rate : rate * (0.97 + Math.random() * 0.06);
     voice = createVoice({
-      name, channel, bus, pan,
+      name, channel, bus, pan, panEnvelope,
       priority: priority ?? (ducks ? 130 : 100),
       buffer: buffers.get(variant.file),
-      rate: rate * (0.97 + Math.random() * 0.06),
-      volume: volume * variant.gain * 10 ** ((Math.random() * 3 - 1.5) / 20),
+      rate: pitch,
+      volume: timed ? 0 : gain,
     });
     if (!voice) return;
     if (ducks) {
       ducking.add(voice);
       if (ducking.size === 1) updateDucking();
     }
-    voice.source.start(0, variant.offset, variant.duration);
+    if (timed) {
+      const now = context.currentTime;
+      const slideDuration = durationMs / 1000;
+      const { rates, duration } = loop
+        ? { rates: rateEnvelope.map(([at, relativeRate]) => [at, relativeRate * pitch]), duration: slideDuration }
+        : fitSlicePlayback(rateEnvelope, pitch, slideDuration, variant.duration, enginePass);
+      const fade = Math.min(0.13, duration * 0.32);
+      const gainParam = voice.gain.gain;
+      gainParam.setValueAtTime(0, now);
+      gainParam.linearRampToValueAtTime(gain, now + Math.min(attackMs / 1000, duration * 0.28));
+      gainParam.setValueAtTime(gain, now + duration - fade);
+      gainParam.linearRampToValueAtTime(0, now + duration);
+      applyEnvelope(voice.source.playbackRate, rates, now, duration);
+      applyEnvelope(voice.stereo?.pan, panEnvelope, now, slideDuration);
+      if (loop) {
+        voice.source.loop = true;
+        voice.source.loopStart = loop.loopStart;
+        voice.source.loopEnd = loop.loopEnd;
+      }
+      if (loop) voice.source.start(now, variant.offset);
+      else voice.source.start(now, variant.offset, variant.duration);
+      voice.endsAt = now + duration;
+      voice.source.stop(voice.endsAt);
+    } else {
+      voice.source.start(0, variant.offset, variant.duration);
+    }
     lastVariant.set(name, variant);
   }
 
@@ -224,6 +273,14 @@ export function playSound(name, { volume = 1, rate = 1, pan = 0, delayMs = 0, ch
     timer = window.setTimeout(start, delayMs);
   } else {
     start();
+  }
+  if (panEnvelope) {
+    let lastPan = Infinity;
+    entry.stop.setPan = (next) => {
+      if (!voice?.stereo || !voices.has(voice) || Math.abs(next - lastPan) < 0.01) return;
+      lastPan = next;
+      ramp(voice.stereo.pan, next, 0.025);
+    };
   }
   return entry.stop;
 }

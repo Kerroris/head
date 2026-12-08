@@ -38,8 +38,8 @@ function BoardStage({ state, track, meId, palette }) {
       ref={boxRef}
       tabIndex={0}
       role="group"
-      aria-label={`Tablero de ${track.name}. Flechas para mover, más y menos para acercar, 0 para ver todo.`}
-      className="relative min-h-[240px] w-full min-w-0 max-w-full overflow-hidden rounded-lg border-[3px]
+      aria-label={`Tablero de ${track.name}. Flechas para mover, más y menos para cambiar el zoom, 0 para ver todo.`}
+      className="relative min-h-[240px] w-full min-w-0 max-w-full rounded-lg border-[3px]
         border-rivet bg-oil shadow-lg sm:min-h-[320px] focus-visible:outline-3
         focus-visible:outline-offset-2 focus-visible:outline-brass-light"
       style={{ aspectRatio: `${w} / ${h}`, maxHeight: '78vh', backgroundColor: nightLand(track) }}
@@ -48,7 +48,7 @@ function BoardStage({ state, track, meId, palette }) {
         ref={svgRef}
         role="group"
         aria-labelledby={titleId}
-        className="block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
+        className="block h-full w-full cursor-grab touch-none select-none overflow-hidden rounded-sm active:cursor-grabbing"
       >
         <title id={titleId}>{`Circuito ${track.name}, ${track.length} casillas por vuelta`}</title>
         <Scenery track={track} />

@@ -15,7 +15,7 @@ import RaceScreen from './screens/RaceScreen.jsx';
 const ConnectingScreen = lazy(() => import('./screens/ConnectingScreen.jsx'));
 const LobbyScreen = lazy(() => import('./screens/LobbyScreen.jsx'));
 
-function renderScreen({ screen, room, local, race, invite }, sound) {
+function renderScreen({ screen, room, local, race, invite }, sound, raceStatusSlot) {
   switch (screen) {
     case SCREENS.CONNECTING:
       return <ConnectingScreen isRetrying={room.connection === 'retrying'} onCancel={room.leave} />;
@@ -24,7 +24,7 @@ function renderScreen({ screen, room, local, race, invite }, sound) {
     case SCREENS.CURTAIN:
       return <CurtainScreen pilot={local.state.players[local.actorId]} onContinue={local.unlock} sound={sound} />;
     case SCREENS.RACE:
-      return <RaceScreen race={race} />;
+      return <RaceScreen race={race} raceStatusSlot={raceStatusSlot} />;
     default:
       return <HomeScreen room={room} local={local} invite={invite} />;
   }
@@ -34,6 +34,7 @@ export default function App() {
   const session = useSession();
   const reducedMotion = usePrefersReducedMotion();
   const [dialog, setDialog] = useState(null);
+  const [raceStatusSlot, setRaceStatusSlot] = useState(null);
   const { screen, race } = session;
   const sound = useGameSound(race, screen === SCREENS.CURTAIN);
   const isRacing = screen === SCREENS.RACE;
@@ -61,6 +62,7 @@ export default function App() {
       <div className={isRacing ? 'grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden' : ''}>
         <AppHeader
           compact={isRacing}
+          raceStatusRef={setRaceStatusSlot}
           roomCode={inRoom ? session.room.credentials.code : ''}
           canShowHistory={isRacing}
           sound={sound}
@@ -79,7 +81,7 @@ export default function App() {
           >
             <Suspense fallback={null}>
               <RaceAudioContext.Provider value={sound.raceAudio}>
-                {renderScreen(session, sound)}
+                {renderScreen(session, sound, raceStatusSlot)}
               </RaceAudioContext.Provider>
             </Suspense>
           </motion.main>

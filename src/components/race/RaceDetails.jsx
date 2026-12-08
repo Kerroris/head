@@ -77,14 +77,14 @@ export default function RaceDetails({ state, me, mode, raceId, isHotSeat }) {
           {open.desktop && <PilotStats state={state} me={me} />}
         </div>
       </section>
-      <div className="relative grid shrink-0 grid-cols-3 gap-1 lg:grid-cols-1">
+      <div className="race-details-tabs relative grid shrink-0 grid-cols-3 gap-1 lg:grid-cols-1">
         {VIEWS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             aria-haspopup="dialog"
             onClick={() => setView(id)}
-            className={'btn btn-ghost px-1 text-xs tracking-normal ' + (id === 'standings' ? 'lg:hidden' : '')}
+            className={'race-tab btn btn-ghost px-1 text-xs tracking-normal ' + (id === 'standings' ? 'lg:hidden' : '')}
           >
             {label}
           </button>
@@ -95,7 +95,7 @@ export default function RaceDetails({ state, me, mode, raceId, isHotSeat }) {
           aria-expanded={Boolean(open.phone && !view)}
           aria-controls={phoneId}
           onClick={() => toggle('phone')}
-          className="btn btn-ghost px-1 text-xs tracking-normal lg:hidden"
+          className="race-tab btn btn-ghost px-1 text-xs tracking-normal lg:hidden"
         >
           Mi coche
         </button>

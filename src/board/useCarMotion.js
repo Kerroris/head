@@ -1,21 +1,19 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { animate } from 'framer-motion';
 import { lanePoint, spacePoint, trackMetrics } from './geometry';
-import { newFinisherIds, newTurnMessages, readTurnEvents } from './fxPlan';
-import { planMoves, readCars, spinningIds } from './moves';
+import { loggedSlipstreams, newFinisherIds, newTurnMessages, readTurnEvents } from './fxPlan';
+import { newLogLines, planMoves, readCars, spinningIds } from './moves';
 import { teamColor } from './palette';
-import { carCues, turnCues } from './soundPlan.js';
+import { carCues, MOVE_EASE, screenPan, slideTiming, slipstreamPass, turnCues } from './soundPlan.js';
 import { RaceAudioContext } from '../hooks/useRaceAudio.js';
-import { playSound, stopSounds } from '../lib/sound.js';
-import { rankCarSounds } from '../lib/soundLogic.js';
+import { loopBaseGear, playSound, stopSounds } from '../lib/sound.js';
+import { gearToRate, rankCarSounds } from '../lib/soundLogic.js';
 import { teamOf } from '../lib/team.js';
 
 const mix = (from, to, t) => from + (to - from) * t;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const turnBetween = (from, to) => ((to - from + 540) % 360) - 180;
 
-// Whole-move easing: the car accelerates out of its start space and brakes into its last one.
-const MOVE_EASE = [0.42, 0, 0.3, 1];
 const LONG_MOVE_SPACES = 8;
 const SHAKE_UNITS = 0.45;
 const ROLL_LIMIT = 10;
@@ -172,7 +170,7 @@ export default function useCarMotion({ state, track, meId, reducedMotion, fx, ca
       };
     };
 
-    const run = (move, isSlipstream, stopAudio) => {
+    const run = (move, isSlipstream, stopAudio, followAudio) => {
       const effects = makeEffects(move, isSlipstream);
       const finish = () => {
         running.current.delete(move.id);
@@ -195,6 +193,7 @@ export default function useCarMotion({ state, track, meId, reducedMotion, fx, ca
             const point = lanePoint(track, pos, lane);
             draw(move.id, point, effects.slide(point, progress));
             camera.follow(point);
+            followAudio(screenPan(camera.screenX(point)));
           },
           onComplete: () => {
             setMoving(move.id, false);
@@ -300,18 +299,43 @@ export default function useCarMotion({ state, track, meId, reducedMotion, fx, ca
       if (moving.has(id) && from) place(id, from.pos, from.lane);
       else place(id, slot.pos, slot.lane);
     });
+    const slips = moves.length
+      ? loggedSlipstreams(newLogLines(previousState, state), state.players, track.length)
+      : new Map();
+    const draftCars = new Map(shown.current.cars);
+    const sameTurn = previousState?.active === state.active && previousState?.round === state.round
+      && previousState?.turn?.from === state.turn?.from && previousState?.turn?.speed === state.turn?.speed;
     moves.forEach((move) => {
       const active = move.id === state.active;
       const spinLoss = active && state.turn?.spin ? state.turn.from + state.turn.speed - move.to : 0;
-      const action = { slipstream: active && events.slipstream, boost: active && events.boost, spinLoss };
-      const stops = carCues(move, state.players[move.id], meId, action, reducedMotion, engineOrder.indexOf(move.id))
-        .map(playCue);
-      if (playMotorMotion && move.from !== move.to) {
-        const spinDelay = move.spin === 'before' ? (reducedMotion ? 180 : move.spinMs) : 0;
-        const duration = reducedMotion ? Math.min(330, move.moveMs) : move.moveMs;
-        stops.push(playMotorMotion(move.id === meId, move.delayMs + spinDelay, duration));
+      const player = state.players[move.id];
+      const slipstream = (active && events.slipstream) || slips.get(move.id) || 0;
+      const draftFrom = active && sameTurn ? draftCars.get(move.id)?.pos : undefined;
+      const pass = slipstream
+        ? slipstreamPass(move, slipstream, draftFrom, draftCars, meId, track.length)
+        : null;
+      draftCars.set(move.id, next.get(move.id));
+      const action = { slipstream, pass, boost: active && events.boost, spinLoss, idleRate: gearToRate(player.gear, loopBaseGear('engineIdle')) };
+      const screenX = (progress) => camera.screenX(lanePoint(
+        track, mix(move.from, move.to, progress), mix(move.laneFrom, move.laneTo, progress),
+      ));
+      const livePan = [];
+      const stops = carCues(move, player, meId, action, reducedMotion, engineOrder.indexOf(move.id), screenX)
+        .map(([name, { followPan, ...options }]) => {
+          const stop = playCue([name, options]);
+          if (followPan && stop.setPan) livePan.push(stop.setPan);
+          return stop;
+        });
+      if (playMotorMotion && move.moveMs > 0) {
+        // Dip the steady idle while the scheduled rev layer takes over, then bring it back.
+        const { delayMs, durationMs } = slideTiming(move, reducedMotion);
+        stops.push(playMotorMotion(delayMs, durationMs));
       }
-      if (canAnimate) run(move, action.slipstream, () => stops.forEach((stop) => stop()));
+      if (canAnimate) run(
+        move, action.slipstream,
+        () => stops.forEach((stop) => stop()),
+        (pan) => livePan.forEach((update) => update(pan)),
+      );
     });
     shown.current = { trackId: track.id, cars: next, state };
   }, [state, track, meId, reducedMotion, fx, camera, palette, playMotorMotion]);
