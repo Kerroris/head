@@ -14,6 +14,7 @@
     "test:lan": "node tests-lan-peer.mjs",
     "test:network": "node tests-network.js",
     "test:simultaneous": "node tests-concurrent.js",
+    "check:sound": "node scripts/check-sound-bank.mjs",
     "smoke:upstash": "node scripts/smoke-upstash.cjs",
     "optimize:assets": "node scripts/optimize-assets.cjs"
   },

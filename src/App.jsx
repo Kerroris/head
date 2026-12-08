@@ -4,6 +4,7 @@ import RaceAnnouncer from './components/race/RaceAnnouncer.jsx';
 import AppHeader from './components/AppHeader.jsx';
 import Dialogs from './components/Dialogs.jsx';
 import useGameSound from './hooks/useGameSound.js';
+import { RaceAudioContext } from './hooks/useRaceAudio.js';
 import usePrefersReducedMotion from './hooks/usePrefersReducedMotion.js';
 import useSession, { SCREENS } from './hooks/useSession.js';
 import CurtainScreen from './screens/CurtainScreen.jsx';
@@ -76,7 +77,11 @@ export default function App() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
           >
-            <Suspense fallback={null}>{renderScreen(session, sound)}</Suspense>
+            <Suspense fallback={null}>
+              <RaceAudioContext.Provider value={sound.raceAudio}>
+                {renderScreen(session, sound)}
+              </RaceAudioContext.Provider>
+            </Suspense>
           </motion.main>
         </AnimatePresence>
       </div>

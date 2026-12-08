@@ -7,6 +7,7 @@ const ROOM_KEY = 'motor-rojo-room-v3';
 const LOCAL_KEY = 'motor-rojo-local-v3';
 const CAR_DETAILS_KEY = 'motor-rojo-car-details-v3';
 const SOUND_KEY = 'motor-rojo-sound';
+const SOUND_LEVELS_KEY = 'motor-rojo-sound-levels-v3';
 
 function readJson(key) {
   try {
@@ -53,3 +54,14 @@ export const saveCarDetails = (details) => writeJson(CAR_DETAILS_KEY, details);
 export const loadSoundEnabled = () => readJson(SOUND_KEY) !== false;
 
 export const saveSoundEnabled = (enabled) => writeJson(SOUND_KEY, enabled);
+
+function soundLevel(value) {
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : 100;
+}
+
+export function loadSoundLevels() {
+  const saved = readJson(SOUND_LEVELS_KEY);
+  return { effects: soundLevel(saved?.effects), motor: soundLevel(saved?.motor) };
+}
+
+export const saveSoundLevels = (levels) => writeJson(SOUND_LEVELS_KEY, levels);

@@ -239,6 +239,14 @@
   }
 }
 
+.sound-popover {
+  position: fixed;
+  z-index: 40;
+  width: min(17rem, calc(100vw - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .race-screen {
   display: grid;
   grid-template:

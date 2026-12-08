@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { armSound, playSound, setGameSound, stopSounds } from '../lib/sound.js';
-import { loadSoundEnabled } from '../lib/storage.js';
+import { armSound, playSound, setGameSound, setSoundLevels, stopSounds } from '../lib/sound.js';
+import { deckWasShuffled } from '../lib/soundLogic.js';
+import { loadSoundEnabled, loadSoundLevels } from '../lib/storage.js';
+import useRaceAudio from './useRaceAudio.js';
 
 export default function useGameSound(race, curtain) {
   const [enabled, setEnabled] = useState(loadSoundEnabled);
+  const [levels, setLevels] = useState(loadSoundLevels);
   const raceId = race?.raceId;
   const arrivals = race?.state.results.length ?? 0;
   const finished = race?.state.phase === 'finished';
-  const heard = useRef({ raceId, arrivals, finished, pendingStart: false });
+  const meId = race?.meId;
+  const viewer = race?.state.players[meId];
+  const deckCount = viewer?.deckCount;
+  const discardCount = viewer?.discardCount;
+  const heard = useRef({ raceId, arrivals, finished, meId, deckCount, discardCount });
+  const raceAudio = useRaceAudio(race, curtain, enabled);
 
   useEffect(() => {
     const unlock = (event) => { if (event.isTrusted) armSound(); };
@@ -31,16 +39,21 @@ export default function useGameSound(race, curtain) {
     if (changed || curtain) stopSounds('race');
     if (!raceId || curtain) stopSounds('board');
     const pendingStart = Boolean(raceId && !finished && (changed || previous.pendingStart));
-    heard.current = { raceId, arrivals, finished, pendingStart: pendingStart && curtain };
+    const counts = { deckCount, discardCount };
+    heard.current = { raceId, arrivals, finished, meId, ...counts, pendingStart: pendingStart && curtain };
     if (!raceId || curtain) return;
     if (pendingStart) {
       playSound('start', { volume: 0.69, channel: 'race' });
+      playSound('shuffle', { volume: 0.52, delayMs: 160, channel: 'race' });
     } else if (!changed && finished && !previous.finished) {
       playSound('finish', { volume: 0.79, channel: 'race' });
     } else if (!changed && arrivals > previous.arrivals) {
       playSound('finishLine', { volume: previous.arrivals === 0 ? 0.66 : 0.43, channel: 'race' });
     }
-  }, [raceId, arrivals, finished, curtain]);
+    if (!pendingStart && !changed && previous.meId === meId && deckWasShuffled(previous, counts)) {
+      playSound('shuffle', { volume: 0.52, channel: 'race' });
+    }
+  }, [raceId, arrivals, finished, curtain, meId, deckCount, discardCount]);
 
   const toggle = () => {
     const next = !enabled;
@@ -49,7 +62,13 @@ export default function useGameSound(race, curtain) {
     if (next) playSound('card');
   };
 
-  return { enabled, toggle };
+  const changeLevel = (name, value) => {
+    const next = { ...levels, [name]: value };
+    setSoundLevels(next);
+    setLevels(next);
+  };
+
+  return { enabled, toggle, levels, changeLevel, raceAudio };
 }
 
 function stopSoundsOnExit() {

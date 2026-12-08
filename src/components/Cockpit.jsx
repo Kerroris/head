@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import useCardSelection from '../hooks/useCardSelection.js';
+import { RaceAudioContext } from '../hooks/useRaceAudio.js';
 import Motor from '../lib/motor.js';
 import { heatInHand, rankPlayers } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
@@ -24,6 +25,7 @@ const countOf = (hand, type) => (hand || []).filter((card) => card.type === type
  */
 export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceId, isHotSeat, children }) {
   const [gear, setGear] = useState(me.gear);
+  const raceAudio = useContext(RaceAudioContext);
   const [leaving, setLeaving] = useState([]);
   const { selected, toggle, clear } = useCardSelection();
   const reducedMotion = usePrefersReducedMotion();
@@ -45,6 +47,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
   const handleGear = (next) => {
     const crossesGate = (next <= 2) !== (gear <= 2);
     playSound(crossesGate ? 'gearAcross' : 'gear', { volume: 0.70, rate: 0.96 + next * 0.025 });
+    raceAudio?.chooseGear(next);
     setGear(next);
     clear();
   };

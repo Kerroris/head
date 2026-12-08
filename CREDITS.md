@@ -39,6 +39,22 @@ Las versiones optimizadas para web en `public/assets/tracks/` se generan a parti
 - Cartas (velocidad 1–4, mejoras 0 y 5, estrés, calor y reverso), fondos de tablero (desierto, campiña, bosque, costa y puerto, colinas y viñedos, aeródromo, ciudad), imagen de portada, emblema y `favicon.png` son obras originales creadas para **Kill Engine** con apoyo de generación de imágenes, sin logotipos ni arte comercial. La tabla de procedencia (herramienta, fecha y descripción de cada pieza) vive en `public/assets/art/PROCEDENCIA.md`.
 - Los coches, iconos de calor y estrés, marcos de carta, partículas y animaciones se dibujan en SVG dentro de la aplicación.
 
-## Sonido original de Kill Engine
+## Sonido
 
-- Los efectos de cartas, palanca, motores, neumáticos, aire y calor, y las fanfarrias de salida y meta se sintetizaron para el juego. `scripts/generate-sound.py` regenera el audio PCM de `public/assets/audio/` y sus marcas de tiempo con Python, sin muestras externas.
+Grabaciones reales recortadas, niveladas y empacadas para el juego (formatos y banco de sonidos en `docs/AUDIO.md`).
+
+Licencias: Mixkit Free License (https://mixkit.co/license/#sfxFree) y Pixabay Content License (https://pixabay.com/service/license-summary/).
+
+- «Mechanical tool click» (#1131), «Steam swoosh» (#1458), «Air woosh» (#1489), «Car ignition» (#1535), «Fast car drive by» (#1538), «Car engine start» (#1566), «Crowd at the stadium» (#2111), «Quick air woosh» (#2605), «Racing motorcycle engine speeding up» (#2723), «Motorcycle changing gears» (#2730), «Metal tank gear shift» (#2757), «Factory metal hard hit» (#2980), «Powerful air whooshes» (#3220), «Huge crowd cheering victory» (#462), «Metal hammer hit» (#833) — Mixkit, sitio mixkit.co, licencia Mixkit Free License. URL de cada uno: https://assets.mixkit.co/active_storage/sfx/<número>/<número>-preview.mp3 (por ejemplo, https://assets.mixkit.co/active_storage/sfx/1535/1535-preview.mp3).
+- «Cards sounds» (ID 75069) — freesound_community, Pixabay, Pixabay Content License. https://pixabay.com/sound-effects/ (ID 75069)
+- «Taking playing card» (ID 522520) y «Taking playing card 2» (ID 522516) — oxidvideos, Pixabay, Pixabay Content License. https://pixabay.com/sound-effects/ (IDs 522520, 522516)
+- «Shuffling deck of cards» (ID 522518) — oxidvideos, Pixabay, Pixabay Content License. https://pixabay.com/sound-effects/ (ID 522518)
+- «Car crash sound effect» (ID 376874) — dragon-studio, Pixabay, Pixabay Content License. https://pixabay.com/sound-effects/ (ID 376874)
+- «Car crash, swerving and crash» (ID 592672) — rsf_studios, Pixabay, Pixabay Content License. https://pixabay.com/sound-effects/ (ID 592672)
+- «Sports car acceleration and driving away» (ID 562433) — chrysalyn, Pixabay, Pixabay Content License. https://pixabay.com/sound-effects/ (ID 562433)
+- «Car engine» (ID 372477) — dragon-studio, Pixabay, Pixabay Content License. https://pixabay.com/sound-effects/ (ID 372477)
+- **Uso no comercial:** «Grabación de carrera bajo lluvia (archivo proporcionado por el autor del proyecto)» — uso no comercial (la licencia la afirma el autor del proyecto; no verificada). Se usa solo para el ambiente.
+
+Nota: los títulos de Pixabay se tomaron de los nombres de archivo descargados; la URL exacta de cada ficha no se pudo confirmar sin navegador (se indica el ID).
+
+La grabación bajo lluvia se permite solo para uso no comercial: quien use este proyecto con fines comerciales debe reemplazar `public/assets/audio/ambience-loop.wav`.

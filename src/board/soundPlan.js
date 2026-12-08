@@ -1,5 +1,5 @@
 // Translate the board's move schedule and public turn events into audio cues.
-export function carCues(move, player, meId, action, reducedMotion) {
+export function carCues(move, player, meId, action, reducedMotion, engineRank) {
   const steps = Math.abs(move.to - move.from);
   const local = move.id === meId;
   const pan = local ? 0 : (move.laneTo === 0 ? -0.24 : 0.24);
@@ -7,19 +7,22 @@ export function carCues(move, player, meId, action, reducedMotion) {
   const motionDelay = move.spin === 'before' ? (reducedMotion ? 180 : move.spinMs) : 0;
   const rate = 0.90 + player.gear * 0.045 + Math.min(steps, 18) * 0.009 + (move.id % 3) * 0.021;
   const cues = [];
-  const add = (name, volume, delay, pitch = rate) => {
-    cues.push([name, { volume: volume * mix, pan, delayMs: move.delayMs + delay, rate: pitch }]);
+  const add = (name, volume, delay, pitch = rate, priority) => {
+    cues.push([name, { volume: volume * mix, pan, delayMs: move.delayMs + delay, rate: pitch, priority }]);
   };
   if (move.spin !== 'none') {
     const braking = move.spin === 'after' ? Math.max(0, move.moveMs - 55) : 0;
-    add('spin', 0.88, reducedMotion ? Math.min(braking, 245) : braking, 0.94 + (move.id % 4) * 0.039);
+    const lost = Math.max(move.from - move.to, action.spinLoss ?? 0);
+    const heavy = lost >= (local ? 3 : 4);
+    add(heavy ? 'crash' : 'spin', 0.88, reducedMotion ? Math.min(braking, 245) : braking, 0.94 + (move.id % 4) * 0.039);
   }
-  if (steps > 0 && move.spin !== 'before') {
+  if (engineRank >= 0) {
     let engine = 'engineShort';
     if (action.boost) engine = 'boost';
     else if (move.moveMs > 940) engine = 'engineFast';
     else if (move.moveMs > 420) engine = 'engine';
-    add(engine, action.slipstream ? 0.48 : (action.boost ? 0.82 : 0.68), motionDelay);
+    const volume = action.slipstream ? 0.48 : (action.boost ? 0.82 : 0.68);
+    add(engine, volume * (local ? 1 : 0.85 - 0.15 * engineRank), motionDelay, rate, local ? 120 : 80 - engineRank);
   }
   if (action.slipstream) add('slip', 0.81, motionDelay + 20, 1.04);
   return cues;

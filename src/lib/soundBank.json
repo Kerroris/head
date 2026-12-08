@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "files": {
+    "cards": {
+      "src": "assets/audio/cards.mp3",
+      "duration": 4.453
+    },
+    "mechanics": {
+      "src": "assets/audio/mechanics.mp3",
+      "duration": 7.64
+    },
+    "vehicles": {
+      "src": "assets/audio/vehicles.mp3",
+      "duration": 9.016
+    },
+    "impacts": {
+      "src": "assets/audio/impacts.mp3",
+      "duration": 3.137
+    },
+    "finish-crowd": {
+      "src": "assets/audio/finish-crowd.mp3",
+      "duration": 2.181
+    },
+    "engine-loop": {
+      "src": "assets/audio/engine-loop.wav",
+      "duration": 3
+    },
+    "ambience-loop": {
+      "src": "assets/audio/ambience-loop.wav",
+      "duration": 4
+    }
+  },
+  "cues": {
+    "card": [
+      {
+        "file": "cards",
+        "offset": 0.05,
+        "duration": 0.304,
+        "gain": 1
+      },
+      {
+        "file": "cards",
+        "offset": 0.434,
+        "duration": 0.296,
+        "gain": 1
+      },
+      {
+        "file": "cards",
+        "offset": 0.81,
+        "duration": 0.32,
+        "gain": 0.95
+      }
+    ],
+    "cardBack": [
+      {
+        "file": "cards",
+        "offset": 1.21,
+        "duration": 0.286,
+        "gain": 0.7
+      },
+      {
+        "file": "cards",
+        "offset": 1.576,
+        "duration": 0.344,
+        "gain": 0.7
+      }
+    ],
+    "shuffle": [
+      {
+        "file": "cards",
+        "offset": 2,
+        "duration": 0.53,
+        "gain": 1
+      }
+    ],
+    "reveal": [
+      {
+        "file": "cards",
+        "offset": 2.61,
+        "duration": 0.441,
+        "gain": 0.9
+      },
+      {
+        "file": "cards",
+        "offset": 3.131,
+        "duration": 0.394,
+        "gain": 0.9
+      }
+    ],
+    "confirm": [
+      {
+        "file": "cards",
+        "offset": 3.606,
+        "duration": 0.45,
+        "gain": 1
+      },
+      {
+        "file": "cards",
+        "offset": 4.136,
+        "duration": 0.238,
+        "gain": 0.9
+      }
+    ],
+    "gear": [
+      {
+        "file": "mechanics",
+        "offset": 0.05,
+        "duration": 0.398,
+        "gain": 1
+      },
+      {
+        "file": "mechanics",
+        "offset": 0.528,
+        "duration": 0.5,
+        "gain": 0.9
+      }
+    ],
+    "gearAcross": [
+      {
+        "file": "mechanics",
+        "offset": 1.108,
+        "duration": 0.948,
+        "gain": 1
+      },
+      {
+        "file": "mechanics",
+        "offset": 2.136,
+        "duration": 0.778,
+        "gain": 0.9
+      }
+    ],
+    "engineShort": [
+      {
+        "file": "vehicles",
+        "offset": 0.05,
+        "duration": 0.541,
+        "gain": 1
+      }
+    ],
+    "engine": [
+      {
+        "file": "vehicles",
+        "offset": 0.671,
+        "duration": 0.945,
+        "gain": 1
+      }
+    ],
+    "engineFast": [
+      {
+        "file": "vehicles",
+        "offset": 1.696,
+        "duration": 1.396,
+        "gain": 1
+      }
+    ],
+    "boost": [
+      {
+        "file": "vehicles",
+        "offset": 3.172,
+        "duration": 1.487,
+        "gain": 1
+      }
+    ],
+    "spin": [
+      {
+        "file": "impacts",
+        "offset": 0.05,
+        "duration": 1.386,
+        "gain": 1
+      }
+    ],
+    "crash": [
+      {
+        "file": "impacts",
+        "offset": 1.516,
+        "duration": 1.54,
+        "gain": 1
+      }
+    ],
+    "slip": [
+      {
+        "file": "mechanics",
+        "offset": 4.957,
+        "duration": 1.1,
+        "gain": 1
+      },
+      {
+        "file": "mechanics",
+        "offset": 6.137,
+        "duration": 1.423,
+        "gain": 0.9
+      }
+    ],
+    "cool": [
+      {
+        "file": "mechanics",
+        "offset": 3.531,
+        "duration": 1.346,
+        "gain": 1
+      }
+    ],
+    "heat": [
+      {
+        "file": "mechanics",
+        "offset": 2.994,
+        "duration": 0.17,
+        "gain": 1
+      },
+      {
+        "file": "mechanics",
+        "offset": 3.244,
+        "duration": 0.207,
+        "gain": 0.9
+      }
+    ],
+    "start": [
+      {
+        "file": "vehicles",
+        "offset": 4.739,
+        "duration": 2.32,
+        "gain": 1
+      }
+    ],
+    "finishLine": [
+      {
+        "file": "vehicles",
+        "offset": 7.139,
+        "duration": 1.797,
+        "gain": 1
+      }
+    ],
+    "finish": [
+      {
+        "file": "finish-crowd",
+        "offset": 0,
+        "duration": 2.181,
+        "gain": 1
+      }
+    ]
+  },
+  "loops": {
+    "engineIdle": {
+      "file": "engine-loop",
+      "loopStart": 0,
+      "loopEnd": 3,
+      "gain": 1,
+      "baseGear": 1
+    },
+    "ambience": {
+      "file": "ambience-loop",
+      "loopStart": 0,
+      "loopEnd": 4,
+      "gain": 0.8
+    }
+  }
+}
