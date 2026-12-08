@@ -41,8 +41,8 @@ export function nextCurve(state, player) {
 
 export const readyIds = (state) => state.ready || [];
 
-// The engine retains the previous order during planning.
-export const resolutionOrder = (state) => state.phase === 'planning' ? [] : state.order || [];
+// Only while a car is acting: the engine keeps the last order during planning and after the finish.
+export const resolutionOrder = (state) => (state.active === null ? [] : state.order || []);
 
 export function resolutionLabel(state, meId) {
   const order = resolutionOrder(state);

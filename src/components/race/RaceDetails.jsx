@@ -31,14 +31,16 @@ export default function RaceDetails({ state, me, mode, raceId, isHotSeat }) {
       setOpen(next);
       saveCarDetails(next);
     };
+    // A dialog on top (rules, exit) owns Escape and taps; the panel stays as it is.
+    const isDialogOpen = () => Boolean(document.querySelector('dialog[open]'));
     const onPointerDown = (event) => {
-      if (!phoneButton.current?.getClientRects().length) return;
+      if (isDialogOpen() || !phoneButton.current?.getClientRects().length) return;
       if (!phoneButton.current.contains(event.target) && !phonePanel.current?.contains(event.target)) {
         closePhone();
       }
     };
     const onKeyDown = (event) => {
-      if (event.key !== 'Escape' || !phoneButton.current?.getClientRects().length) return;
+      if (event.key !== 'Escape' || isDialogOpen() || !phoneButton.current?.getClientRects().length) return;
       closePhone();
       if (phonePanel.current?.contains(document.activeElement)) phoneButton.current.focus();
     };
