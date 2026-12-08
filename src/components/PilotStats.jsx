@@ -32,7 +32,7 @@ export default function PilotStats({ state, me }) {
         {me.topDiscard && <span className="ml-2 align-middle"><MiniCard card={me.topDiscard} /></span>}
         {me.topDiscard && <span className="sr-only">Carta superior: {cardLabel(me.topDiscard)}</span>}
       </StatTile>
-      <StatTile label="Estrés global">{state.stressPool === undefined ? '—' : state.stressPool}</StatTile>
+      <StatTile label="Estrés global" tone="stress">{state.stressPool === undefined ? '—' : state.stressPool}</StatTile>
       <StatTile label="Adrenalina">{describeAdrenaline(state, me)}</StatTile>
     </dl>
   );
