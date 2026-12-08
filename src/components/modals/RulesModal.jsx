@@ -8,8 +8,8 @@ export default function RulesModal({ onClose }) {
       <div className="space-y-5">
         {RULES.map((section) => (
           <section key={section.id} aria-labelledby={'rules-' + section.id}>
-            <h3 id={'rules-' + section.id} className="display text-xl text-racing-deep">{section.title}</h3>
-            <div className="mt-1 space-y-2 text-sm leading-relaxed">
+            <h3 id={'rules-' + section.id} className="display text-xl text-brass-light">{section.title}</h3>
+            <div className="mt-1 space-y-2 text-sm leading-relaxed text-ivory/90">
               {section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
             </div>
           </section>

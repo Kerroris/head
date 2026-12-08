@@ -19,13 +19,15 @@ const LAP_OPTIONS = [1, 2, 3, 4].map((value) => ({ value, label: String(value) }
 const CAR_OPTIONS = [2, 3, 4, 5, 6, 7, 8].map((value) => ({ value, label: String(value) }));
 
 const SUBMIT_LABELS = { local: 'Iniciar carrera', create: 'Crear sala', join: 'Entrar a la sala' };
+const HERO = 'relative overflow-hidden rounded-xl border border-rivet bg-carbon bg-cover bg-center px-5 py-8 '
+  + 'shadow-[0_16px_40px_rgb(0_0_0/0.55)] sm:px-8 sm:py-14';
 
 function NameFields({ form }) {
   const isHotSeat = form.mode === 'local' && form.humans > 1;
   if (!isHotSeat) {
     return (
       <label className="block">
-        <span className="eyebrow">Tu nombre</span>
+        <span className="eyebrow text-steel">Tu nombre</span>
         <input
           value={form.name}
           maxLength={24}
@@ -39,7 +41,7 @@ function NameFields({ form }) {
   }
   return (
     <fieldset>
-      <legend className="eyebrow mb-1">Nombres de los pilotos</legend>
+      <legend className="eyebrow mb-1.5 text-steel">Nombres de los pilotos</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {Array.from({ length: form.humans }, (_, index) => (
           <input
@@ -93,7 +95,7 @@ function RaceSettings({ form }) {
 function JoinFields({ form }) {
   return (
     <label className="block">
-      <span className="eyebrow">Código de la sala</span>
+      <span className="eyebrow text-steel">Código de la sala</span>
       <input
         value={form.code}
         maxLength={ROOM_CODE_LENGTH}
@@ -106,7 +108,7 @@ function JoinFields({ form }) {
         onChange={(event) => form.setCode(event.target.value)}
         className="field display mt-1 max-w-xs text-2xl tracking-[0.3em]"
       />
-      <span id="code-help" className="mt-1 block text-xs font-semibold text-ink-soft">
+      <span id="code-help" className="mt-1.5 block text-xs text-steel">
         Son {ROOM_CODE_LENGTH} caracteres, sin 0, 1, I ni O.
       </span>
     </label>
@@ -134,20 +136,23 @@ export default function HomeScreen({ room, local, invitedCode }) {
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 py-8">
       <section
-        className="relative overflow-hidden border-4 border-ink bg-racing bg-cover bg-center px-5 py-6 text-white
-          sm:py-10"
+        className={HERO}
         style={hasHero ? { backgroundImage: 'url(' + HERO_URL + ')' } : undefined}
       >
-        {hasHero && <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-transparent" />}
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-oil/90 via-oil/55 to-oil/10" />
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-rosso-deep/45 to-transparent" />
         <div className="relative">
-          <p className="eyebrow text-brass-light">Gran Premio de cartas · 2 a 8 pilotos</p>
-          <h1 className="display text-5xl leading-none drop-shadow sm:text-7xl">Motor Rojo</h1>
-          <p className="mt-2 max-w-xl text-base font-medium">
+          <p className="eyebrow text-brass-light">Resistencia 1966 · carreras de cartas · 2 a 8 pilotos</p>
+          <h1 className="display mt-1 text-5xl leading-none text-ivory drop-shadow-[0_2px_8px_rgb(0_0_0/0.8)] sm:text-7xl">
+            Motor Rojo
+          </h1>
+          <span aria-hidden="true" className="mt-3 block h-1 w-24 bg-rosso-bright" />
+          <p className="mt-3 max-w-xl text-base text-ivory/90">
             Elige marcha, juega cartas, cuida el calor del motor y cruza la meta primero.
           </p>
         </div>
       </section>
-      <form onSubmit={handleSubmit} className="panel space-y-5 p-5">
+      <form onSubmit={handleSubmit} className="panel rivets space-y-6 p-5 sm:p-6">
         {room.notice && <Notice tone="error" onDismiss={room.dismissNotice}>{room.notice}</Notice>}
         <ChoiceGroup legend="Dónde juegas" name="mode" options={MODES} value={form.mode} onChange={form.setMode} />
         {form.mode === 'online' && (
@@ -168,12 +173,12 @@ export default function HomeScreen({ room, local, invitedCode }) {
         <button
           type="submit"
           disabled={room.busy || (form.isJoining && Boolean(form.joinProblem))}
-          className="btn btn-primary"
+          className="btn btn-primary min-h-12 w-full px-6 text-lg sm:w-auto"
         >
           <Flag aria-hidden="true" className="h-4 w-4" />{SUBMIT_LABELS[submitKey]}
         </button>
         {form.isJoining && form.joinProblem && form.code.length < ROOM_CODE_LENGTH && (
-          <p className="text-xs font-semibold text-ink-soft">Escribe el código completo para entrar.</p>
+          <p className="text-xs text-steel">Escribe el código completo para entrar.</p>
         )}
       </form>
     </div>

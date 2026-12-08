@@ -1,20 +1,34 @@
 import { motion } from 'framer-motion';
-import { Ban, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { cardLabel } from '../lib/cards.js';
 import CardFace from './CardFace.jsx';
+import { LockGlyph } from './CardIcons.jsx';
 
-const LIFT_HOVER = -4;
+const LIFT_HOVER = -6;
 const LIFT_SELECTED = -12;
-const CHECK = 'absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full border-2 '
-  + 'border-ink bg-brass-light text-ink';
+const BADGE = 'absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full border ';
+const BASE = 'relative block w-full rounded-[7px] text-left outline-offset-2 transition-[filter,box-shadow] '
+  + 'shadow-[0_6px_14px_rgb(0_0_0/0.5)] ';
+const STATES = {
+  selectable: 'cursor-pointer ring-1 ring-brass/60 hover:ring-2 hover:ring-brass-light',
+  selected: 'cursor-pointer ring-[3px] ring-rosso-bright shadow-[0_10px_22px_rgb(0_0_0/0.6)]',
+  disabled: 'grayscale-[60%] brightness-[0.85] ring-1 ring-rivet',
+};
+
+const stateOf = (selected, disabled) => {
+  if (disabled) return 'disabled';
+  return selected ? 'selected' : 'selectable';
+};
 
 /**
  * One hand card. The face is drawn by CardFace; `disabled` cards cannot be toggled and `blockedReason`
- * (short Spanish text) is announced for them. `leaving` makes the card fly out (discard).
+ * (short Spanish text) is announced for them and marked with a small lock. `leaving` makes the card fly
+ * out (discard). Every state is in the accessible name or in aria-pressed, never in colour only.
  */
 export default function PlayingCard({ card, selected, disabled, blockedReason, leaving, onToggle }) {
-  const label = cardLabel(card) + (disabled && blockedReason ? '. ' + blockedReason : '');
-  const lift = selected ? -10 : 0;
+  const isLocked = disabled && Boolean(blockedReason);
+  const label = cardLabel(card) + (isLocked ? '. Bloqueada: ' + blockedReason : '');
+  const state = stateOf(selected, disabled);
   return (
     <motion.button
       type="button"
@@ -23,24 +37,26 @@ export default function PlayingCard({ card, selected, disabled, blockedReason, l
       aria-label={label}
       title={label}
       onClick={onToggle}
-      animate={leaving ? { y: -120, x: 80, rotate: 22, opacity: 0, scale: 0.7 } : { y: lift, x: 0, rotate: 0, opacity: 1, scale: 1 }}
+      animate={leaving
+        ? { y: -120, x: 80, rotate: 22, opacity: 0, scale: 0.7 }
+        : { y: selected ? LIFT_SELECTED : 0, x: 0, rotate: 0, opacity: 1, scale: 1 }}
       whileHover={disabled || leaving ? undefined : { y: selected ? LIFT_SELECTED : LIFT_HOVER }}
       whileTap={disabled || leaving ? undefined : { scale: 0.96 }}
       transition={leaving
         ? { duration: 0.28, ease: 'easeIn' }
         : { type: 'spring', stiffness: 420, damping: 28 }}
-      className={
-        'relative block w-full overflow-hidden rounded-[6px] border-2 border-ink text-left shadow-[0_3px_0_rgb(0_0_0/0.35)] '
-        + (selected ? 'ring-4 ring-brass-light' : '')
-        + (disabled ? ' opacity-60 grayscale-[40%]' : '')
-      }
+      className={BASE + STATES[state]}
     >
-      <CardFace card={card} />
+      <span className="block overflow-hidden rounded-[7px]"><CardFace card={card} /></span>
       {selected && (
-        <span aria-hidden="true" className={CHECK}><Check className="h-4 w-4" /></span>
+        <span aria-hidden="true" className={BADGE + 'border-ivory/70 bg-rosso text-ivory'}>
+          <Check className="h-4 w-4" strokeWidth={3} />
+        </span>
       )}
-      {disabled && blockedReason && (
-        <Ban aria-hidden="true" className="absolute inset-0 m-auto h-10 w-10 text-paper drop-shadow" />
+      {isLocked && (
+        <span aria-hidden="true" className={BADGE + 'border-steel/60 bg-oil/85 text-ivory'}>
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5"><LockGlyph /></svg>
+        </span>
       )}
     </motion.button>
   );

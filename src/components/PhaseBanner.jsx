@@ -11,8 +11,8 @@ export default function PhaseBanner({ state, mode, context }) {
   const copy = phaseCopy(mode, context);
   const key = mode + (context.active ? context.active.id : '');
   return (
-    <div aria-live="polite" className="relative overflow-hidden border-2 border-ink bg-brass-light px-4 py-3">
-      <p className="eyebrow">{PHASE_NAMES[state.phase]} · ronda {state.round}</p>
+    <div aria-live="polite" className="panel-raised relative overflow-hidden border-l-4 border-l-rosso-bright px-4 py-3">
+      <p className="eyebrow text-brass-light">{PHASE_NAMES[state.phase]} · ronda {state.round}</p>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={key}
@@ -21,8 +21,8 @@ export default function PhaseBanner({ state, mode, context }) {
           exit={{ opacity: 0, x: 48 }}
           transition={{ duration: 0.24, ease: 'easeOut' }}
         >
-          <h2 className="display text-2xl leading-tight">{copy.title}</h2>
-          <p className="mt-1 text-sm font-medium">{copy.text}</p>
+          <h2 className="display text-2xl leading-tight text-ivory">{copy.title}</h2>
+          <p className="mt-1 text-sm text-ivory/85">{copy.text}</p>
         </motion.div>
       </AnimatePresence>
       <motion.span
@@ -31,7 +31,7 @@ export default function PhaseBanner({ state, mode, context }) {
         initial={{ x: '-120%', opacity: 0.7 }}
         animate={{ x: '320%', opacity: 0 }}
         transition={{ duration: 0.7, ease: 'easeOut' }}
-        className="pointer-events-none absolute inset-y-0 left-0 w-1/4 skew-x-[-18deg] bg-white/55"
+        className="pointer-events-none absolute inset-y-0 left-0 w-1/4 skew-x-[-18deg] bg-brass-light/15"
       />
     </div>
   );

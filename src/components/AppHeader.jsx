@@ -1,17 +1,19 @@
 import { BookOpen, History, LogOut, ScrollText } from 'lucide-react';
 import { EMBLEM_URL, useArt } from '../lib/art.js';
 
-const BUTTON = 'btn text-sm';
+const BUTTON = 'btn btn-ghost px-2.5 text-sm sm:px-3';
+// Phones show the icons only; the name stays for screen readers.
+const LABEL = 'sr-only sm:not-sr-only';
 
 /**
- * Poster-style top bar. `onOpen` receives 'rules' | 'history' | 'credits'; the history and exit
- * buttons only appear while a race is open.
+ * Dark top bar with a racing-red pinstripe. `onOpen` receives 'rules' | 'history' | 'credits'; the
+ * history and exit buttons only appear while a race is open.
  */
 export default function AppHeader({ roomCode, canShowHistory, exitLabel, onOpen, onExit }) {
   const hasEmblem = useArt(EMBLEM_URL);
   return (
-    <header className="border-b-4 border-ink bg-paper">
-      <div className="h-2 bg-racing" />
+    <header className="border-b border-rivet bg-carbon/95 shadow-[0_6px_18px_rgb(0_0_0/0.4)]">
+      <div aria-hidden="true" className="h-1 bg-gradient-to-r from-rosso-deep via-rosso-bright to-rosso-deep" />
       <div
         className={
           'mx-auto flex max-w-[1600px] flex-wrap items-center justify-between '
@@ -25,35 +27,35 @@ export default function AppHeader({ roomCode, canShowHistory, exitLabel, onOpen,
             <span
               aria-hidden="true"
               className={
-                'display grid h-11 w-11 place-items-center rounded-full border-2 border-ink '
-                + 'bg-racing text-lg text-white'
+                'display grid h-11 w-11 place-items-center rounded-full border-2 border-brass-light '
+                + 'bg-rosso text-lg text-ivory'
               }
             >
               MR
             </span>
           )}
           <div className="leading-none">
-            <p className="display text-2xl">Motor Rojo</p>
-            <p className="eyebrow mt-1 text-ink-soft">
-              {roomCode ? 'Sala ' + roomCode : 'Grand Prix de cartas'}
+            <p className="display text-2xl text-ivory">Motor Rojo</p>
+            <p className="eyebrow mt-1 text-brass-light">
+              {roomCode ? 'Sala ' + roomCode : 'Resistencia 1966'}
             </p>
           </div>
         </div>
-        <nav aria-label="Ayuda y opciones" className="flex flex-wrap gap-2">
+        <nav aria-label="Ayuda y opciones" className="flex flex-wrap gap-1.5 sm:gap-2">
           <button type="button" className={BUTTON} onClick={() => onOpen('rules')}>
-            <BookOpen aria-hidden="true" className="h-4 w-4" />Reglas
+            <BookOpen aria-hidden="true" className="h-4 w-4" /><span className={LABEL}>Reglas</span>
           </button>
           {canShowHistory && (
             <button type="button" className={BUTTON} onClick={() => onOpen('history')}>
-              <History aria-hidden="true" className="h-4 w-4" />Historial
+              <History aria-hidden="true" className="h-4 w-4" /><span className={LABEL}>Historial</span>
             </button>
           )}
           <button type="button" className={BUTTON} onClick={() => onOpen('credits')}>
-            <ScrollText aria-hidden="true" className="h-4 w-4" />Créditos
+            <ScrollText aria-hidden="true" className="h-4 w-4" /><span className={LABEL}>Créditos</span>
           </button>
           {exitLabel && (
             <button type="button" className={BUTTON} onClick={onExit}>
-              <LogOut aria-hidden="true" className="h-4 w-4" />{exitLabel}
+              <LogOut aria-hidden="true" className="h-4 w-4" /><span className={LABEL}>{exitLabel}</span>
             </button>
           )}
         </nav>

@@ -7,7 +7,7 @@ import TrackLayer from './TrackLayer';
 import TrackTitle from './TrackTitle';
 import { lanePoint, parseViewBox, trackMetrics, wrapSpace } from './geometry';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
-import { teamColor } from './palette';
+import { nightLand, teamColor } from './palette';
 import useBoardView from './useBoardView';
 import useCarMotion from './useCarMotion';
 import useParticles from './useParticles';
@@ -38,9 +38,9 @@ function BoardStage({ state, track, meId, palette }) {
       role="group"
       aria-label={`Tablero de ${track.name}. Flechas para mover, más y menos para acercar, 0 para ver todo.`}
       className="relative min-h-[240px] w-full min-w-0 max-w-full overflow-hidden rounded-lg border-[3px]
-        border-[#20272d] bg-[#f7f0dc] shadow-lg sm:min-h-[320px] focus-visible:outline-3
-        focus-visible:outline-offset-2 focus-visible:outline-[#df4537]"
-      style={{ aspectRatio: `${w} / ${h}`, maxHeight: '78vh', backgroundColor: track.land }}
+        border-rivet bg-oil shadow-lg sm:min-h-[320px] focus-visible:outline-3
+        focus-visible:outline-offset-2 focus-visible:outline-brass-light"
+      style={{ aspectRatio: `${w} / ${h}`, maxHeight: '78vh', backgroundColor: nightLand(track) }}
     >
       <svg
         ref={svgRef}
@@ -87,7 +87,11 @@ function BoardStage({ state, track, meId, palette }) {
 export default function Board({ state, tracks, meId, palette }) {
   const track = tracks[state.track];
   if (!track) {
-    return <p role="alert" className="rounded-md border-2 border-[#20272d] p-4">Circuito no disponible.</p>;
+    return (
+      <p role="alert" className="rounded-md border-2 border-rivet bg-carbon p-4 text-ivory">
+        Circuito no disponible.
+      </p>
+    );
   }
   return <BoardStage state={state} track={track} meId={meId} palette={palette} />;
 }
