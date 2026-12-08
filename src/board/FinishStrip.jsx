@@ -1,5 +1,5 @@
 import CarBody from './CarBody';
-import { teamColor } from './palette';
+import { carShape, teamColor } from './palette';
 
 // Position chip: ivory on gunmetal (12:1 whatever the team colour), with a bar of the team colour.
 const PLACE = 'tabular grid h-6 min-w-9 place-items-center rounded bg-gunmetal pl-2 pr-1 text-xs font-extrabold '
@@ -34,8 +34,8 @@ export default function FinishStrip({ players, palette }) {
               >
                 {player.finish}.º
               </span>
-              <svg viewBox="-24 -13 48 26" className="h-4 w-8 shrink-0" aria-hidden="true">
-                <CarBody color={color} number={player.id + 1} />
+              <svg viewBox="-28 -13 52 26" className="h-4 w-8 shrink-0" aria-hidden="true">
+                <CarBody color={color} number={player.id + 1} shape={carShape(player.id)} />
               </svg>
               <span className="truncate font-semibold">{player.name}</span>
             </li>

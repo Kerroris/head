@@ -1,6 +1,7 @@
 import { Copy, Crown, LogOut, Play } from 'lucide-react';
 import Notice from '../components/Notice.jsx';
 import PilotBadge from '../components/PilotBadge.jsx';
+import TeamCar from '../components/TeamCar.jsx';
 import useCopyText from '../hooks/useCopyText.js';
 import { buildInviteUrl } from '../lib/invite.js';
 
@@ -24,6 +25,7 @@ function SeatRow({ seat, canTransfer, busy, onTransfer }) {
   return (
     <li className="panel-raised flex min-h-14 items-center gap-3 px-3 py-2">
       <PilotBadge id={seat.id} />
+      <TeamCar id={seat.id} width={72} className="hidden min-[360px]:block" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{seat.name}</span>
         {seat.id === HOST_SEAT && (

@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Flag } from 'lucide-react';
 import PilotBadge from '../components/PilotBadge.jsx';
+import TeamCar from '../components/TeamCar.jsx';
 import { trackOf } from '../lib/race.js';
 
 // Podium columns left to right: second, first, third.
@@ -39,7 +40,8 @@ function PodiumColumn({ state, place, height, meId, isHotSeat, index }) {
       <p className="mt-1 max-w-full truncate text-center font-bold text-ivory">
         {player.name}{youTag(player.id, meId, isHotSeat)}
       </p>
-      <div className={'display mt-2 grid w-full place-items-center rounded-t-md border border-b-0 text-4xl '
+      <TeamCar id={player.id} width={160} className="relative z-10 -mb-3 mt-1 h-auto w-full max-w-40" />
+      <div className={'display grid w-full place-items-center rounded-t-md border border-b-0 text-4xl '
         + height + ' ' + PLACE_TONES[place]}
       >
         {place}º
@@ -78,6 +80,7 @@ export default function ResultsScreen({ state, meId, isHotSeat = false, onNewRac
             <li key={id} className="flex min-h-12 items-center gap-3 px-3 py-2">
               <span className="display w-8 text-lg text-brass-light">{index + 4}º</span>
               <PilotBadge id={id} />
+              <TeamCar id={id} width={56} />
               <span className="font-bold text-ivory">
                 {state.players[id].name}{youTag(id, meId, isHotSeat)}
               </span>

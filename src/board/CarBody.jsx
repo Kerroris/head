@@ -1,17 +1,70 @@
 import { useId } from 'react';
 import { EMBER, EMBER_GLOW, IVORY, OIL } from './palette';
 
-// Mid-1960s endurance prototype seen from above, nose towards +x, about 46 x 24 units, centred on
-// the origin: closed rounded bodywork, a small cockpit canopy, glowing headlights and exhausts.
+// Mid-1960s endurance car seen from above, nose towards +x, about 46 x 24 units, centred on the
+// origin, with glowing headlights and exhausts. Five silhouettes echo the team portraits: a closed
+// prototype, a long-nose coupé, an open barchetta, a long-tail coupé and a short rear-engine coupé.
 // The body colour is shaded by a gradient overlay and a highlight; the tyres carry tread marks that
 // scroll while the car moves (CSS class `mr-tread`, see index.css).
 const LAMP = '#fff3c2';
-const BODY_OUTLINE =
-  'M21.5 0C21.5-3 17-5.4 10-6.3C4-7.1-4-7.6-12-7.2C-19-6.8-22.6-4.6-22.6 0' +
-  'C-22.6 4.6-19 6.8-12 7.2C-4 7.6 4 7.1 10 6.3C17 5.4 21.5 3 21.5 0Z';
 const CANOPY =
   'M-7-3.7C-4-4.7 2-4.5 4.6-2.8C5.6-1.2 5.6 1.2 4.6 2.8C2 4.5-4 4.7-7 3.7C-8.3 1.5-8.3-1.5-7-3.7Z';
-const BEAM = 'M20.5-2.6L44-10V10L20.5 2.6Z';
+// `outline` is the body; `canopy` shifts the cabin along x (null = open car); `lamp` and `pipe` are
+// the x of the headlights and exhausts.
+const SHAPES = {
+  prototype: {
+    outline: 'M21.5 0C21.5-3 17-5.4 10-6.3C4-7.1-4-7.6-12-7.2C-19-6.8-22.6-4.6-22.6 0'
+      + 'C-22.6 4.6-19 6.8-12 7.2C-4 7.6 4 7.1 10 6.3C17 5.4 21.5 3 21.5 0Z',
+    canopy: 0, lamp: 19.4, pipe: -24.5,
+  },
+  longnose: {
+    outline: 'M23.5 0C23.5-2.4 20-4.4 13-5.4C6-6.3-4-7.4-12-7.2C-19-6.9-22-4.6-22 0'
+      + 'C-22 4.6-19 6.9-12 7.2C-4 7.4 6 6.3 13 5.4C20 4.4 23.5 2.4 23.5 0Z',
+    canopy: -4.5, lamp: 21, pipe: -24,
+  },
+  barchetta: {
+    outline: 'M21.5 0C21.5-3 17-5.2 10-6C4-6.7-4-7.2-12-6.9C-19-6.6-22.6-4.4-22.6 0'
+      + 'C-22.6 4.4-19 6.6-12 6.9C-4 7.2 4 6.7 10 6C17 5.2 21.5 3 21.5 0Z',
+    canopy: null, lamp: 19.4, pipe: -24.5,
+  },
+  longtail: {
+    outline: 'M21.5 0C21.5-3 17-5.4 10-6.3C4-7.1-4-7.6-12-7.2C-20-6.8-24.5-5-27.5-2L-27.5 2'
+      + 'C-24.5 5-20 6.8-12 7.2C-4 7.6 4 7.1 10 6.3C17 5.4 21.5 3 21.5 0Z',
+    canopy: 0, lamp: 19.4, pipe: -29,
+  },
+  short: {
+    outline: 'M18.5 0C18.5-4.2 15.5-6.6 8-7.1C2-7.5-6-7.5-12-7.1C-17-6.7-19.8-4.2-19.8 0'
+      + 'C-19.8 4.2-17 6.7-12 7.1C-6 7.5 2 7.5 8 7.1C15.5 6.6 18.5 4.2 18.5 0Z',
+    canopy: 2, lamp: 16.4, pipe: -21.8,
+  },
+};
+
+/** Open cockpit of a barchetta: driver's helmet, wrap-around screen and headrest fairing. */
+function OpenCockpit({ color, shade }) {
+  return (
+    <g>
+      <path d="M-6-1.8H-17.5C-18.5-1.8-18.5 1.8-17.5 1.8H-6Z" fill={color} />
+      <path d="M-6-1.8H-17.5C-18.5-1.8-18.5 1.8-17.5 1.8H-6Z" fill={shade} />
+      <ellipse cx="-2.5" cy="0" rx="5" ry="3.9" fill={OIL} stroke={IVORY} strokeWidth="0.5"
+        strokeOpacity="0.6" />
+      <circle cx="-3.4" cy="0" r="2.3" fill={IVORY} />
+      <path d="M-2.2-1.5A2.3 2.3 0 0 1-2.2 1.5" stroke={OIL} strokeWidth="1" fill="none" />
+      <path d="M3.8-4.4Q6.4 0 3.8 4.4" stroke={IVORY} strokeWidth="0.8" opacity="0.8" fill="none" />
+    </g>
+  );
+}
+
+function ClosedCabin({ shift }) {
+  return (
+    <g transform={shift ? 'translate(' + shift + ' 0)' : undefined}>
+      <path d={CANOPY} fill={OIL} stroke={IVORY} strokeWidth="0.5" strokeOpacity="0.6" />
+      <path d="M-5.8-2.6C-3-3.4 0-3.3 2.4-2.4" stroke={IVORY} strokeWidth="0.6" opacity="0.5"
+        fill="none" strokeLinecap="round" />
+    </g>
+  );
+}
+
+const BEAM = 'M0-2.6L23.5-10V10L0 2.6Z';
 
 const WHEELS = [
   { x: -18, y: -12.4, w: 11.5, h: 7 },
@@ -71,10 +124,11 @@ function Gradients({ ids }) {
 }
 
 /**
- * Car drawing for an SVG parent. `beams` adds the headlight cone, which reaches past the 46 x 24
- * box, so leave it off in small icons that clip at the box.
+ * Car drawing for an SVG parent. `shape` is a key of SHAPES (see carShape in palette.js). `beams` adds
+ * the headlight cone, which reaches past the 46 x 24 box, so leave it off in small icons that clip.
  */
-export default function CarBody({ color, number, beams = false }) {
+export default function CarBody({ color, number, shape = 'prototype', beams = false }) {
+  const body = SHAPES[shape] || SHAPES.prototype;
   const base = useId();
   const ids = Object.fromEntries(
     ['shade', 'shine', 'lamp', 'heat', 'beam'].map((name) => [name, `${base}-${name}`]),
@@ -83,28 +137,28 @@ export default function CarBody({ color, number, beams = false }) {
   return (
     <>
       <Gradients ids={ids} />
-      {beams && <path d={BEAM} fill={paint('beam')} />}
+      {beams && <path d={BEAM} transform={'translate(' + (body.lamp + 1.1) + ' 0)'} fill={paint('beam')} />}
       <path d="M-12-8.5V8.5M13-8V8" stroke={OIL} strokeWidth="1.6" />
       {WHEELS.map((wheel) => <Wheel key={wheel.x + ':' + wheel.y} {...wheel} />)}
       {PIPES.map((y) => (
         <g key={y}>
-          <circle cx="-24.5" cy={y} r="4.6" fill={paint('heat')} />
-          <rect x="-25" y={y - 0.9} width="4" height="1.8" rx="0.9" fill={OIL} />
-          <circle cx="-25" cy={y} r="0.9" fill={EMBER_GLOW} />
+          <circle cx={body.pipe} cy={y} r="4.6" fill={paint('heat')} />
+          <rect x={body.pipe - 0.5} y={y - 0.9} width="4" height="1.8" rx="0.9" fill={OIL} />
+          <circle cx={body.pipe - 0.5} cy={y} r="0.9" fill={EMBER_GLOW} />
         </g>
       ))}
-      <path d={BODY_OUTLINE} fill={color} stroke={IVORY} strokeWidth="1.1" />
-      <path d={BODY_OUTLINE} fill={paint('shade')} />
+      <path d={body.outline} fill={color} stroke={IVORY} strokeWidth="1.1" />
+      <path d={body.outline} fill={paint('shade')} />
       <path d="M-17-5.2C-8-5.6 2-4.6 14-3.4" stroke={paint('shine')} strokeWidth="1.4" fill="none"
         strokeLinecap="round" />
-      <path d="M-22 0H-9" stroke={OIL} strokeWidth="0.7" opacity="0.45" />
-      <path d={CANOPY} fill={OIL} stroke={IVORY} strokeWidth="0.5" strokeOpacity="0.6" />
-      <path d="M-5.8-2.6C-3-3.4 0-3.3 2.4-2.4" stroke={IVORY} strokeWidth="0.6" opacity="0.5"
-        fill="none" strokeLinecap="round" />
+      <path d="M-19.5 0H-9" stroke={OIL} strokeWidth="0.7" opacity="0.45" />
+      {body.canopy === null
+        ? <OpenCockpit color={color} shade={paint('shade')} />
+        : <ClosedCabin shift={body.canopy} />}
       {LAMPS.map((y) => (
         <g key={y}>
-          <circle cx="19.4" cy={y} r="4.2" fill={paint('lamp')} />
-          <ellipse cx="19.6" cy={y} rx="1.5" ry="1.1" fill={LAMP} />
+          <circle cx={body.lamp} cy={y} r="4.2" fill={paint('lamp')} />
+          <ellipse cx={body.lamp + 0.2} cy={y} rx="1.5" ry="1.1" fill={LAMP} />
         </g>
       ))}
       <circle cx="-14.5" cy="0" r="3.4" fill={IVORY} stroke={OIL} strokeWidth="0.6" />

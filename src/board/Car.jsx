@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import CarBody from './CarBody';
-import { BRASS, IVORY, OIL } from './palette';
+import { BRASS, IVORY, OIL, carShape } from './palette';
 
 /**
  * One car on the board. `binding` is `bind(id)` from useCarMotion: it moves the outer group, rotates
@@ -21,7 +21,7 @@ function Car({ id, name, gear, color, scale, isMe, spaceLabel, binding }) {
           </>
         )}
         <g ref={binding.bodyRef}>
-          <CarBody color={color} number={id + 1} beams />
+          <CarBody color={color} number={id + 1} shape={carShape(id)} beams />
         </g>
         <circle cx="0" cy="-21" r="6.6" fill={OIL} stroke={IVORY} strokeWidth="1.4" />
         <text x="0" y="-18.4" textAnchor="middle" fontSize="8" fontWeight="800" fill={IVORY}>

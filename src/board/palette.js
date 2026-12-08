@@ -35,6 +35,21 @@ const NIGHT_LAND = {
 };
 const FALLBACK_LAND = '#1b2420';
 
+// Board silhouette of each team, echoing its car portrait (see CarBody SHAPES); same order as TEAM_COLORS.
+const TEAM_SHAPES = [
+  'prototype', // red: V12 prototype
+  'longnose', // blue: V8 endurance coupé
+  'prototype', // yellow: mid-engine GT
+  'barchetta', // green: open sports racer
+  'longtail', // purple: long-tail coupé
+  'barchetta', // orange: big-engine open sports racer
+  'short', // silver: small rear-engine coupé
+  'longnose', // black: GT berlinetta
+];
+
+/** Silhouette name of the car with this id; teams without a portrait use the prototype. */
+export const carShape = (id) => TEAM_SHAPES[id] || 'prototype';
+
 /** Colour of the car with this id; wraps when there are more ids than colours. */
 export function teamColor(id, palette = TEAM_COLORS) {
   return palette[((id % palette.length) + palette.length) % palette.length];

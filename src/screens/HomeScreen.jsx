@@ -2,7 +2,8 @@ import { Flag } from 'lucide-react';
 import ChoiceGroup from '../components/ChoiceGroup.jsx';
 import Notice from '../components/Notice.jsx';
 import TrackPicker from '../components/TrackPicker.jsx';
-import { HERO_URL, useArt } from '../lib/art.js';
+import TeamCar from '../components/TeamCar.jsx';
+import { HERO_URL, TEAM_CAR_COUNT, useArt } from '../lib/art.js';
 import useHomeForm from '../hooks/useHomeForm.js';
 import { ROOM_CODE_LENGTH, ROOM_CODE_PATTERN } from '../lib/invite.js';
 import Motor from '../lib/motor.js';
@@ -115,6 +116,20 @@ function JoinFields({ form }) {
   );
 }
 
+// The starting grid: every team car in a row, decorative. Hidden on narrow phones, where it crowds.
+const GRID = 'hidden grid-cols-8 items-end gap-1 rounded-lg border border-rivet bg-gradient-to-b from-carbon '
+  + 'to-gunmetal px-3 pb-1 pt-2 min-[480px]:grid';
+
+function GridStrip() {
+  return (
+    <div aria-hidden="true" className={GRID}>
+      {Array.from({ length: TEAM_CAR_COUNT }, (_, id) => (
+        <TeamCar key={id} id={id} width={120} decorative className="h-auto w-full" />
+      ))}
+    </div>
+  );
+}
+
 /**
  * Entry screen: choose one device or online, the circuit, laps, cars and names, then start. `room`
  * and `local` are the session hooks; `invitedCode` comes from ?room=.
@@ -152,6 +167,7 @@ export default function HomeScreen({ room, local, invitedCode }) {
           </p>
         </div>
       </section>
+      <GridStrip />
       <form onSubmit={handleSubmit} className="panel rivets space-y-6 p-5 sm:p-6">
         {room.notice && <Notice tone="error" onDismiss={room.dismissNotice}>{room.notice}</Notice>}
         <ChoiceGroup legend="Dónde juegas" name="mode" options={MODES} value={form.mode} onChange={form.setMode} />
