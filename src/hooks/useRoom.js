@@ -154,6 +154,7 @@ export default function useRoom(invite, dismissInvite) {
   }), [enter]);
 
   const start = useCallback(() => runAction(() => api.startRace(credentials)), [runAction, credentials]);
+  const setReady = useCallback((ready) => runAction(() => api.setReady(credentials, ready)), [runAction, credentials]);
   const changeTeam = useCallback((team) => runAction(() => api.changeTeam(credentials, team)), [runAction, credentials]);
 
   // The server removes the previous host's seat on transfer, so the room is left instead of refetched.
@@ -211,6 +212,6 @@ export default function useRoom(invite, dismissInvite) {
 
   return {
     credentials, view, busy, error, notice, connection, joinConflict,
-    create, join, start, changeTeam, transferHost, submitPlan, submitAction, leave, dismissError, dismissNotice,
+    create, join, start, setReady, changeTeam, transferHost, submitPlan, submitAction, leave, dismissError, dismissNotice,
   };
 }

@@ -75,6 +75,7 @@ export async function closeRoom(seat, keepHosting) {
 
 export const startRace = (credentials) => postToRoom(credentials, { type: 'start' });
 export const leaveRoom = (credentials) => postToRoom(credentials, { type: 'leave' });
+export const setReady = (credentials, ready) => postToRoom(credentials, { type: 'ready', ready });
 
 export const changeTeam = (credentials, team) => postToRoom(credentials, { type: 'team', team });
 

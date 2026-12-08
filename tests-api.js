@@ -143,8 +143,27 @@ for (const [label, make] of Object.entries(STORES)) {
     assert.equal(TTL.active, 21600); assert.equal(TTL.finished, 7200);
     const state = await playToFinish(service, '10.0.0.2', seats);
     assert.equal(state.phase, 'finished');
+    await status(service.join('10.0.0.2', { code: seats[0].code }), 409);
     assert.equal(store.stats.ttls[store.stats.ttls.length - 1], TTL.finished);
     assert(store.stats.ttls.slice(0, -1).every(ttl => ttl === TTL.active));
+  });
+
+  test(label + ': los pilotos marcan y quitan Listo sin alterar el permiso de inicio', async () => {
+    const service = createRoomService(make().store), ip = '10.0.0.19';
+    const host = await service.create(ip, { track: 0, laps: 1, count: 3 });
+    const { code } = host;
+    const guest = await service.join(ip, { code });
+    assert.deepEqual(guest.seats.map((seat) => seat.ready), [false, false]);
+    await status(service.act(ip, code, '', { type: 'ready', ready: true }), 401);
+    await status(service.act(ip, code, guest.token, { type: 'ready', ready: 'true' }), 400);
+    await Promise.all([host, guest].map(({ token }) => service.act(ip, code, token, { type: 'ready', ready: true })));
+    const waiting = await service.view(ip, code, host.token);
+    assert.deepEqual(waiting.seats.map((seat) => seat.ready), [true, true]);
+    const untoggled = await service.act(ip, code, guest.token, { type: 'ready', ready: false });
+    assert.deepEqual(untoggled.seats.map((seat) => seat.ready), [true, false]);
+    await status(service.act(ip, code, guest.token, { type: 'start' }), 403);
+    assert.equal((await service.act(ip, code, host.token, { type: 'start' })).status, 'racing');
+    await status(service.act(ip, code, guest.token, { type: 'ready', ready: true }), 409);
   });
 
   test(label + ': límites por IP (crear, unirse, búsquedas fallidas) con Retry-After', async () => {
@@ -354,19 +373,60 @@ test('Red local anuncia IPv4 externas únicas y conserva el puerto del servidor'
   assert.deepEqual(listLanOrigins({ address: '10.0.0.40', port: 4567 }, interfaces), ['http://10.0.0.40:4567']);
 });
 
-test('La búsqueda en el servidor LAN devuelve solo salas con lugares libres y carrera pendiente', async () => {
+test('La búsqueda en el servidor LAN incluye carreras en curso con coches de IA disponibles', async () => {
   const enabled = createServer({ lan: true });
   const config = { track: 0, laps: 1, count: 2 };
   await serverRequest(enabled, '/api/create', config);
   const open = (await serverRequest(enabled, '/api/lan/create', { ...config, name: 'Sala libre' })).data;
   const full = (await serverRequest(enabled, '/api/lan/create', config)).data;
-  const racing = (await serverRequest(enabled, '/api/lan/create', config)).data;
+  const racing = (await serverRequest(enabled, '/api/lan/create', { ...config, name: 'Carrera abierta' })).data;
   await serverRequest(enabled, '/api/lan/join', { code: full.code });
   await serverRequest(enabled, '/api/lan/room/' + racing.code, { type: 'start' }, racing.token);
   assert.deepEqual((await serverRequest(enabled, '/api/lan/discovery')).data, {
-    rooms: [{ code: open.code, host: 'Sala libre', seats: 1, capacity: 2 }],
+    rooms: [
+      { code: open.code, host: 'Sala libre', seats: 1, capacity: 2, status: 'lobby', available: 1 },
+      { code: racing.code, host: 'Carrera abierta', seats: 1, capacity: 2, status: 'racing', available: 1 },
+    ],
   });
+  assert.equal((await serverRequest(enabled, '/api/lan/join', { code: racing.code })).data.status, 'racing');
+  const remaining = await serverRequest(enabled, '/api/lan/discovery');
+  assert.deepEqual(remaining.data.rooms.map((listed) => listed.code), [open.code]);
   assert.equal((await serverRequest(enabled, '/api/discovery')).status, 404);
+});
+
+test('Dos ingresos no pueden tomar el mismo coche de IA en una carrera en curso', async () => {
+  const store = createMemoryStore(), service = createRoomService(store), ip = '192.168.5.6';
+  const host = await service.create(ip, { track: 0, laps: 1, count: 2, pace: 'mediano' });
+  const { code } = host;
+  const start = await service.act(ip, code, host.token, { type: 'start' });
+  let { state } = await service.act(ip, code, host.token, {
+    type: 'plan', round: start.state.round, plan: M.aiPlan(start.state, start.state.players[0]),
+  });
+  while (state.phase !== 'planning') {
+    const action = state.phase === 'react' ? { type: 'finishReact' }
+      : state.phase === 'slip' ? { type: 'slip', use: false } : { type: 'discard', cards: [] };
+    ({ state } = await service.act(ip, code, host.token, { type: 'action', action, revision: state.revision }));
+  }
+  const { room: before } = await store.read(code);
+  const car = before.state.players[1];
+  assert(state.ready.includes(car.id));
+  const wrongColor = await status(service.join(ip, { code, team: 0 }), 409);
+  assert(wrongColor.headers['X-Taken-Teams'].split(',').includes('0'));
+  const racers = await Promise.allSettled(['Piloto A', 'Piloto B'].map((name) => service.join(ip, { code, name, team: car.team })));
+  const added = racers.filter((result) => result.status === 'fulfilled');
+  assert.equal(added.length, 1);
+  assert.equal(racers.find((result) => result.status === 'rejected').reason.status, 409);
+  const racer = added[0].value;
+  assert.equal(racer.status, 'racing');
+  assert.equal(racer.me, car.id);
+  assert.equal(racer.state.players[car.id].human, true);
+  assert.deepEqual(racer.state.players[car.id].hand, car.hand);
+  assert.equal(racer.state.players[0].hand, undefined);
+  assert.deepEqual(racer.clock, before.clock);
+  const { room: after } = await store.read(code);
+  assert.deepEqual(after.state.players[car.id], { ...car, human: true, name: racer.seats[1].name });
+  assert.deepEqual(after.state.plans, before.state.plans);
+  assert.equal((await service.view(ip, code, racer.token)).me, car.id);
 });
 
 test('Salir de una carrera cede el coche a la IA y conserva los identificadores de los demás', async () => {
