@@ -1,7 +1,32 @@
 @import "tailwindcss";
 
-/* Poster palette: cream paper, racing red, deep green, ink black and brass. */
+/* "Resistencia 1966" palette (contract C2): oil and carbon surfaces, racing red, ember only for heat. */
 @theme {
+  --color-oil: #0d0c0b;
+  --color-carbon: #17161a;
+  --color-gunmetal: #25272c;
+  --color-rivet: #3a3d44;
+  --color-steel: #9aa0a8;
+  --color-ivory: #efe7d6;
+  --color-rosso: #a8141c;
+  --color-rosso-bright: #d42a22;
+  --color-rosso-deep: #6e0c12;
+  --color-ember: #ff7a1a;
+  --color-ember-glow: #ffb347;
+  --color-brass: #c99a3e;
+  --color-brass-light: #e8c27a;
+  --color-signal: #3fae6a;
+  --color-stress: #c9b8ff;
+
+  --color-surface: var(--color-carbon);
+  --color-surface-raised: var(--color-gunmetal);
+  --color-text: var(--color-ivory);
+  --color-text-muted: var(--color-steel);
+  --color-line: var(--color-rivet);
+  --color-accent: var(--color-rosso);
+  --color-heat: var(--color-ember);
+
+  /* Round 1 names, kept until every component uses the tokens above. */
   --color-paper: #f4ecd6;
   --color-paper-deep: #e8dcb8;
   --color-ink: #19150f;
@@ -10,10 +35,9 @@
   --color-racing-deep: #96190f;
   --color-forest: #1d4a37;
   --color-forest-deep: #12301f;
-  --color-brass: #b8862b;
-  --color-brass-light: #e6bd5c;
-  --font-display: "Arial Narrow", "Franklin Gothic Medium", "Helvetica Neue", "Arial Black", Impact, sans-serif;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --font-display: "Bahnschrift SemiCondensed", "Bahnschrift", "DIN Condensed", "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 @layer base {
