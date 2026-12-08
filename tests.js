@@ -20,10 +20,10 @@ test('Estrés descarta mejoras, calor y estrés hasta una básica',()=>{let p=st
 test('Se paga el salto antes de revelar y mover',()=>{let s=state(2);for(let p of s.players){p.hand=[speed(1),speed(1),speed(1)];M.submit(s,p.id,{gear:3,cards:[0,1,2]},seed(1));}assert(s.players.every(p=>p.engine===5));});
 test('Enfriar primero permite impulsar con motor inicialmente vacío',()=>{let s=state(),p=beginAt(s,0,2,[heat()],1,0);M.action(s,0,{type:'coolGear'});assert.equal(p.engine,1);M.action(s,0,{type:'boost'},seed(1));assert.equal(p.engine,0);assert.equal(s.turn.speed,1);assert.throws(()=>M.action(s,0,{type:'boost'}));});
 test('No puede enfriar dos veces con el mismo símbolo',()=>{let s=state();beginAt(s,0,2,[heat(),heat()],2,4);M.action(s,0,{type:'coolGear'});assert.throws(()=>M.action(s,0,{type:'coolGear'}));});
-test('Curva cobra velocidad excedida y trompo añade estrés correcto',()=>{for(let g of [1,3]){let s=state(),p=beginAt(s,0,15,[],g,0);s.turn.speed=11;p.pos=26;M.action(s,0,{type:'finishReact'});assert.equal(s.phase,'discard');assert.equal(p.pos,17);assert.equal(p.gear,1);assert.equal(p.hand.filter(c=>c.type==='stress').length,g===1?1:2);}});
+test('Curva cobra velocidad excedida y trompo añade estrés correcto',()=>{for(let g of [1,3]){let s=state(),p=beginAt(s,0,20,[],g,0);s.turn.speed=11;p.pos=26;M.action(s,0,{type:'finishReact'});assert.equal(s.phase,'discard');assert.equal(p.pos,22);assert.equal(p.gear,1);assert.equal(p.hand.filter(c=>c.type==='stress').length,g===1?1:2);}});
 for(const reserve of [1,0]){
 test('Trompo en tercera con reserva de '+reserve+' cartas de estrés',()=>{
-const s=state(),p=beginAt(s,0,15,[],3,2);
+const s=state(),p=beginAt(s,0,20,[],3,2);
 s.stressPool=reserve;
 s.turn.speed=11;
 p.pos=26;
@@ -32,15 +32,15 @@ assert.strictEqual(s.stressPool,0);
 assert.strictEqual(p.hand.filter(c=>c.type==='stress').length,reserve);
 assert.strictEqual(s.phase,'discard');
 assert.strictEqual(s.turn.spin,true);
-assert.strictEqual(p.pos,17);
+assert.strictEqual(p.pos,22);
 assert.strictEqual(p.gear,1);
 assert.strictEqual(p.engine,0);
 assert.strictEqual(p.discard.filter(c=>c.type==='heat').length,2);
-assert.deepStrictEqual(s.turn.messages,[reserve?'trompo antes de 18 · +1 estrés':'trompo antes de 18 · reserva de estrés agotada']);
+assert.deepStrictEqual(s.turn.messages,[reserve?'trompo antes de 23 · +1 estrés':'trompo antes de 23 · reserva de estrés agotada']);
 });
 }
 test('La reserva pública de estrés baja después de un trompo',()=>{
-const s=state(),p=beginAt(s,0,15,[],3,0);
+const s=state(),p=beginAt(s,0,20,[],3,0);
 const before=M.publicState(s,1).stressPool;
 s.turn.speed=11;
 p.pos=26;
@@ -83,7 +83,7 @@ M.action(s,0,{type:'finishReact'});
 assert.strictEqual(s.phase,'discard');
 assert.strictEqual(p.pos,finish-2);
 });
-test('Rebufo no aumenta velocidad y puede cruzar curva',()=>{let s=state(),p=beginAt(s,0,14,[],1,6);s.turn.speed=3;p.pos=17;s.players[1].pos=18;M.action(s,0,{type:'finishReact'});assert.equal(s.phase,'slip');M.action(s,0,{type:'slip',use:true});assert.equal(p.pos,19);assert.equal(p.engine,6);assert.equal(s.turn.speed,3);});
+test('Rebufo no aumenta velocidad y puede cruzar curva',()=>{let s=state(),p=beginAt(s,0,19,[],1,6);s.turn.speed=3;p.pos=22;s.players[1].pos=23;M.action(s,0,{type:'finishReact'});assert.equal(s.phase,'slip');M.action(s,0,{type:'slip',use:true});assert.equal(p.pos,24);assert.equal(p.engine,6);assert.equal(s.turn.speed,3);});
 test('Rebufo jamás cruza meta final',()=>{let s=state(),p=beginAt(s,0,58,[],1,6);s.turn.speed=4;p.pos=62;s.players[1].pos=63;M.action(s,0,{type:'finishReact'});assert.equal(s.phase,'discard');assert.equal(p.pos,62);assert.equal(s.turn.speed,4);});
 test('Rebufo a tres casillas de la meta avanza dos',()=>{
 const s=state(),p=beginAt(s,0,58,[]);
