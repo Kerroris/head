@@ -1,5 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { motion } from 'framer-motion';
+import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import { GEARS, gearOption } from '../lib/gears.js';
+
+const POSITIONS = { 1: ['25%', '25%'], 2: ['25%', '75%'], 3: ['75%', '25%'], 4: ['75%', '75%'] };
+const ARROWS = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+
+function leverTravel(from, to, reducedMotion) {
+  const [left, top] = POSITIONS[to];
+  const [startLeft, startTop] = POSITIONS[from];
+  if (reducedMotion || from === to) {
+    return { animate: { left, top }, transition: { duration: 0 } };
+  }
+  if (startLeft === left) {
+    return { animate: { left, top: [startTop, top] }, transition: { duration: 0.14 } };
+  }
+  return {
+    animate: { left: [startLeft, startLeft, left, left], top: [startTop, '50%', '50%', top] },
+    transition: { duration: 0.32, times: [0, 0.24, 0.76, 1], ease: 'easeInOut' },
+  };
+}
 
 function isGearKeyIgnored(event) {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return true;
@@ -10,6 +30,13 @@ function isGearKeyIgnored(event) {
 
 export default function GearShifter({ currentGear, chosenGear, engineHeat, interactive, onSelect }) {
   const group = useRef(null);
+  const previous = useRef(chosenGear);
+  const reducedMotion = usePrefersReducedMotion();
+  const travel = useMemo(() => leverTravel(previous.current, chosenGear, reducedMotion), [chosenGear, reducedMotion]);
+  useEffect(() => {
+    previous.current = chosenGear;
+  }, [chosenGear]);
+
   const latest = useRef(null);
   latest.current = { currentGear, chosenGear, engineHeat, onSelect };
 
@@ -20,6 +47,10 @@ export default function GearShifter({ currentGear, chosenGear, engineHeat, inter
       if (!group.current?.getClientRects().length || !GEARS.includes(gear) || isGearKeyIgnored(event)) return;
       const { currentGear: from, chosenGear: chosen, engineHeat: heat, onSelect: select } = latest.current;
       if (gear === chosen || gearOption(from, gear, heat).disabled) return;
+      event.preventDefault();
+      if (group.current.contains(document.activeElement)) {
+        group.current.querySelector('[data-gear="' + gear + '"]')?.focus();
+      }
       select(gear);
     };
     window.addEventListener('keydown', handleKey);
@@ -28,26 +59,48 @@ export default function GearShifter({ currentGear, chosenGear, engineHeat, inter
 
   if (!interactive) return <p className="text-sm font-bold">Marcha actual {currentGear}</p>;
 
+  const options = GEARS.map((gear) => gearOption(currentGear, gear, engineHeat));
+  const handleArrow = (event) => {
+    const direction = ARROWS[event.key];
+    if (!direction || isGearKeyIgnored(event)) return;
+    event.preventDefault();
+    const enabled = GEARS.filter((_, index) => !options[index].disabled);
+    const index = enabled.indexOf(chosenGear);
+    const next = enabled[(index + direction + enabled.length) % enabled.length];
+    group.current.querySelector('[data-gear="' + next + '"]')?.focus();
+    if (next !== chosenGear) onSelect(next);
+  };
+
   return (
-    <div ref={group} role="group" aria-label="Selector de marcha" className="grid grid-cols-4 gap-1">
-      {GEARS.map((gear) => {
-        const option = gearOption(currentGear, gear, engineHeat);
+    <div ref={group} role="radiogroup" aria-label="Selector de marcha"
+      onKeyDown={handleArrow} className="gear-plate rivets">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full">
+        <path className="gear-slot" d="M25 25V75 M75 25V75 M25 50H75" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <motion.span aria-hidden="true" initial={false} {...travel} className="gear-knob" />
+      {GEARS.map((gear, index) => {
+        const option = options[index];
         const chosen = gear === chosenGear;
+        const [left, top] = POSITIONS[gear];
         return (
           <button
             key={gear}
             type="button"
             disabled={option.disabled}
-            aria-pressed={chosen}
+            role="radio"
+            aria-checked={chosen}
+            tabIndex={chosen ? 0 : -1}
+            data-gear={gear}
             aria-label={'Marcha ' + gear + ', ' + option.label + (option.reason ? '. ' + option.reason : '')}
             aria-keyshortcuts={String(gear)}
             title={option.reason || undefined}
             onClick={() => { if (!chosen) onSelect(gear); }}
-            className={'grid min-h-12 min-w-0 place-content-center rounded border px-1 py-0.5 text-center '
-              + (chosen ? 'border-brass-light bg-rosso-deep text-ivory' : 'border-rivet bg-gunmetal text-steel')}
+            style={{ left, top }}
+            className="gear-position"
           >
-            <span className={'display text-2xl leading-none ' + (chosen ? 'text-brass-light' : '')}>{gear}</span>
-            <span className={'text-xs font-bold leading-4 ' + (option.cost && !option.disabled ? 'text-ember-glow' : '')}>
+            <span className="gear-number display">{gear}</span>
+            <span className={'gear-cost ' + (option.cost && !option.disabled ? 'text-ember-glow' : '')}>
               {option.label}
             </span>
           </button>

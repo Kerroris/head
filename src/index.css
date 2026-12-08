@@ -273,6 +273,94 @@
 
 .race-hand { --card-w: 76px; }
 
+.gear-plate {
+  position: relative;
+  height: 100px;
+  isolation: isolate;
+  border-radius: 6px;
+  background-color: var(--color-gunmetal);
+  box-shadow: inset 0 1px 0 var(--color-steel), inset 0 -1px 0 var(--color-rivet);
+}
+
+.gear-plate::before {
+  content: "";
+  position: absolute;
+  inset: 4px 16px;
+  z-index: -1;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2px, rgb(255 255 255 / 0.04) 2px 3px),
+    linear-gradient(115deg, var(--color-rivet), var(--color-steel), var(--color-rivet));
+}
+
+.gear-slot {
+  fill: none;
+  stroke: var(--color-oil);
+  stroke-width: 9px;
+  stroke-linecap: round;
+}
+
+.gear-knob, .gear-position {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.gear-knob {
+  pointer-events: none;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--color-rosso-bright);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, var(--color-brass-light), var(--color-brass) 64%, var(--color-oil));
+  box-shadow: 0 2px 4px var(--color-oil);
+}
+
+.gear-position {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 5px;
+}
+
+.gear-position:focus-visible {
+  outline: 2px solid var(--color-brass-light);
+  outline-offset: 0;
+}
+
+.gear-number {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-oil);
+  color: var(--color-ivory);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.gear-position[aria-checked="true"] .gear-number {
+  background: transparent;
+  color: var(--color-oil);
+  text-shadow: 0 0 3px var(--color-brass-light);
+}
+
+.gear-position:disabled .gear-number,
+.gear-position:disabled .gear-cost { color: var(--color-steel); }
+
+.gear-cost {
+  position: absolute;
+  left: calc(50% + 17px);
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--color-oil);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+}
+
 @media (max-width: 767px) {
   .race-screen {
     display: flex;
@@ -299,7 +387,6 @@
     flex: 1 0 auto;
     flex-direction: column;
     justify-content: flex-end;
-    gap: 0.5rem;
   }
 
   .race-dock[data-mode="plan"] .race-hand {
@@ -308,6 +395,14 @@
 }
 
 @media (min-width: 1024px) {
+  .gear-plate { height: 126px; }
+
+  .gear-cost {
+    top: calc(50% + 15px);
+    left: 50%;
+    translate: -50%;
+  }
+
   .race-screen {
     grid-template:
       "notice notice" auto

@@ -55,6 +55,8 @@ Las salas locales viven en memoria y se pierden al reiniciar el servidor. No se 
 
 ## Despliegue en Vercel + Upstash Redis
 
+Guía paso a paso para activar el modo en línea en Vercel: [docs/MULTIJUGADOR.md](docs/MULTIJUGADOR.md).
+
 1. Crea una base de datos en [Upstash Redis](https://upstash.com), o añade la integración de Upstash desde el Marketplace de Vercel (esta inyecta `KV_REST_API_URL` y `KV_REST_API_TOKEN`, que la API también reconoce).
 2. En Vercel, define las variables de entorno en **Production** y **Preview** (usa `.env.example` como plantilla):
    - `UPSTASH_REDIS_REST_URL`
