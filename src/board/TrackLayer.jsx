@@ -32,26 +32,27 @@ function Road({ track, unit, width }) {
   );
 }
 
-function CornerBadge({ mark, unit, width }) {
-  const badge = offsetPoint(mark.point, -width * 1.05);
+function CornerBadge({ mark, unit, width, light }) {
+  // On community boards the map already prints road, kerbs and numbers: only a small limit badge is added.
+  const badge = offsetPoint(mark.point, -width * (light ? 0.95 : 1.05));
   const near = offsetPoint(mark.point, -width * 0.5);
   const edge = offsetPoint(mark.point, width * 0.5);
-  const radius = 21 * unit;
+  const radius = (light ? 14 : 21) * unit;
   return (
     <g>
-      <line x1={near.x} y1={near.y} x2={edge.x} y2={edge.y} stroke="#f2c24b" strokeWidth={5 * unit} />
+      {!light && <line x1={near.x} y1={near.y} x2={edge.x} y2={edge.y} stroke="#f2c24b" strokeWidth={5 * unit} />}
       <circle cx={badge.x} cy={badge.y} r={radius} fill={PAPER} stroke="#c8382c" strokeWidth={5.5 * unit} />
       <text
         x={badge.x}
-        y={badge.y + 7.5 * unit}
+        y={badge.y + (light ? 5.2 : 7.5) * unit}
         textAnchor="middle"
         fontFamily={SERIF}
-        fontSize={22 * unit}
+        fontSize={(light ? 15 : 22) * unit}
         fontWeight="800"
         fill={INK}
       >
         {mark.limit}
-        <title>{`Curva en el espacio ${mark.at}: límite de velocidad ${mark.limit}`}</title>
+        <title>{`Curva en la casilla ${mark.at}: límite de velocidad ${mark.limit}`}</title>
       </text>
     </g>
   );
@@ -93,6 +94,7 @@ function StartLine({ line, unit }) {
 /** Asphalt, kerbs, numbered spaces, grid, start line and corner speed badges of one track. */
 function TrackLayer({ track }) {
   const { unit, width } = trackMetrics(track);
+  const hasImage = Boolean(track.image);
   const shapes = useMemo(
     () => ({
       ticks: spaceTicks(track),
@@ -104,10 +106,10 @@ function TrackLayer({ track }) {
     [track],
   );
   return (
-    <g>
-      <Road track={track} unit={unit} width={width} />
-      <path d={shapes.ticks} stroke={PAPER} strokeWidth={unit} opacity="0.3" fill="none" />
-      {shapes.slots.map((slot) => (
+    <g role="group" aria-label="Pista, curvas y línea de meta">
+      {!hasImage && <Road track={track} unit={unit} width={width} />}
+      {!hasImage && <path d={shapes.ticks} stroke={PAPER} strokeWidth={unit} opacity="0.3" fill="none" />}
+      {!hasImage && shapes.slots.map((slot) => (
         <rect
           key={slot.key}
           x={-17 * unit}
@@ -122,8 +124,8 @@ function TrackLayer({ track }) {
           transform={`translate(${slot.x} ${slot.y}) rotate(${slot.angle})`}
         />
       ))}
-      <StartLine line={shapes.line} unit={unit} />
-      {shapes.labels.map((label) => (
+      {!hasImage && <StartLine line={shapes.line} unit={unit} />}
+      {!hasImage && shapes.labels.map((label) => (
         <text
           key={label.index}
           x={label.x}
@@ -140,7 +142,7 @@ function TrackLayer({ track }) {
         </text>
       ))}
       {shapes.corners.map((mark) => (
-        <CornerBadge key={mark.at} mark={mark} unit={unit} width={width} />
+        <CornerBadge key={mark.at} mark={mark} unit={unit} width={width} light={hasImage} />
       ))}
     </g>
   );

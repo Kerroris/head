@@ -8,7 +8,8 @@ function describeCurve(curve, player) {
 }
 
 function describeAdrenaline(state, me) {
-  if (!state.adrenaline) return '—';
+  // The list is frozen when the round starts moving; while planning it still holds the last round's.
+  if (!state.adrenaline || state.phase === 'planning') return '—';
   return state.adrenaline.includes(me.id) ? 'Sí' : 'No';
 }
 

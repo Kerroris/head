@@ -1,9 +1,9 @@
 import { memo, useId, useMemo } from 'react';
+import { boardArtUrl, useArt } from '../lib/art';
 import { parseViewBox } from './geometry';
 
 const INK = '#20272d';
 const PAPER = '#f7f0dc';
-const SERIF = "Georgia, 'Times New Roman', serif";
 const ITEMS = 120;
 
 // Small deterministic generator: the same track always gets the same scenery.
@@ -119,19 +119,10 @@ function Hills({ box }) {
 const THEMES = { street: Street, desert: Desert, fields: Fields, airfield: Airfield,
   forest: Forest, coast: Coast, hills: Hills };
 
-function PosterFrame({ track, box }) {
-  const [labelX, labelY] = track.label || [box.x + box.w / 2, box.y + box.h / 2];
+function PosterFrame({ box }) {
   const margin = 16;
   return (
     <g pointerEvents="none">
-      <text x={labelX} y={labelY} textAnchor="middle" fontFamily={SERIF} fontWeight="800"
-        fontSize={track.name.length > 10 ? 40 : 52} fill={INK} opacity="0.3">
-        {track.name.toUpperCase()}
-      </text>
-      <text x={labelX} y={labelY + 30} textAnchor="middle" fontFamily={SERIF} fontSize="14"
-        letterSpacing="5" fill={INK} opacity="0.55">
-        {track.subtitle ? track.subtitle.toUpperCase() : 'GRAND PRIX'}
-      </text>
       <rect x={box.x + margin} y={box.y + margin} width={box.w - margin * 2} height={box.h - margin * 2}
         fill="none" stroke={INK} strokeWidth="3" opacity="0.7" />
       <rect x={box.x + margin + 7} y={box.y + margin + 7} width={box.w - margin * 2 - 14}
@@ -148,8 +139,10 @@ function Scenery({ track }) {
   const shadeId = useId();
   const box = useMemo(() => parseViewBox(track), [track]);
   const Theme = THEMES[track.theme];
+  const artUrl = track.image ? '' : boardArtUrl(track.theme);
+  const hasArt = useArt(artUrl);
   return (
-    <g>
+    <g aria-hidden="true">
       <defs>
         <radialGradient id={shadeId} cx="50%" cy="50%" r="75%">
           <stop offset="60%" stopColor={INK} stopOpacity="0" />
@@ -162,11 +155,23 @@ function Scenery({ track }) {
           preserveAspectRatio="none" />
       ) : (
         <>
-          {Theme && <Theme box={box} land={track.land} />}
-          <PosterFrame track={track} box={box} />
+          {hasArt ? (
+            <image href={artUrl} x={box.x} y={box.y} width={box.w} height={box.h}
+              preserveAspectRatio="xMidYMid slice" />
+          ) : (
+            Theme && <Theme box={box} land={track.land} />
+          )}
+          <PosterFrame box={box} />
         </>
       )}
-      <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={`url(#${shadeId})`} pointerEvents="none" />
+      <rect
+        x={box.x}
+        y={box.y}
+        width={box.w}
+        height={box.h}
+        fill={`url(#${shadeId})`}
+        pointerEvents="none"
+      />
     </g>
   );
 }

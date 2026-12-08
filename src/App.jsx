@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import AppHeader from './components/AppHeader.jsx';
 import Dialogs from './components/Dialogs.jsx';
+import usePrefersReducedMotion from './hooks/usePrefersReducedMotion.js';
 import useSession, { SCREENS } from './hooks/useSession.js';
-import ConnectingScreen from './screens/ConnectingScreen.jsx';
 import CurtainScreen from './screens/CurtainScreen.jsx';
 import HomeScreen from './screens/HomeScreen.jsx';
-import LobbyScreen from './screens/LobbyScreen.jsx';
 import RaceScreen from './screens/RaceScreen.jsx';
 import { readInviteCode } from './lib/invite.js';
+
+// Online-only screens load when a room is opened.
+const ConnectingScreen = lazy(() => import('./screens/ConnectingScreen.jsx'));
+const LobbyScreen = lazy(() => import('./screens/LobbyScreen.jsx'));
 
 const invitedCode = readInviteCode();
 
@@ -29,6 +32,7 @@ function renderScreen({ screen, room, local, race }) {
 
 export default function App() {
   const session = useSession();
+  const reducedMotion = usePrefersReducedMotion();
   const [dialog, setDialog] = useState(null);
   const { screen, race } = session;
   const isRacing = screen === SCREENS.RACE;
@@ -40,7 +44,7 @@ export default function App() {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
       {screen !== SCREENS.CURTAIN && (
         <AppHeader
           roomCode={isOnline ? session.room.credentials.code : ''}
@@ -58,7 +62,7 @@ export default function App() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
         >
-          {renderScreen(session)}
+          <Suspense fallback={null}>{renderScreen(session)}</Suspense>
         </motion.main>
       </AnimatePresence>
       <Dialogs

@@ -1,5 +1,6 @@
 // Plain-node self-check for the pure board maths: node src/board/__checks__/geometry.check.mjs
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { lanePoint, spacePoint, wrapSpace, lerpAngle, trackMetrics } from '../geometry.js';
 import { planMoves } from '../moves.js';
 
@@ -39,5 +40,27 @@ assert.equal(moves[0].delayMs, 0);
 assert.equal(moves[1].delayMs, moves[0].totalMs);
 assert.equal(moves[2].spin, 'before', 'a car that goes back spins first');
 assert.equal(planMoves(before, before, [], []).length, 0, 'no change, no move');
+const spun = planMoves(before, before, [], [1]);
+assert.equal(spun.length, 1, 'a spin on the spot is still planned');
+assert.equal(spun[0].moveMs, 0, 'and only the spin is animated');
+assert.equal(spun[0].spin, 'after');
+
+// Community boards: one centre per space, no repeated or runaway gaps, a car that fits its space.
+const Motor = createRequire(import.meta.url)('../../../engine.js');
+for (const track of Motor.tracks.filter((t) => t.spaces)) {
+  assert.equal(track.spaces.length, track.length, `${track.id}: one entry per space`);
+  const gaps = track.spaces.map(([x, y], i) => {
+    const [nx, ny] = track.spaces[(i + 1) % track.length];
+    return Math.hypot(x - nx, y - ny);
+  });
+  assert.ok(Math.min(...gaps) > 20, `${track.id}: spaces too close (${Math.min(...gaps).toFixed(1)})`);
+  assert.ok(Math.max(...gaps) < 110, `${track.id}: gap too wide (${Math.max(...gaps).toFixed(1)})`);
+  const { carScale, width } = trackMetrics(track);
+  assert.ok(carScale >= 0.5 && carScale <= 1.3, `${track.id}: car scale ${carScale}`);
+  assert.ok(width > 30 && width < 90, `${track.id}: road width ${width}`);
+  const last = lanePoint(track, track.length - 1, 0);
+  const first = lanePoint(track, track.length, 0);
+  assert.ok(Math.hypot(last.x - first.x, last.y - first.y) < 110, `${track.id}: lap wraps smoothly`);
+}
 
 console.log('geometry.check: ok');

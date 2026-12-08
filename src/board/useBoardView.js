@@ -6,7 +6,8 @@ const BUTTON_ZOOM_FACTOR = 1.5;
 
 /**
  * Zoom and pan for a board SVG (`svgRef`) inside its frame (`boxRef`, focusable, fixed size).
- * Returns stable `{ zoomIn, zoomOut, reset, focusOn(point) }`. A new track or a change of
+ * Returns stable `{ zoomIn, zoomOut, reset, focusOn, follow, release }` (the last three take a point,
+ * or nothing). A new track or a change of
  * `reducedMotion` rebuilds the controller and shows the whole track again.
  */
 export default function useBoardView({ svgRef, boxRef, track, reducedMotion }) {
@@ -31,6 +32,8 @@ export default function useBoardView({ svgRef, boxRef, track, reducedMotion }) {
       zoomOut: () => controller.current?.zoomBy(1 / BUTTON_ZOOM_FACTOR),
       reset: () => controller.current?.reset(),
       focusOn: (point) => controller.current?.focusOn(point),
+      follow: (point) => controller.current?.follow(point),
+      release: () => controller.current?.release(),
     }),
     [],
   );

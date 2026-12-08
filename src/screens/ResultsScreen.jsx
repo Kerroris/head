@@ -10,7 +10,10 @@ const PODIUM_SLOTS = [
   { place: 3, height: 'h-20' },
 ];
 
-function PodiumColumn({ state, place, height, meId, index }) {
+// Hot-seat shares one device, so nobody is "tú" on the final table.
+const youTag = (id, meId, isHotSeat) => (id === meId && !isHotSeat ? ' (tú)' : '');
+
+function PodiumColumn({ state, place, height, meId, isHotSeat, index }) {
   const player = state.players[state.results[place - 1]];
   if (!player) return <div className="flex-1" />;
   return (
@@ -22,9 +25,14 @@ function PodiumColumn({ state, place, height, meId, index }) {
     >
       <PilotBadge id={player.id} size={40} />
       <p className="mt-1 max-w-full truncate text-center font-extrabold">
-        {player.name}{player.id === meId && ' (tú)'}
+        {player.name}{youTag(player.id, meId, isHotSeat)}
       </p>
-      <div className={'display mt-2 grid w-full place-items-center border-2 border-ink text-4xl ' + height + (place === 1 ? ' bg-brass-light' : ' bg-paper-deep')}>
+      <div
+        className={
+          'display mt-2 grid w-full place-items-center border-2 border-ink text-4xl ' + height
+          + (place === 1 ? ' bg-brass-light' : ' bg-paper-deep')
+        }
+      >
         {place}º
       </div>
     </motion.li>
@@ -32,7 +40,7 @@ function PodiumColumn({ state, place, height, meId, index }) {
 }
 
 /** Final classification with a podium for the first three and the full order below. */
-export default function ResultsScreen({ state, meId, onNewRace }) {
+export default function ResultsScreen({ state, meId, isHotSeat = false, onNewRace }) {
   const winner = state.players[state.results[0]];
   const rest = state.results.slice(3);
   return (
@@ -44,7 +52,14 @@ export default function ResultsScreen({ state, meId, onNewRace }) {
       </header>
       <ol aria-label="Podio" className="panel flex items-end gap-2 p-4">
         {PODIUM_SLOTS.map((slot, index) => (
-          <PodiumColumn key={slot.place} state={state} meId={meId} index={index} {...slot} />
+          <PodiumColumn
+            key={slot.place}
+            state={state}
+            meId={meId}
+            isHotSeat={isHotSeat}
+            index={index}
+            {...slot}
+          />
         ))}
       </ol>
       {rest.length > 0 && (
@@ -53,7 +68,9 @@ export default function ResultsScreen({ state, meId, onNewRace }) {
             <li key={id} className="flex items-center gap-3 px-3 py-2">
               <span className="display w-8 text-lg">{index + 4}º</span>
               <PilotBadge id={id} />
-              <span className="font-bold">{state.players[id].name}{id === meId && ' (tú)'}</span>
+              <span className="font-bold">
+                {state.players[id].name}{youTag(id, meId, isHotSeat)}
+              </span>
             </li>
           ))}
         </ol>

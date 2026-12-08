@@ -41,7 +41,11 @@ export default function CreditsModal({ onClose }) {
               {' '}<strong>Montjuïc</strong> y <strong>Nürburgring Süd</strong>.</li>
             <li><strong>México</strong> y <strong>Las Vegas</strong>, en versiones para imprimir.</li>
           </ul>
-          <p>Las imágenes de circuito usadas en la web se optimizaron a partir de esos archivos conservando sus créditos comunitarios.</p>
+          <p>
+            <strong>Mapas de circuitos creados por la comunidad, usados con permiso de sus autores solo con fines
+            no comerciales.</strong> Las imágenes de circuito usadas en la web se optimizaron a partir de esos
+            archivos conservando sus créditos comunitarios.
+          </p>
         </Section>
         <Section title="Tableros, colores extra y piezas">
           <ul className="list-disc space-y-1 pl-5">
@@ -50,7 +54,15 @@ export default function CreditsModal({ onClose }) {
             <li><strong>Caja organizadora 3D:</strong> modelo comunitario conservado solo como referencia local.</li>
           </ul>
         </Section>
-        <Section title="Arte original de cartas">
+        <Section title="Arte original">
+          <p>
+            Las cartas, los fondos de tablero (desierto, campiña, bosque, costa, colinas, aeródromo y ciudad), la
+            imagen de portada y el emblema son arte original creado para Motor Rojo con apoyo de generación de
+            imágenes, sin logotipos ni arte comercial. La procedencia de cada pieza está documentada en el
+            proyecto.
+          </p>
+        </Section>
+        <Section title="Arte original de cartas (atlas de respaldo)">
           <p>
             La ilustración de las cartas es una obra original creada para Motor Rojo en un atlas de 3 × 2 (coche
             rojo en el desierto, azul en la campiña, amarillo en una curva, verde en una recta, cabina al

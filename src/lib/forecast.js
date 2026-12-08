@@ -20,6 +20,16 @@ export function planForecast(state, me, gear, selected) {
   };
 }
 
+// Extra heat that using the slipstream (+2 casillas, same speed) would cost in curves, and whether
+// the engine could not pay the total (a spin).
+export function slipForecast(state, me) {
+  const { turn } = state;
+  const from = { pos: turn.from };
+  const withSlip = Motor.cost(state, from, turn.speed, me.pos + 2 - turn.from);
+  const extra = withSlip - Motor.cost(state, from, turn.speed, me.pos - turn.from);
+  return { extra, willSpin: withSlip > me.engine };
+}
+
 // Heat the curves crossed so far this turn will cost, and whether the engine can pay it.
 export function turnCurveHeat(state, me) {
   const turn = state.turn;
