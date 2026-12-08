@@ -2,6 +2,8 @@
 
 El modo **En este dispositivo** funciona sin configurar nada. El modo **En línea** (salas con código e invitación por enlace) necesita una base de datos Redis donde el servidor guarda cada sala. Kill Engine usa **Upstash Redis**, que tiene un plan gratuito suficiente para jugar con amigos.
 
+Para jugar desde varios dispositivos conectados a la misma red, consulta la guía de [Red local](../README.md#jugar-en-red-local).
+
 Mientras no esté conectada, crear o unirse a una sala responde con el aviso «Servidor sin base de datos configurada» (error 503).
 
 Tiempo estimado: 5 minutos. No hace falta tocar código.

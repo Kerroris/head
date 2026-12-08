@@ -24,7 +24,7 @@ function BoardStage({ state, track, meId, palette }) {
   const { w, h } = parseViewBox(track);
   const { unit, carScale } = trackMetrics(track);
   const fx = useParticles({ layerRef: fxRef, unit, enabled: !reducedMotion });
-  const bind = useCarMotion({ state, track, reducedMotion, fx, camera: view, palette });
+  const bind = useCarMotion({ state, track, meId, reducedMotion, fx, camera: view, palette });
 
   const racing = state.players.filter((player) => player.finish === null);
   const mine = racing.find((player) => player.id === meId);

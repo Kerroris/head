@@ -9,14 +9,23 @@ export const normalizeCode = (value) => String(value).trim().toUpperCase();
 
 export const isValidCode = (value) => ROOM_CODE_REGEX.test(normalizeCode(value));
 
-export const buildInviteUrl = (code) => window.location.origin + '/?room=' + code;
+export const buildInviteUrl = (code, mode, origin = window.location.origin) =>
+  origin + '/?' + (mode === 'lan' ? 'lan' : 'room') + '=' + normalizeCode(code);
 
-// The code from `?room=CODE`, or '' when absent or malformed.
-export function readInviteCode() {
-  const raw = new URLSearchParams(window.location.search).get('room') || '';
-  return isValidCode(raw) ? normalizeCode(raw) : '';
+// `?lan` also opens the LAN setup form when the host follows the server's startup URL.
+export function readInvite(search = window.location.search) {
+  const params = new URLSearchParams(search);
+  const lan = params.get('lan');
+  const online = params.get('room');
+  if (isValidCode(lan)) return { mode: 'lan', code: normalizeCode(lan) };
+  if (isValidCode(online)) return { mode: 'online', code: normalizeCode(online) };
+  return lan === '' ? { mode: 'lan', code: '' } : null;
 }
 
 export function clearInviteFromUrl() {
-  if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('room') && !url.searchParams.has('lan')) return;
+  url.searchParams.delete('room');
+  url.searchParams.delete('lan');
+  window.history.replaceState(null, '', url);
 }

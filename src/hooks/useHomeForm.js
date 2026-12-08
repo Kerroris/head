@@ -9,12 +9,11 @@ const MAX_NAME_LENGTH = 24;
 const cleanName = (value) => value.trim().slice(0, MAX_NAME_LENGTH);
 
 /**
- * State of the home form and the payloads it sends. `invitedCode` (from ?room=) opens the join
- * form with the code already filled in.
+ * A room invitation opens the matching join form with the code already filled in.
  */
-export default function useHomeForm(invitedCode) {
-  const [mode, setMode] = useState(invitedCode ? 'online' : 'local');
-  const [onlineAction, setOnlineAction] = useState(invitedCode ? 'join' : 'create');
+export default function useHomeForm(invite) {
+  const [mode, setMode] = useState(invite?.mode ?? 'local');
+  const [roomAction, setRoomAction] = useState(invite?.code ? 'join' : 'create');
   const [track, setTrack] = useState(0);
   const [laps, setLaps] = useState(Motor.tracks[0].laps);
   const [count, setCount] = useState(DEFAULT_COUNT);
@@ -22,8 +21,8 @@ export default function useHomeForm(invitedCode) {
   const [gameMode, setGameMode] = useState(DEFAULT_MODE);
   const [names, setNames] = useState([]);
   const [teams, setTeams] = useState(() => Motor.colors.map((_, team) => team));
-  const [onlineTeam, setOnlineTeam] = useState();
-  const [code, setCode] = useState(invitedCode);
+  const [roomTeam, setRoomTeam] = useState();
+  const [code, setCode] = useState(invite?.code ?? '');
 
   const selectTrack = (index) => {
     setTrack(index);
@@ -53,7 +52,8 @@ export default function useHomeForm(invitedCode) {
 
   // The first name field is "your name" in every mode; hot-seat adds one field per extra human.
   const name = names[0] || '';
-  const isJoining = mode === 'online' && onlineAction === 'join';
+  const inRoomMode = mode !== 'local';
+  const isJoining = inRoomMode && roomAction === 'join';
   // Sprint and Resistencia set the laps themselves; the engine applies the same rule.
   const fixedLaps = modeLaps(gameMode, Motor.tracks[track]);
   const raceLaps = fixedLaps ?? laps;
@@ -70,14 +70,14 @@ export default function useHomeForm(invitedCode) {
     teams: teams.slice(0, humans),
     names: Array.from({ length: humans }, (_, index) => cleanName(names[index] || '')),
   });
-  const createPayload = () => ({ name: cleanName(name), track, laps: raceLaps, count, mode: gameMode, team: onlineTeam });
-  const joinPayload = () => ({ code: normalizeCode(code), name: cleanName(name), team: onlineTeam });
+  const createPayload = () => ({ name: cleanName(name), track, laps: raceLaps, count, mode: gameMode, team: roomTeam });
+  const joinPayload = () => ({ code: normalizeCode(code), name: cleanName(name), team: roomTeam });
 
   return {
-    mode, setMode, onlineAction, setOnlineAction, track, selectTrack, laps, setLaps,
+    mode, setMode, inRoomMode, roomAction, setRoomAction, track, selectTrack, laps, setLaps,
     count, selectCount, humans, setHumans, names, setHumanName, name, gameMode, setGameMode, fixedLaps,
     code, setCode: (value) => setCode(normalizeCode(value).slice(0, ROOM_CODE_LENGTH)),
     isJoining, joinProblem, localConfig, createPayload, joinPayload,
-    teams, setHumanTeam, onlineTeam, setOnlineTeam,
+    teams, setHumanTeam, roomTeam, setRoomTeam,
   };
 }

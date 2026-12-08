@@ -4,6 +4,8 @@ import { lanePoint, spacePoint, trackMetrics } from './geometry';
 import { newFinisherIds, newTurnMessages, readTurnEvents } from './fxPlan';
 import { planMoves, readCars, spinningIds } from './moves';
 import { teamColor } from './palette';
+import { carCues, turnCues } from './soundPlan.js';
+import { playSound, stopSounds } from '../lib/sound.js';
 import { teamOf } from '../lib/team.js';
 
 const mix = (from, to, t) => from + (to - from) * t;
@@ -38,7 +40,7 @@ const cornerBelow = (pos, at, length) => Math.floor((pos - at) / length) * lengt
  * shortcut: a state that arrives mid-animation restarts from the previous target, not from the
  * point on screen; upgrade by reading the displayed position before stopping.
  */
-export default function useCarMotion({ state, track, reducedMotion, fx, camera, palette }) {
+export default function useCarMotion({ state, track, meId, reducedMotion, fx, camera, palette }) {
   const nodes = useRef(new Map());
   const binders = useRef(new Map());
   const running = useRef(new Map());
@@ -70,6 +72,7 @@ export default function useCarMotion({ state, track, reducedMotion, fx, camera, 
       running.current.forEach((entry, id) => {
         if (keep.has(id)) return;
         entry.controls.stop();
+        entry.stopAudio();
         running.current.delete(id);
         nodes.current.get(id)?.group?.classList.remove('is-moving');
       });
@@ -166,7 +169,7 @@ export default function useCarMotion({ state, track, reducedMotion, fx, camera, 
       };
     };
 
-    const run = (move, isSlipstream) => {
+    const run = (move, isSlipstream, stopAudio) => {
       const effects = makeEffects(move, isSlipstream);
       const finish = () => {
         running.current.delete(move.id);
@@ -174,7 +177,7 @@ export default function useCarMotion({ state, track, reducedMotion, fx, camera, 
         if (running.current.size === 0) camera.release();
       };
       const endsAt = performance.now() + move.delayMs + move.totalMs;
-      const remember = (controls) => running.current.set(move.id, { controls, move, endsAt });
+      const remember = (controls) => running.current.set(move.id, { controls, move, endsAt, stopAudio });
 
       const slide = (delayMs, onDone) => {
         setMoving(move.id, true);
@@ -225,8 +228,7 @@ export default function useCarMotion({ state, track, reducedMotion, fx, camera, 
     };
 
     // Effects that belong to the turn as a whole rather than to one car's movement.
-    const playTurnEffects = (previous, moves) => {
-      const events = readTurnEvents(newTurnMessages(previous, state));
+    const playTurnEffects = (previous, moves, events) => {
       const car = state.active === null ? null : state.players[state.active];
       const activeMove = moves.find((move) => move.id === state.active);
       const delay = activeMove ? activeMove.delayMs + activeMove.moveMs * 0.5 : 0;
@@ -243,21 +245,22 @@ export default function useCarMotion({ state, track, reducedMotion, fx, camera, 
       newFinisherIds(previous, state).forEach((id, index) => {
         fx.burst(line.x, line.y, [teamColor(teamOf(state.players[id]), palette)], 26, index * CONFETTI_STAGGER_MS);
       });
-      return events.slipstream;
     };
 
     const previousState = shown.current.state;
     const next = readCars(state);
     const sameTrack = shown.current.trackId === track.id;
     const isSameState = sameTrack && previousState === state && !reducedMotion;
-    const canAnimate = sameTrack && !reducedMotion && previousState !== state;
+    const newState = sameTrack && previousState !== state;
+    const canAnimate = newState && !reducedMotion;
+    const spins = newState ? spinningIds(state, previousState, track) : [];
 
     // Animations whose target did not change keep running; the others restart from where the car is drawn.
     const keep = new Set();
     running.current.forEach((entry, id) => {
       const slot = next.get(id);
       const sameTarget = slot && slot.pos === entry.move.to && slot.lane === entry.move.laneTo;
-      if (isSameState || (canAnimate && sameTarget)) keep.add(id);
+      if (isSameState || (canAnimate && sameTarget && !spins.includes(id))) keep.add(id);
     });
     const remaining = Math.max(0, ...[...keep].map((id) => running.current.get(id).endsAt - performance.now()));
     stopExcept(keep);
@@ -267,12 +270,24 @@ export default function useCarMotion({ state, track, reducedMotion, fx, camera, 
       const drawn = keep.has(id) ? slot : visible.current.get(id) || shown.current.cars.get(id);
       if (drawn) base.set(id, drawn);
     });
-    const moves = canAnimate
-      ? planMoves(base, next, state.order || [], spinningIds(state, previousState, track))
+    const moves = newState
+      ? planMoves(reducedMotion ? shown.current.cars : base, next, state.order || [], spins)
       : [];
-    moves.forEach((move) => { move.delayMs += remaining; });
-    const isSlipstream = canAnimate ? playTurnEffects(previousState, moves) : false;
-    const moving = new Map(moves.map((move) => [move.id, move]));
+    let shortDelay = 0;
+    moves.forEach((move) => {
+      if (reducedMotion) {
+        move.delayMs = shortDelay;
+        shortDelay += clamp(move.totalMs * 0.45, 135, 330);
+      } else {
+        move.delayMs += remaining;
+      }
+    });
+    const messages = newState ? newTurnMessages(previousState, state) : [];
+    const events = readTurnEvents(messages);
+    const playCue = ([name, options]) => playSound(name, { ...options, channel: 'board' });
+    if (newState) turnCues(previousState, state, moves, events, meId, reducedMotion).forEach(playCue);
+    if (canAnimate) playTurnEffects(previousState, moves, events);
+    const moving = new Set(canAnimate ? moves.map((move) => move.id) : []);
 
     next.forEach((slot, id) => {
       if (keep.has(id)) return;
@@ -280,13 +295,19 @@ export default function useCarMotion({ state, track, reducedMotion, fx, camera, 
       if (moving.has(id) && from) place(id, from.pos, from.lane);
       else place(id, slot.pos, slot.lane);
     });
-    moves.forEach((move) => run(move, isSlipstream && move.id === state.active));
+    moves.forEach((move) => {
+      const active = move.id === state.active;
+      const action = { slipstream: active && events.slipstream, boost: active && events.boost };
+      const stops = carCues(move, state.players[move.id], meId, action, reducedMotion).map(playCue);
+      if (canAnimate) run(move, action.slipstream, () => stops.forEach((stop) => stop()));
+    });
     shown.current = { trackId: track.id, cars: next, state };
-  }, [state, track, reducedMotion, fx, camera, palette]);
+  }, [state, track, meId, reducedMotion, fx, camera, palette]);
 
   useEffect(() => () => {
     running.current.forEach((entry) => entry.controls.stop());
     running.current.clear();
+    stopSounds('board');
   }, []);
 
   return bind;

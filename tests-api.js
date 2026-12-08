@@ -6,6 +6,7 @@ const { createMemoryStore } = require('./lib/store-memory');
 const { createUpstashStore } = require('./lib/store-upstash');
 const { selectStore } = require('./lib/store');
 const { createApi } = require('./lib/http');
+const { createServer, listLanOrigins } = require('./server');
 
 const tests = []; let passed = 0;
 const test = (name, fn) => tests.push([name, fn]);
@@ -114,6 +115,17 @@ function fakeRes() {
 
 function streamReq(text, headers = {}) {
   return Object.assign(Readable.from([Buffer.from(text)]), { method: 'POST', url: '/api/create', headers: { 'content-type': 'application/json', ...headers }, socket: { remoteAddress: '10.0.0.9' } });
+}
+
+async function serverRequest(server, url, body, token) {
+  const headers = token ? { authorization: 'Bearer ' + token } : {};
+  const req = streamReq(JSON.stringify(body ?? {}), headers);
+  req.url = url;
+  req.method = body === undefined ? 'GET' : 'POST';
+  const res = fakeRes();
+  const [handleRequest] = server.listeners('request');
+  await handleRequest(req, res);
+  return { status: res.statusCode, headers: res.headers, data: JSON.parse(res.body) };
 }
 
 for (const [label, make] of Object.entries(STORES)) {
@@ -284,6 +296,61 @@ test('Manejador HTTP: 413 sobre 32 KB (flujo, content-length y cuerpo ya parsead
   res = fakeRes();
   await api.health({ method: 'GET', headers: {} }, res);
   assert.deepEqual(JSON.parse(res.body), { ok: true });
+});
+
+test('Red local se habilita explícitamente y no recibe salas de En línea', async () => {
+  const disabled = createServer();
+  assert.equal((await serverRequest(disabled, '/api/lan/health')).status, 404);
+  const config = { name: 'Anfitrión', track: 0, laps: 1, count: 2 };
+  assert.equal((await serverRequest(disabled, '/api/lan/create', config)).status, 404);
+
+  const enabled = createServer({ lan: true });
+  assert.deepEqual((await serverRequest(enabled, '/api/health')).data, { ok: true });
+  assert.deepEqual((await serverRequest(enabled, '/api/lan/health')).data, { ok: true, origins: [] });
+  const invalidMethod = await serverRequest(enabled, '/api/lan/health', {});
+  assert.equal(invalidMethod.status, 405);
+  assert.equal(invalidMethod.headers.allow, 'GET');
+  const online = await serverRequest(enabled, '/api/create', config);
+  assert.equal(online.status, 200);
+  const join = await serverRequest(enabled, '/api/lan/join', { code: online.data.code });
+  assert.equal(join.status, 404);
+});
+
+test('Red local comparte la carrera, conserva manos privadas y acepta el token al reconectar', async () => {
+  const server = createServer({ lan: true });
+  const created = await serverRequest(server, '/api/lan/create', { name: 'Anfitrión', track: 0, laps: 1, count: 2 });
+  assert.equal(created.status, 200);
+  const host = created.data;
+  const roomPath = '/api/lan/room/' + host.code;
+  assert.equal((await serverRequest(server, '/api/join', { code: host.code })).status, 404);
+
+  const joined = await serverRequest(server, '/api/lan/join', { code: host.code, name: 'Piloto LAN' });
+  assert.equal(joined.status, 200);
+  const guest = joined.data;
+  assert.equal(guest.seats[1].name, 'Piloto LAN');
+  const start = { type: 'start' };
+  assert.equal((await serverRequest(server, roomPath, start, guest.token)).status, 403);
+  assert.equal((await serverRequest(server, roomPath, start, host.token)).status, 200);
+  assert.equal((await serverRequest(server, roomPath)).status, 401);
+  const reconnected = await serverRequest(server, roomPath, undefined, guest.token);
+  assert.equal(reconnected.status, 200);
+  assert.equal(reconnected.data.state.phase, 'planning');
+  assert.ok(reconnected.data.state.players[guest.me].hand.length > 0);
+  assert.equal(reconnected.data.state.players[host.me].hand, undefined);
+  assert.doesNotMatch(JSON.stringify(reconnected.data), PRIVATE_KEYS);
+});
+
+test('Red local anuncia IPv4 externas únicas y conserva el puerto del servidor', () => {
+  const sameAddress = { address: '192.168.1.40', family: 'IPv4', internal: false };
+  const interfaces = {
+    loopback: [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
+    wifi: [sameAddress, { address: 'fe80::40', family: 'IPv6', internal: false }],
+    ethernet: [sameAddress, { address: '10.0.0.40', family: 'IPv4', internal: false }],
+  };
+  assert.deepEqual(listLanOrigins({ address: '0.0.0.0', port: 4567 }, interfaces), [
+    'http://192.168.1.40:4567', 'http://10.0.0.40:4567',
+  ]);
+  assert.deepEqual(listLanOrigins({ address: '10.0.0.40', port: 4567 }, interfaces), ['http://10.0.0.40:4567']);
 });
 
 test('HTTP ignora encabezados de proxy si trustProxy es false', async () => {

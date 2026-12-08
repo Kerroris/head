@@ -1,3 +1,5 @@
+import { useCallback, useState } from 'react';
+import { clearInviteFromUrl, readInvite } from '../lib/invite.js';
 import useLocalGame from './useLocalGame.js';
 import useRoom from './useRoom.js';
 
@@ -21,7 +23,7 @@ function roomRace(room) {
     submitAction: room.submitAction,
     exit: room.leave,
     roomCode: view.code,
-    raceId: 'room-' + view.code,
+    raceId: room.credentials.mode + '-' + view.code,
     isReconnecting: room.connection === 'retrying',
     isHotSeat: false,
   };
@@ -45,27 +47,32 @@ function localRace(local) {
   };
 }
 
-function pickScreen(room, local) {
+function pickScreen(room, local, invite) {
   if (room.credentials) {
     if (!room.view) return SCREENS.CONNECTING;
     return room.view.status === 'lobby' ? SCREENS.LOBBY : SCREENS.RACE;
   }
-  if (!local.game) return SCREENS.HOME;
+  if (invite || !local.game) return SCREENS.HOME;
   return local.needsCurtain ? SCREENS.CURTAIN : SCREENS.RACE;
 }
 
 /**
- * Joins the online room and the local game into one session for the app shell. Returns
+ * Joins the network room and the one-device game into one session for the app shell. Returns
  * { screen, room, local, race }, where `race` has the same shape for both modes (state, meId, busy,
  * error, actions, exit) so the race screens never know which mode they are in.
  */
 export default function useSession() {
-  const room = useRoom();
+  const [invite, setInvite] = useState(readInvite);
+  const dismissInvite = useCallback(() => {
+    clearInviteFromUrl();
+    setInvite(null);
+  }, []);
+  const room = useRoom(invite, dismissInvite);
   const local = useLocalGame();
-  const screen = pickScreen(room, local);
+  const screen = pickScreen(room, local, invite);
   let race = null;
   if (screen === SCREENS.RACE || screen === SCREENS.CURTAIN) {
     race = room.credentials ? roomRace(room) : localRace(local);
   }
-  return { screen, room, local, race };
+  return { screen, room, local, race, invite };
 }

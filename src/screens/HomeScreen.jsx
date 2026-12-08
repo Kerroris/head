@@ -7,15 +7,17 @@ import TrackPicker from '../components/TrackPicker.jsx';
 import TeamCar from '../components/TeamCar.jsx';
 import { HERO_URL, useArt } from '../lib/art.js';
 import useHomeForm from '../hooks/useHomeForm.js';
+import useLanOrigins from '../hooks/useLanOrigins.js';
 import { ROOM_CODE_LENGTH, ROOM_CODE_PATTERN } from '../lib/invite.js';
 import Motor from '../lib/motor.js';
 import { teamOf } from '../lib/team.js';
 
 const MODES = [
   { value: 'local', label: 'En este dispositivo' },
+  { value: 'lan', label: 'Red local' },
   { value: 'online', label: 'En línea' },
 ];
-const ONLINE_ACTIONS = [
+const ROOM_ACTIONS = [
   { value: 'create', label: 'Crear sala' },
   { value: 'join', label: 'Unirme con código' },
 ];
@@ -96,7 +98,7 @@ function RaceSettings({ form }) {
           options={CAR_OPTIONS}
           value={form.count}
           onChange={form.selectCount}
-          hint={form.mode === 'online' ? 'Los lugares sin ocupar los toma un piloto automático.' : undefined}
+          hint={form.inRoomMode ? 'Los lugares sin ocupar los toma un piloto automático.' : undefined}
         />
       </div>
       {form.mode === 'local' && (
@@ -151,10 +153,10 @@ function GridStrip({ players }) {
 }
 
 function ColorFields({ form, busy, taken }) {
-  if (form.mode === 'online') {
+  if (form.inRoomMode) {
     return (
-      <ColorPicker legend="Color de tu auto" id={0} value={form.onlineTeam}
-        onChange={form.setOnlineTeam} disabled={busy} taken={taken} automatic />
+      <ColorPicker legend="Color de tu auto" id={0} value={form.roomTeam}
+        onChange={form.setRoomTeam} disabled={busy} taken={taken} automatic />
     );
   }
   const teams = form.teams.slice(0, form.humans);
@@ -165,27 +167,60 @@ function ColorFields({ form, busy, taken }) {
   ));
 }
 
+function LanStatus({ origins }) {
+  if (origins === null) {
+    return <p role="status" className="text-sm text-steel">Conectando con el servidor de red local…</p>;
+  }
+  if (origins === false) {
+    return (
+      <Notice>
+        Abre el enlace que te pasó el anfitrión. Si vas a hospedar, ejecuta <code>npm run build</code> y luego{' '}
+        <code>npm run start:lan</code> en la computadora anfitriona. Abre la dirección que aparece en la terminal.
+      </Notice>
+    );
+  }
+  if (!origins.length) {
+    return (
+      <Notice tone="error">
+        El servidor está activo. Conecta la computadora anfitriona a la red y recarga la página.
+        Si configuraste <code>HOST</code>, reinicia el servidor con la dirección IPv4 de esa red.
+      </Notice>
+    );
+  }
+  return <p className="text-sm text-steel">Conecta todos los dispositivos a la misma red Wi-Fi o por cable.</p>;
+}
+
 /**
- * Entry screen: choose one device or online, the circuit, laps, cars and names, then start. `room`
- * and `local` are the session hooks; `invitedCode` comes from ?room=.
+ * Entry screen for selecting where to play, setting up a race, or joining a room.
  */
-export default function HomeScreen({ room, local, invitedCode }) {
+export default function HomeScreen({ room, local, invite }) {
   const hasHero = useArt(HERO_URL);
-  const form = useHomeForm(invitedCode);
-  const submitKey = form.mode === 'local' ? 'local' : form.onlineAction;
-  const serverError = form.mode === 'local' ? local.error : room.error;
-  const dismissError = form.mode === 'local' ? local.dismissError : room.dismissError;
-  const taken = form.isJoining && room.joinConflict?.code === form.code ? room.joinConflict.teams : [];
-  const cannotJoin = form.isJoining && (Boolean(form.joinProblem) || taken.includes(form.onlineTeam));
-  const humanTeams = form.mode === 'local' ? form.teams.slice(0, form.humans) : [form.onlineTeam ?? 0];
+  const form = useHomeForm(invite);
+  const isLan = form.mode === 'lan';
+  const lanOrigins = useLanOrigins(isLan);
+  const canConfigure = !isLan || Boolean(lanOrigins?.length);
+  const submitKey = form.inRoomMode ? form.roomAction : 'local';
+  const serverError = form.inRoomMode ? room.error : local.error;
+  const dismissError = form.inRoomMode ? room.dismissError : local.dismissError;
+  const { joinConflict } = room;
+  const hasConflict = form.isJoining && joinConflict?.mode === form.mode && joinConflict.code === form.code;
+  const taken = hasConflict ? joinConflict.teams : [];
+  const cannotJoin = form.isJoining && (Boolean(form.joinProblem) || taken.includes(form.roomTeam));
+  const humanTeams = form.inRoomMode ? [form.roomTeam ?? 0] : form.teams.slice(0, form.humans);
   const gridTeams = [...humanTeams, ...Motor.colors.map((_, team) => team).filter((team) => !humanTeams.includes(team))];
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (room.busy || cannotJoin) return;
-    if (form.mode === 'local') local.start(form.localConfig());
-    else if (form.isJoining) room.join(form.joinPayload());
-    else room.create(form.createPayload());
+    if (room.busy || cannotJoin || !canConfigure) return;
+    if (!form.inRoomMode) {
+      if (local.start(form.localConfig())) room.leave();
+    } else if (form.isJoining) room.join(form.mode, form.joinPayload());
+    else room.create(form.mode, form.createPayload());
+  };
+
+  const selectMode = (mode) => {
+    form.setMode(mode);
+    room.dismissError();
   };
 
   return (
@@ -210,32 +245,34 @@ export default function HomeScreen({ room, local, invitedCode }) {
       <GridStrip players={gridTeams.map((team, id) => ({ id, team }))} />
       <form onSubmit={handleSubmit} className="panel rivets space-y-6 p-5 sm:p-6">
         {room.notice && <Notice tone="error" onDismiss={room.dismissNotice}>{room.notice}</Notice>}
-        <ChoiceGroup legend="Dónde juegas" name="mode" options={MODES} value={form.mode} onChange={form.setMode} />
-        {form.mode === 'online' && (
-          <ChoiceGroup
-            legend="Sala"
-            name="online-action"
-            options={ONLINE_ACTIONS}
-            value={form.onlineAction}
-            onChange={form.setOnlineAction}
-          />
+        <ChoiceGroup legend="Dónde juegas" name="mode" options={MODES} value={form.mode} onChange={selectMode} />
+        {isLan && <LanStatus origins={lanOrigins} />}
+        {canConfigure && (
+          <>
+            {form.inRoomMode && (
+              <ChoiceGroup legend="Sala" name="room-action" options={ROOM_ACTIONS}
+                value={form.roomAction} onChange={form.setRoomAction} />
+            )}
+            {form.isJoining ? <JoinFields form={form} /> : <RaceSettings form={form} />}
+            <NameFields form={form} />
+            <ColorFields form={form} busy={room.busy} taken={taken} />
+            {serverError && <Notice tone="error" onDismiss={dismissError}>{serverError}</Notice>}
+            {form.isJoining && form.code.length === ROOM_CODE_LENGTH && form.joinProblem && (
+              <Notice tone="error">{form.joinProblem}</Notice>
+            )}
+            <button type="submit" disabled={room.busy || cannotJoin}
+              className="btn btn-primary min-h-12 w-full px-6 text-lg sm:w-auto">
+              <Flag aria-hidden="true" className="h-4 w-4" />{SUBMIT_LABELS[submitKey]}
+            </button>
+            {form.isJoining && form.joinProblem && form.code.length < ROOM_CODE_LENGTH && (
+              <p className="text-xs text-steel">Escribe el código completo para entrar.</p>
+            )}
+          </>
         )}
-        {form.isJoining ? <JoinFields form={form} /> : <RaceSettings form={form} />}
-        <NameFields form={form} />
-        <ColorFields form={form} busy={room.busy} taken={taken} />
-        {serverError && <Notice tone="error" onDismiss={dismissError}>{serverError}</Notice>}
-        {form.isJoining && form.code.length === ROOM_CODE_LENGTH && form.joinProblem && (
-          <Notice tone="error">{form.joinProblem}</Notice>
-        )}
-        <button
-          type="submit"
-          disabled={room.busy || cannotJoin}
-          className="btn btn-primary min-h-12 w-full px-6 text-lg sm:w-auto"
-        >
-          <Flag aria-hidden="true" className="h-4 w-4" />{SUBMIT_LABELS[submitKey]}
-        </button>
-        {form.isJoining && form.joinProblem && form.code.length < ROOM_CODE_LENGTH && (
-          <p className="text-xs text-steel">Escribe el código completo para entrar.</p>
+        {local.game && invite && (
+          <button type="button" onClick={room.leave} disabled={room.busy} className="btn btn-ghost">
+            Reanudar carrera en este dispositivo
+          </button>
         )}
       </form>
     </div>

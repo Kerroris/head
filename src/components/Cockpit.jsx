@@ -4,6 +4,7 @@ import useCardSelection from '../hooks/useCardSelection.js';
 import Motor from '../lib/motor.js';
 import { heatInHand, rankPlayers } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
+import { playSound } from '../lib/sound.js';
 import EngineMeter from './EngineMeter.jsx';
 import GearShifter from './GearShifter.jsx';
 import Hand from './Hand.jsx';
@@ -42,20 +43,39 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
   if (isPlanning) blockedReason = HEAT_REASON;
   if (isDiscarding) blockedReason = DISCARD_REASON;
   const handleGear = (next) => {
+    const crossesGate = (next <= 2) !== (gear <= 2);
+    playSound(crossesGate ? 'gearAcross' : 'gear', { volume: 0.70, rate: 0.96 + next * 0.025 });
     setGear(next);
     clear();
+  };
+  const handleCard = (index) => {
+    const limit = isPlanning ? gear : Infinity;
+    const picked = selected.includes(index);
+    if (!picked && selected.length >= limit) return;
+    playSound(picked ? 'cardBack' : 'card', { volume: 0.53, rate: 0.96 + (index % 5) * 0.025 });
+    toggle(index, limit);
+  };
+  const handlePlan = async (plan) => {
+    if (await onPlan(plan)) playSound('confirm', { volume: 0.66 });
+  };
+  const submitAction = async (action) => {
+    const accepted = await onAction(action);
+    if (accepted && action.type === 'discard' && action.cards.length) {
+      playSound('confirm', { volume: 0.60, rate: 1.16 });
+    }
+    return accepted;
   };
   // The discarded cards fly out first, then the action is sent.
   const handleAction = (action) => {
     if (leaving.length) return;
     if (action.type !== 'discard' || !selected.length || reducedMotion) {
-      onAction(action);
+      submitAction(action);
       return;
     }
     setLeaving(selected);
     // If the server or engine refuses the discard, the cards come back so the person can try again.
     timer.current = window.setTimeout(async () => {
-      if (!(await onAction(action))) setLeaving([]);
+      if (!(await submitAction(action))) setLeaving([]);
     }, FLY_OUT_MS);
   };
   const position = rankPlayers(state).findIndex((player) => player.id === me.id) + 1;
@@ -76,7 +96,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
       gear={gear}
       selected={selected}
       busy={busy || leaving.length > 0}
-      onPlan={onPlan}
+      onPlan={handlePlan}
       onAction={handleAction}
     />
   );
@@ -116,7 +136,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
             leaving={leaving}
             canPick={canPick}
             blockedReason={blockedReason}
-            onToggle={(index) => toggle(index, isPlanning ? gear : Infinity)}
+            onToggle={handleCard}
           />
         </section>
         <div className="race-actions min-w-0 px-2 py-1.5 empty:hidden lg:p-2">{actions}</div>

@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Copy, Crown, LogOut, Play } from 'lucide-react';
 import Notice from '../components/Notice.jsx';
 import ColorPicker from '../components/ColorPicker.jsx';
 import PilotBadge from '../components/PilotBadge.jsx';
 import TeamCar from '../components/TeamCar.jsx';
 import useCopyText from '../hooks/useCopyText.js';
+import useLanOrigins from '../hooks/useLanOrigins.js';
 import { gameMode } from '../lib/gameModes.js';
 import { buildInviteUrl } from '../lib/invite.js';
 import { teamOf } from '../lib/team.js';
@@ -13,6 +15,54 @@ const COPY_LABELS = { idle: 'Copiar enlace', copied: 'Enlace copiado', manual: '
 
 // The host always holds seat 0: the server re-numbers seats when the host is transferred.
 const HOST_SEAT = 0;
+
+function InviteLink({ link }) {
+  const { status, copy } = useCopyText();
+  return (
+    <>
+      <div className="mx-auto flex max-w-md flex-col gap-2 sm:flex-row">
+        <input readOnly value={link} aria-label="Enlace de invitación"
+          onFocus={(event) => event.target.select()} className="field text-sm" />
+        <button type="button" onClick={() => copy(link)} className="btn shrink-0">
+          <Copy aria-hidden="true" className="h-4 w-4" />{COPY_LABELS[status]}
+        </button>
+      </div>
+      <p aria-live="polite" className="min-h-5 text-sm text-brass-light">
+        {status === 'copied' && 'Enlace copiado al portapapeles.'}
+        {status === 'manual' && 'Selecciona el enlace y cópialo manualmente.'}
+      </p>
+    </>
+  );
+}
+
+function Invitation({ code, mode }) {
+  const [selectedOrigin, setSelectedOrigin] = useState('');
+  const isLan = mode === 'lan';
+  const origins = useLanOrigins(isLan);
+  const current = window.location.origin;
+  const needsNetworkAddress = isLan && !origins?.includes(current);
+  const origin = needsNetworkAddress ? selectedOrigin || origins?.[0] : current;
+  const link = origin ? buildInviteUrl(code, mode, origin) : '';
+
+  return (
+    <>
+      {isLan && <p className="text-sm text-steel">Comparte el enlace con quienes estén en la misma red.</p>}
+      {needsNetworkAddress && origins?.length > 1 && (
+        <label className="mx-auto block max-w-md text-left text-sm text-steel">
+          Dirección de red del anfitrión
+          <select className="field mt-1" value={origin} onChange={(event) => setSelectedOrigin(event.target.value)}>
+            {origins.map((address) => <option key={address}>{address}</option>)}
+          </select>
+        </label>
+      )}
+      {link ? <InviteLink key={link} link={link} /> : (
+        <p role="status" className="text-sm text-steel">
+          {origins === null ? 'Buscando la dirección de red…' : 'Usa la dirección que aparece en la terminal del anfitrión.'}
+        </p>
+      )}
+    </>
+  );
+}
 
 function SeatRow({ seat, canTransfer, busy, onTransfer }) {
   if (!seat) {
@@ -57,33 +107,24 @@ function SeatRow({ seat, canTransfer, busy, onTransfer }) {
 }
 
 /**
- * Online lobby: big room code, invite link, the pilots with their team colours and, for the host,
+ * Multiplayer lobby: room code, invite link, the pilots with their team colours and, for the host,
  * the start and transfer controls. `room` is the useRoom result.
  */
 export default function LobbyScreen({ room }) {
-  const { view, busy, error } = room;
-  const { status, copy } = useCopyText();
-  const link = buildInviteUrl(view.code);
+  const { view, busy, error, credentials } = room;
   const seats = Array.from({ length: view.count }, (_, index) => view.seats[index] || null);
   const mine = view.seats.find((seat) => seat.id === view.me);
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 p-4 py-8">
       <header className="panel rivets space-y-3 p-5 text-center">
-        <p className="eyebrow text-steel">Código de la sala</p>
+        <p className="eyebrow text-steel">
+          {credentials.mode === 'lan' ? 'Código de la sala en red local' : 'Código de la sala'}
+        </p>
         <p aria-label={'Código ' + view.code.split('').join(' ')} className="display text-6xl tracking-[0.25em] text-ivory sm:text-7xl">
           {view.code}
         </p>
-        <div className="mx-auto flex max-w-md flex-col gap-2 sm:flex-row">
-          <input readOnly value={link} aria-label="Enlace de invitación" onFocus={(event) => event.target.select()} className="field text-sm" />
-          <button type="button" onClick={() => copy(link)} className="btn shrink-0">
-            <Copy aria-hidden="true" className="h-4 w-4" />{COPY_LABELS[status]}
-          </button>
-        </div>
-        <p aria-live="polite" className="min-h-5 text-sm text-brass-light">
-          {status === 'copied' && 'Enlace copiado al portapapeles.'}
-          {status === 'manual' && 'No se pudo copiar solo: selecciona el enlace y cópialo.'}
-        </p>
+        <Invitation key={view.code} code={view.code} mode={credentials.mode} />
       </header>
       {error && <Notice tone="error" onDismiss={room.dismissError}>{error}</Notice>}
       <section aria-label="Pilotos" className="space-y-2">

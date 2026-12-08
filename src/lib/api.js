@@ -37,18 +37,25 @@ async function request(path, { method = 'GET', token, body } = {}) {
   throw error;
 }
 
-const roomPath = (code) => '/api/room/' + encodeURIComponent(code);
+const apiRoot = (mode) => mode === 'lan' ? '/api/lan' : '/api';
+const roomPath = (code, mode) => apiRoot(mode) + '/room/' + encodeURIComponent(code);
 
-export const createRoom = ({ name, track, laps, count, mode, team }) =>
-  request('/api/create', { method: 'POST', body: { name, track, laps, count, mode, team } });
+export async function getLanOrigins() {
+  const data = await request('/api/lan/health');
+  if (data?.ok !== true || !Array.isArray(data.origins)) throw new ApiError(FALLBACK_MESSAGE, 0);
+  return data.origins;
+}
 
-export const joinRoom = ({ code, name, team }) =>
-  request('/api/join', { method: 'POST', body: { code, name, team } });
+export const createRoom = (roomMode, { name, track, laps, count, mode, team }) =>
+  request(apiRoot(roomMode) + '/create', { method: 'POST', body: { name, track, laps, count, mode, team } });
 
-export const getRoom = ({ code, token }) => request(roomPath(code), { token });
+export const joinRoom = (roomMode, { code, name, team }) =>
+  request(apiRoot(roomMode) + '/join', { method: 'POST', body: { code, name, team } });
 
-const postToRoom = ({ code, token }, message) =>
-  request(roomPath(code), { method: 'POST', token, body: message });
+export const getRoom = ({ code, token, mode }) => request(roomPath(code, mode), { token });
+
+const postToRoom = ({ code, token, mode }, message) =>
+  request(roomPath(code, mode), { method: 'POST', token, body: message });
 
 export const startRace = (credentials) => postToRoom(credentials, { type: 'start' });
 

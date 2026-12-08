@@ -9,12 +9,12 @@ const RulesModal = lazy(() => import('./modals/RulesModal.jsx'));
 // Announced while a dialog chunk loads, so the click never seems to do nothing.
 const LOADING = <span role="status" className="sr-only">Abriendo ventana…</span>;
 
-function openDialog({ dialog, state, isOnline, onClose, onConfirmLeave }) {
+function openDialog({ dialog, state, inRoom, onClose, onConfirmLeave }) {
   if (dialog === 'rules') return <RulesModal onClose={onClose} />;
   if (dialog === 'credits') return <CreditsModal onClose={onClose} />;
   if (dialog === 'history' && state) return <HistoryModal state={state} onClose={onClose} />;
   if (dialog === 'leave') {
-    return <LeaveModal isOnline={isOnline} onConfirm={onConfirmLeave} onClose={onClose} />;
+    return <LeaveModal inRoom={inRoom} onConfirm={onConfirmLeave} onClose={onClose} />;
   }
   return null;
 }

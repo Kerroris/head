@@ -2,14 +2,35 @@
 
 Juego de carreras táctico por turnos para **2 a 10 pilotos**, con 9 circuitos, 5 modos de juego, motor de reglas en Node y una interfaz web en React. Es un proyecto abierto, **sin fines de lucro**, inspirado en las mecánicas de un juego de mesa de carreras (gestión de marchas, calor del motor, estrés, adrenalina y rebufo). No tiene afiliación con los autores ni con las editoriales del juego original y no incluye logotipos comerciales. Consulta [`CREDITS.md`](./CREDITS.md).
 
-Hay dos formas de jugar:
+Hay tres formas de jugar:
 
-- **Local en un dispositivo**: todos los pilotos comparten la misma pantalla.
+- **En este dispositivo**: todos los pilotos comparten la misma pantalla.
+- **Red local**: cada piloto juega en su dispositivo conectado a la misma red. Una computadora hospeda la sala y la partida funciona sin internet.
 - **En línea**: una persona crea una sala, comparte el código y cada piloto entra desde su navegador; el servidor solo le muestra su propia mano.
 
 ---
 
-## Jugar en local
+## Jugar en red local
+
+En la computadora anfitriona, desde la carpeta del juego y con Node.js y npm instalados, ejecuta:
+
+```bash
+npm install
+npm run build
+npm run start:lan
+```
+
+1. El anfitrión abre la dirección que muestra la terminal, por ejemplo `http://192.168.1.24:4317/?lan`, y elige **Red local** → **Crear sala**.
+2. El anfitrión pulsa **Copiar enlace** y lo comparte. Los demás jugadores se conectan a la misma red y abren ese enlace. También pueden abrir la dirección de la terminal y elegir **Unirme con código**.
+3. Cuando estén todos, el anfitrión pulsa **Iniciar carrera**. Cada piloto ve su propia mano y puede recuperar su asiento recargando la página en el mismo navegador y desde la misma dirección.
+
+La descarga de las dependencias requiere internet. Después de compilar, el juego y la sala se sirven desde la computadora anfitriona sin Redis. Deja la terminal abierta durante la partida aunque transfieras el control de la sala a otro piloto. Al cerrar el servidor se pierden las salas de red local.
+
+Si otro dispositivo no puede abrir el enlace, comprueba que los dos estén en la misma red y que el firewall de la computadora anfitriona permita a Node.js recibir conexiones en redes privadas. Si la terminal muestra varias direcciones, usa la de la red que comparten los jugadores. El puerto predeterminado es `4317` y se puede cambiar con `PORT`. Usa `HOST` si quieres escuchar en la dirección IPv4 de una sola interfaz.
+
+---
+
+## Ejecutar el juego para desarrollo
 
 Requiere Node.js y npm.
 
@@ -33,9 +54,9 @@ npm run build     # genera dist/
 npm start         # sirve dist/ y la API en 127.0.0.1:4317
 ```
 
-Variables opcionales de `npm start` / `npm run dev:api`: `PORT` (por defecto `4317`), `HOST` (por defecto `127.0.0.1`; usa `0.0.0.0` para jugar en tu red local) y `TRUST_PROXY=1` si el servidor queda detrás de un proxy de confianza (ver [Límites](#límites-y-vencimientos)).
+Variables opcionales de `npm start` / `npm run dev:api`: `PORT` (por defecto `4317`), `HOST` (por defecto `127.0.0.1`) y `TRUST_PROXY=1` si el servidor queda detrás de un proxy de confianza (ver [Límites](#límites-y-vencimientos)). Para habilitar las salas del modo **Red local**, usa `npm run start:lan`.
 
-Las salas locales viven en memoria y se pierden al reiniciar el servidor. No se necesitan credenciales.
+Las salas de desarrollo viven en memoria y se pierden al reiniciar el servidor. No se necesitan credenciales.
 
 ---
 
@@ -94,7 +115,7 @@ Si en Vercel no hay un par completo de variables, las operaciones de sala respon
 
 ```
 engine.js            Motor de reglas (compartido por navegador, servidor y pruebas)
-server.js            Servidor local: API en memoria + dist/
+server.js            Servidor de desarrollo y red local: API en memoria + dist/
 api/                 Funciones de Vercel (health, create, join, room/[code])
 lib/                 Salas, HTTP, errores y almacenes (memoria / Upstash)
 src/                 Interfaz React (pantallas, componentes, tablero, reglas)

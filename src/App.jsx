@@ -3,31 +3,29 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import RaceAnnouncer from './components/race/RaceAnnouncer.jsx';
 import AppHeader from './components/AppHeader.jsx';
 import Dialogs from './components/Dialogs.jsx';
+import useGameSound from './hooks/useGameSound.js';
 import usePrefersReducedMotion from './hooks/usePrefersReducedMotion.js';
 import useSession, { SCREENS } from './hooks/useSession.js';
 import CurtainScreen from './screens/CurtainScreen.jsx';
 import HomeScreen from './screens/HomeScreen.jsx';
 import RaceScreen from './screens/RaceScreen.jsx';
-import { readInviteCode } from './lib/invite.js';
 
-// Online-only screens load when a room is opened.
+// Multiplayer screens load when a room is opened.
 const ConnectingScreen = lazy(() => import('./screens/ConnectingScreen.jsx'));
 const LobbyScreen = lazy(() => import('./screens/LobbyScreen.jsx'));
 
-const invitedCode = readInviteCode();
-
-function renderScreen({ screen, room, local, race }) {
+function renderScreen({ screen, room, local, race, invite }, sound) {
   switch (screen) {
     case SCREENS.CONNECTING:
       return <ConnectingScreen isRetrying={room.connection === 'retrying'} onCancel={room.leave} />;
     case SCREENS.LOBBY:
       return <LobbyScreen room={room} />;
     case SCREENS.CURTAIN:
-      return <CurtainScreen pilot={local.state.players[local.actorId]} onContinue={local.unlock} />;
+      return <CurtainScreen pilot={local.state.players[local.actorId]} onContinue={local.unlock} sound={sound} />;
     case SCREENS.RACE:
       return <RaceScreen race={race} />;
     default:
-      return <HomeScreen room={room} local={local} invitedCode={invitedCode} />;
+      return <HomeScreen room={room} local={local} invite={invite} />;
   }
 }
 
@@ -36,8 +34,9 @@ export default function App() {
   const reducedMotion = usePrefersReducedMotion();
   const [dialog, setDialog] = useState(null);
   const { screen, race } = session;
+  const sound = useGameSound(race, screen === SCREENS.CURTAIN);
   const isRacing = screen === SCREENS.RACE;
-  const isOnline = Boolean(session.room.credentials);
+  const inRoom = Boolean(session.room.credentials);
 
   const handleConfirmLeave = () => {
     setDialog(null);
@@ -49,7 +48,7 @@ export default function App() {
     return (
       <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
         <RaceAnnouncer key={race.raceId} race={race} curtain />
-        {renderScreen(session)}
+        {renderScreen(session, sound)}
       </MotionConfig>
     );
   }
@@ -61,8 +60,9 @@ export default function App() {
       <div className={isRacing ? 'grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden' : ''}>
         <AppHeader
           compact={isRacing}
-          roomCode={isOnline ? session.room.credentials.code : ''}
+          roomCode={inRoom ? session.room.credentials.code : ''}
           canShowHistory={isRacing}
+          sound={sound}
           exitLabel={isRacing ? 'Salir' : ''}
           onOpen={setDialog}
           onExit={() => setDialog('leave')}
@@ -76,14 +76,14 @@ export default function App() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
           >
-            <Suspense fallback={null}>{renderScreen(session)}</Suspense>
+            <Suspense fallback={null}>{renderScreen(session, sound)}</Suspense>
           </motion.main>
         </AnimatePresence>
       </div>
       <Dialogs
         dialog={dialog}
         state={race ? race.state : null}
-        isOnline={isOnline}
+        inRoom={inRoom}
         onClose={() => setDialog(null)}
         onConfirmLeave={handleConfirmLeave}
       />

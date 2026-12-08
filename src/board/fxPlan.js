@@ -7,6 +7,8 @@ const HEAT_IN_CORNER = /^(\d+) calor en curva (\d+)/;
 export const SPIN_PHRASE = 'trompo antes de';
 // "rebufo +2", or +3 in modes with a slipstream bonus.
 const SLIPSTREAM = /^rebufo \+\d+$/;
+const BOOST = /^impulso \+\d+$/;
+const COOLING = /^(?:adrenalina )?enfría [1-9]\d*$/;
 
 /** Messages of the acting car that are new since `previous` (all of them for a fresh turn). */
 export function newTurnMessages(previous, state) {
@@ -18,13 +20,15 @@ export function newTurnMessages(previous, state) {
   return sameTurn ? turn.messages.slice(before.messages.length) : turn.messages;
 }
 
-/** `{ heat: [{ at, heat }], slipstream }` from a list of turn messages. */
+/** Track and cockpit effects from the public turn messages. */
 export function readTurnEvents(messages) {
-  const events = { heat: [], slipstream: false };
+  const events = { heat: [], slipstream: false, boost: false, cooling: false };
   for (const message of messages) {
     const heat = HEAT_IN_CORNER.exec(message);
     if (heat) events.heat.push({ heat: Number(heat[1]), at: Number(heat[2]) });
     else if (SLIPSTREAM.test(message)) events.slipstream = true;
+    else if (BOOST.test(message)) events.boost = true;
+    else if (COOLING.test(message)) events.cooling = true;
   }
   return events;
 }

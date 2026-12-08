@@ -1,12 +1,12 @@
 import Modal from '../Modal.jsx';
 
 /** Asks before leaving a race, because the seat or the saved game cannot be recovered. */
-export default function LeaveModal({ isOnline, onConfirm, onClose }) {
+export default function LeaveModal({ inRoom, onConfirm, onClose }) {
   return (
     <Modal title="¿Salir de la carrera?" onClose={onClose}>
       <p className="text-sm text-ivory/90">
-        {isOnline
-          ? 'Dejarás tu lugar en la sala. Para volver necesitarás el código y un lugar libre.'
+        {inRoom
+          ? 'Perderás el acceso a tu asiento en esta carrera.'
           : 'Se borrará la carrera guardada en este dispositivo.'}
       </p>
       <div className="mt-5 flex flex-wrap gap-3">

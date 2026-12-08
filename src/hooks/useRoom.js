@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
-import { clearInviteFromUrl, readInviteCode } from '../lib/invite.js';
 import { loadCredentials, saveCredentials } from '../lib/storage.js';
 import usePolling from './usePolling.js';
 
@@ -9,25 +8,21 @@ const DEFAULT_RETRY_SECONDS = 5;
 const SEAT_LOST_MESSAGE = 'Tu asiento en la sala ya no está activo. Vuelve a entrar con el código.';
 const HOST_TRANSFERRED_MESSAGE = 'Transferiste el anfitrión y saliste de la sala.';
 
-// A different invite link means the person wants another room: the old seat is forgotten.
-function loadInitialCredentials() {
+// A different invitation takes precedence over a previously saved seat.
+function loadInitialCredentials(invite) {
   const saved = loadCredentials();
-  const invite = readInviteCode();
-  if (saved && invite && saved.code !== invite) {
-    saveCredentials(null);
-    return null;
-  }
+  if (saved && invite && (saved.mode !== invite.mode || (invite.code && saved.code !== invite.code))) return null;
   return saved;
 }
 
 /**
- * Online room session: seat credentials, the latest room view, polling and every room action.
+ * LAN or online room session: seat credentials, the latest view, polling and every room action.
  * Returns { credentials, view, busy, error, notice, connection, ...actions }. `view` is null until
  * the first answer. Actions resolve to true when the server accepted them. Latest request wins:
  * answers older than the newest request are ignored, and polling skips ticks while an action runs.
  */
-export default function useRoom() {
-  const [credentials, setCredentials] = useState(loadInitialCredentials);
+export default function useRoom(invite, dismissInvite) {
+  const [credentials, setCredentials] = useState(() => loadInitialCredentials(invite));
   const [view, setView] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -59,17 +54,18 @@ export default function useRoom() {
     setNotice(message);
   }, []);
 
-  const enterRoom = useCallback((data) => {
+  const enterRoom = useCallback((data, mode) => {
     const { token, ...nextView } = data;
-    const seat = { code: nextView.code, token };
+    const seat = { code: nextView.code, token, mode };
     saveCredentials(seat);
-    clearInviteFromUrl();
+    dismissInvite();
     setCredentials(seat);
     setView(nextView);
     setError('');
     setNotice('');
     setConnection('ok');
-  }, []);
+    pausedUntil.current = 0;
+  }, [dismissInvite]);
 
   const loadRoom = useCallback(async () => {
     if (!credentials) return;
@@ -116,13 +112,13 @@ export default function useRoom() {
     return accepted;
   }, [loadRoom, noteRateLimit]);
 
-  const enter = useCallback(async (call) => {
+  const enter = useCallback(async (mode, call) => {
     if (isBusy.current) return false;
     isBusy.current = true;
     setBusy(true);
     setError('');
     try {
-      enterRoom(await call());
+      enterRoom(await call(), mode);
       return true;
     } catch (failure) {
       if (!noteRateLimit(failure)) setError(failure.message);
@@ -133,13 +129,13 @@ export default function useRoom() {
     }
   }, [enterRoom, noteRateLimit]);
 
-  const create = useCallback((config) => enter(() => api.createRoom(config)), [enter]);
-  const join = useCallback((form) => enter(async () => {
+  const create = useCallback((mode, config) => enter(mode, () => api.createRoom(mode, config)), [enter]);
+  const join = useCallback((mode, form) => enter(mode, async () => {
     setJoinConflict(null);
     try {
-      return await api.joinRoom(form);
+      return await api.joinRoom(mode, form);
     } catch (failure) {
-      if (failure.takenTeams) setJoinConflict({ code: form.code, teams: failure.takenTeams });
+      if (failure.takenTeams) setJoinConflict({ mode, code: form.code, teams: failure.takenTeams });
       throw failure;
     }
   }), [enter]);
@@ -172,7 +168,10 @@ export default function useRoom() {
     () => api.sendAction(credentials, action, view.state.revision),
   ), [runAction, credentials, view]);
 
-  const leave = useCallback(() => forgetSeat(''), [forgetSeat]);
+  const leave = useCallback(() => {
+    dismissInvite();
+    forgetSeat('');
+  }, [dismissInvite, forgetSeat]);
   const dismissError = useCallback(() => {
     setError('');
     setJoinConflict(null);

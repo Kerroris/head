@@ -38,3 +38,7 @@ Las versiones optimizadas para web en `public/assets/tracks/` se generan a parti
 
 - Cartas (velocidad 1–4, mejoras 0 y 5, estrés, calor y reverso), fondos de tablero (desierto, campiña, bosque, costa y puerto, colinas y viñedos, aeródromo, ciudad), imagen de portada, emblema y `favicon.png` son obras originales creadas para **Kill Engine** con apoyo de generación de imágenes, sin logotipos ni arte comercial. La tabla de procedencia (herramienta, fecha y descripción de cada pieza) vive en `public/assets/art/PROCEDENCIA.md`.
 - Los coches, iconos de calor y estrés, marcos de carta, partículas y animaciones se dibujan en SVG dentro de la aplicación.
+
+## Sonido original de Kill Engine
+
+- Los efectos de cartas, palanca, motores, neumáticos, aire y calor, y las fanfarrias de salida y meta se sintetizaron para el juego. `scripts/generate-sound.py` regenera el audio PCM de `public/assets/audio/` y sus marcas de tiempo con Python, sin muestras externas.

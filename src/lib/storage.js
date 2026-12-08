@@ -1,10 +1,11 @@
-// Browser storage for the online seat and the local (hot-seat) game. Failures are logged, not thrown:
+// Browser storage for the room seat and the local (hot-seat) game. Failures are logged, not thrown:
 // private mode or a full quota must never break the game.
 import Motor from './motor.js';
 
 const ROOM_KEY = 'motor-rojo-room-v3';
 const LOCAL_KEY = 'motor-rojo-local-v3';
 const CAR_DETAILS_KEY = 'motor-rojo-car-details-v3';
+const SOUND_KEY = 'motor-rojo-sound';
 
 function readJson(key) {
   try {
@@ -25,11 +26,11 @@ function writeJson(key, value) {
   }
 }
 
-// Credentials are { code, token }; pass null to forget the seat.
+// Credentials from before LAN support belong to the online mode.
 export function loadCredentials() {
   const saved = readJson(ROOM_KEY);
   const isValid = saved && typeof saved.code === 'string' && typeof saved.token === 'string';
-  return isValid ? { code: saved.code, token: saved.token } : null;
+  return isValid ? { code: saved.code, token: saved.token, mode: saved.mode === 'lan' ? 'lan' : 'online' } : null;
 }
 
 export const saveCredentials = (credentials) => writeJson(ROOM_KEY, credentials);
@@ -47,3 +48,7 @@ export const saveLocalGame = (state) => writeJson(LOCAL_KEY, state);
 export const loadCarDetails = () => readJson(CAR_DETAILS_KEY) || {};
 
 export const saveCarDetails = (details) => writeJson(CAR_DETAILS_KEY, details);
+
+export const loadSoundEnabled = () => readJson(SOUND_KEY) !== false;
+
+export const saveSoundEnabled = (enabled) => writeJson(SOUND_KEY, enabled);
