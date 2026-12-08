@@ -34,7 +34,7 @@ function PodiumColumn({ state, place, height, meId, isHotSeat, index }) {
       initial={{ opacity: 0, y: 40 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.15 * index, type: 'spring', stiffness: 220, damping: 22 }}
-      className="flex flex-1 flex-col items-center justify-end"
+      className="flex min-w-0 flex-1 flex-col items-center justify-end"
     >
       <PilotBadge id={player.id} size={40} />
       <p className="mt-1 max-w-full truncate text-center font-bold text-ivory">

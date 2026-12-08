@@ -34,7 +34,7 @@ export default function FinishStrip({ players, palette }) {
               >
                 {player.finish}.º
               </span>
-              <svg viewBox="-28 -13 52 26" className="h-4 w-8 shrink-0" aria-hidden="true">
+              <svg viewBox="-36 -14 64 28" className="h-4 w-9 shrink-0" aria-hidden="true">
                 <CarBody color={color} number={player.id + 1} shape={carShape(player.id)} />
               </svg>
               <span className="truncate font-semibold">{player.name}</span>

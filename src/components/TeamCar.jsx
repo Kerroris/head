@@ -16,7 +16,7 @@ export default function TeamCar({ id, width = 96, decorative = false, className 
   if (!url) {
     return (
       <svg
-        viewBox="-26 -16 52 32"
+        viewBox="-36 -20 66 40"
         width={width}
         height={height}
         aria-hidden="true"
