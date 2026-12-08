@@ -9,8 +9,10 @@ export const normalizeCode = (value) => String(value).trim().toUpperCase();
 
 export const isValidCode = (value) => ROOM_CODE_REGEX.test(normalizeCode(value));
 
+export const isLanMode = (mode) => mode === 'lan' || mode === 'peer';
+
 export const buildInviteUrl = (code, mode, origin = window.location.origin) =>
-  origin + '/?' + (mode === 'lan' ? 'lan' : 'room') + '=' + normalizeCode(code);
+  origin + '/?' + (isLanMode(mode) ? 'lan' : 'room') + '=' + normalizeCode(code);
 
 // `?lan` also opens the LAN setup form when the host follows the server's startup URL.
 export function readInvite(search = window.location.search) {

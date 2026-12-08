@@ -5,4 +5,5 @@ assets/ht_rules_EN.pdf
 assets/HeatGearBox.stl
 assets/Rainy Daytona Car Sounds  Racing Sounds.mp3
 tests*.js
+tests*.mjs
 .local/

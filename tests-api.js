@@ -6,6 +6,7 @@ const { createMemoryStore } = require('./lib/store-memory');
 const { createUpstashStore } = require('./lib/store-upstash');
 const { selectStore } = require('./lib/store');
 const { createApi } = require('./lib/http');
+const { createSignalService } = require('./lib/lan-signal');
 const { createServer, listLanOrigins } = require('./server');
 
 const tests = []; let passed = 0;
@@ -351,6 +352,30 @@ test('Red local anuncia IPv4 externas únicas y conserva el puerto del servidor'
     'http://192.168.1.40:4567', 'http://10.0.0.40:4567',
   ]);
   assert.deepEqual(listLanOrigins({ address: '10.0.0.40', port: 4567 }, interfaces), ['http://10.0.0.40:4567']);
+});
+
+test('La señalización LAN aísla las ofertas por sala y las respuestas por asiento', async () => {
+  let time = Date.now();
+  const signal = createSignalService(createMemoryStore({ now: () => time }), () => time);
+  const code = 'ABC234', secret = 'a'.repeat(64), guest = 'b'.repeat(64), stranger = 'c'.repeat(64);
+  const sdp = 'v=0\r\na=candidate:1 1 udp 123 192.168.1.2 4444 typ host\r\n';
+  const call = (type, body) => signal('192.168.1.1', { type, code, ...body });
+  await status(call('offer', { guest, sdp }), 404);
+  await call('register', { secret });
+  await status(call('register', { secret: stranger }), 403);
+  await status(call('poll', { secret: stranger }), 403);
+  await call('offer', { guest, sdp });
+  await call('offer', { guest, sdp });
+  const { offers: [offer, ...duplicates] } = await call('poll', { secret });
+  assert.equal(duplicates.length, 0);
+  assert.equal(offer.sdp, sdp);
+  assert.notEqual(offer.id, guest);
+  await call('answer', { secret, guest: offer.id, sdp });
+  assert.deepEqual(await call('receive', { guest: stranger }), { sdp: null });
+  assert.deepEqual(await call('receive', { guest }), { sdp });
+  time += 46_000;
+  assert.deepEqual(await call('poll', { secret }), { offers: [] });
+  assert.deepEqual(await call('receive', { guest }), { sdp: null });
 });
 
 test('HTTP ignora encabezados de proxy si trustProxy es false', async () => {

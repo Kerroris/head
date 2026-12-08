@@ -167,7 +167,11 @@ function ColorFields({ form, busy, taken }) {
   ));
 }
 
-function LanStatus({ origins }) {
+function LanStatus({ origins, direct }) {
+  if (direct) return <p className="text-sm text-steel">En la misma red, comparte el enlace y deja abierta la pestaña del anfitrión.</p>;
+  if (window.location.protocol === 'https:') {
+    return <Notice>Este navegador no admite la conexión directa. Abre el juego en un navegador compatible con WebRTC.</Notice>;
+  }
   if (origins === null) {
     return <p role="status" className="text-sm text-steel">Conectando con el servidor de red local…</p>;
   }
@@ -197,13 +201,16 @@ export default function HomeScreen({ room, local, invite }) {
   const hasHero = useArt(HERO_URL);
   const form = useHomeForm(invite);
   const isLan = form.mode === 'lan';
-  const lanOrigins = useLanOrigins(isLan);
-  const canConfigure = !isLan || Boolean(lanOrigins?.length);
+  const hosted = window.location.protocol === 'https:';
+  const direct = isLan && hosted && window.isSecureContext && typeof window.RTCPeerConnection === 'function';
+  const lanOrigins = useLanOrigins(isLan && !hosted);
+  const canConfigure = !isLan || direct || Boolean(lanOrigins?.length);
+  const roomMode = direct ? 'peer' : form.mode;
   const submitKey = form.inRoomMode ? form.roomAction : 'local';
   const serverError = form.inRoomMode ? room.error : local.error;
   const dismissError = form.inRoomMode ? room.dismissError : local.dismissError;
   const { joinConflict } = room;
-  const hasConflict = form.isJoining && joinConflict?.mode === form.mode && joinConflict.code === form.code;
+  const hasConflict = form.isJoining && joinConflict?.mode === roomMode && joinConflict.code === form.code;
   const taken = hasConflict ? joinConflict.teams : [];
   const cannotJoin = form.isJoining && (Boolean(form.joinProblem) || taken.includes(form.roomTeam));
   const humanTeams = form.inRoomMode ? [form.roomTeam ?? 0] : form.teams.slice(0, form.humans);
@@ -214,8 +221,8 @@ export default function HomeScreen({ room, local, invite }) {
     if (room.busy || cannotJoin || !canConfigure) return;
     if (!form.inRoomMode) {
       if (local.start(form.localConfig())) room.leave();
-    } else if (form.isJoining) room.join(form.mode, form.joinPayload());
-    else room.create(form.mode, form.createPayload());
+    } else if (form.isJoining) room.join(roomMode, form.joinPayload());
+    else room.create(roomMode, form.createPayload());
   };
 
   const selectMode = (mode) => {
@@ -246,7 +253,7 @@ export default function HomeScreen({ room, local, invite }) {
       <form onSubmit={handleSubmit} className="panel rivets space-y-6 p-5 sm:p-6">
         {room.notice && <Notice tone="error" onDismiss={room.dismissNotice}>{room.notice}</Notice>}
         <ChoiceGroup legend="Dónde juegas" name="mode" options={MODES} value={form.mode} onChange={selectMode} />
-        {isLan && <LanStatus origins={lanOrigins} />}
+        {isLan && <LanStatus origins={lanOrigins} direct={direct} />}
         {canConfigure && (
           <>
             {form.inRoomMode && (

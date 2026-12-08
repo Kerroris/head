@@ -1,6 +1,7 @@
 // Browser storage for the room seat and the local (hot-seat) game. Failures are logged, not thrown:
 // private mode or a full quota must never break the game.
 import Motor from './motor.js';
+import { isLanMode } from './invite.js';
 
 const ROOM_KEY = 'motor-rojo-room-v3';
 const LOCAL_KEY = 'motor-rojo-local-v3';
@@ -30,7 +31,7 @@ function writeJson(key, value) {
 export function loadCredentials() {
   const saved = readJson(ROOM_KEY);
   const isValid = saved && typeof saved.code === 'string' && typeof saved.token === 'string';
-  return isValid ? { code: saved.code, token: saved.token, mode: saved.mode === 'lan' ? 'lan' : 'online' } : null;
+  return isValid ? { code: saved.code, token: saved.token, mode: isLanMode(saved.mode) ? saved.mode : 'online' } : null;
 }
 
 export const saveCredentials = (credentials) => writeJson(ROOM_KEY, credentials);

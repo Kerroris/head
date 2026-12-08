@@ -5,12 +5,22 @@ Juego de carreras táctico por turnos para **2 a 10 pilotos**, con 9 circuitos, 
 Hay tres formas de jugar:
 
 - **En este dispositivo**: todos los pilotos comparten la misma pantalla.
-- **Red local**: cada piloto juega en su dispositivo conectado a la misma red. Una computadora hospeda la sala y la partida funciona sin internet.
+- **Red local**: cada piloto juega en su dispositivo conectado a la misma red. El navegador del anfitrión hospeda la partida.
 - **En línea**: una persona crea una sala, comparte el código y cada piloto entra desde su navegador; el servidor solo le muestra su propia mano.
 
 ---
 
 ## Jugar en red local
+
+1. En el [sitio de Kill Engine](https://kill-engine.vercel.app/), elige **Red local** → **Crear sala**.
+2. Pulsa **Copiar enlace** y compártelo con los jugadores conectados a la misma red. También pueden entrar con el código de la sala.
+3. Cuando estén todos, pulsa **Iniciar carrera** y mantén abierta la pestaña del anfitrión.
+
+El sitio usa internet para cargar el juego y conectar los navegadores. Las jugadas viajan directamente por la red local. Si la red de invitados aísla los dispositivos entre sí, conéctalos a una red que permita la comunicación entre ellos.
+
+### Hospedar sin internet
+
+Si necesitas abrir el juego en una red sin internet, puedes servirlo desde una computadora con el proyecto compilado.
 
 En la computadora anfitriona, desde la carpeta del juego y con Node.js y npm instalados, ejecuta:
 
@@ -66,6 +76,7 @@ Las salas de desarrollo viven en memoria y se pierden al reiniciar el servidor. 
 |---|---|---|
 | `npm test` | Motor de juego (`engine.js`): reglas, 9 pistas y simulaciones | — |
 | `npm run test:api` | Salas y manejadores HTTP con almacén en memoria y Redis simulado | — |
+| `npm run test:lan` | Partida completa por canal entre navegadores simulados | — |
 | `npm run test:network` | Flujo multijugador de 8 clientes | `npm run dev:api` en marcha |
 | `npm run test:simultaneous` | Confirmaciones simultáneas de 8 pilotos | `npm run dev:api` en marcha |
 | `npm run smoke:upstash` | Almacén real de Upstash: escrituras concurrentes, scripts Lua, vencimientos | Credenciales de Upstash |

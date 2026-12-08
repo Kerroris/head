@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
+import { isLanMode } from '../lib/invite.js';
 import { loadCredentials, saveCredentials } from '../lib/storage.js';
 import usePolling from './usePolling.js';
 
@@ -11,7 +12,8 @@ const HOST_TRANSFERRED_MESSAGE = 'Transferiste el anfitrión y saliste de la sal
 // A different invitation takes precedence over a previously saved seat.
 function loadInitialCredentials(invite) {
   const saved = loadCredentials();
-  if (saved && invite && (saved.mode !== invite.mode || (invite.code && saved.code !== invite.code))) return null;
+  const mode = isLanMode(saved?.mode) ? 'lan' : 'online';
+  if (saved && invite && (mode !== invite.mode || (invite.code && saved.code !== invite.code))) return null;
   return saved;
 }
 
@@ -48,11 +50,12 @@ export default function useRoom(invite, dismissInvite) {
 
   const forgetSeat = useCallback((message) => {
     latestRequest.current += 1;
+    void api.closeRoom(credentials);
     saveCredentials(null);
     setCredentials(null);
     setView(null);
     setNotice(message);
-  }, []);
+  }, [credentials]);
 
   const enterRoom = useCallback((data, mode) => {
     const { token, ...nextView } = data;

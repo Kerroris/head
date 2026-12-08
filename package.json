@@ -11,6 +11,7 @@
     "start:lan": "node server.js --lan",
     "test": "node tests.js",
     "test:api": "node tests-api.js",
+    "test:lan": "node tests-lan-peer.mjs",
     "test:network": "node tests-network.js",
     "test:simultaneous": "node tests-concurrent.js",
     "smoke:upstash": "node scripts/smoke-upstash.cjs",

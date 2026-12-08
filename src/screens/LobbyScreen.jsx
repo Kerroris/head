@@ -7,7 +7,7 @@ import TeamCar from '../components/TeamCar.jsx';
 import useCopyText from '../hooks/useCopyText.js';
 import useLanOrigins from '../hooks/useLanOrigins.js';
 import { gameMode } from '../lib/gameModes.js';
-import { buildInviteUrl } from '../lib/invite.js';
+import { buildInviteUrl, isLanMode } from '../lib/invite.js';
 import { teamOf } from '../lib/team.js';
 import { teamCarName } from '../lib/art.js';
 
@@ -37,10 +37,10 @@ function InviteLink({ link }) {
 
 function Invitation({ code, mode }) {
   const [selectedOrigin, setSelectedOrigin] = useState('');
-  const isLan = mode === 'lan';
-  const origins = useLanOrigins(isLan);
+  const isLan = isLanMode(mode);
+  const origins = useLanOrigins(mode === 'lan');
   const current = window.location.origin;
-  const needsNetworkAddress = isLan && !origins?.includes(current);
+  const needsNetworkAddress = mode === 'lan' && !origins?.includes(current);
   const origin = needsNetworkAddress ? selectedOrigin || origins?.[0] : current;
   const link = origin ? buildInviteUrl(code, mode, origin) : '';
 
@@ -119,7 +119,7 @@ export default function LobbyScreen({ room }) {
     <div className="mx-auto max-w-2xl space-y-5 p-4 py-8">
       <header className="panel rivets space-y-3 p-5 text-center">
         <p className="eyebrow text-steel">
-          {credentials.mode === 'lan' ? 'Código de la sala en red local' : 'Código de la sala'}
+          {isLanMode(credentials.mode) ? 'Código de la sala en red local' : 'Código de la sala'}
         </p>
         <p aria-label={'Código ' + view.code.split('').join(' ')} className="display text-6xl tracking-[0.25em] text-ivory sm:text-7xl">
           {view.code}
@@ -135,7 +135,7 @@ export default function LobbyScreen({ room }) {
             <SeatRow
               key={index}
               seat={seat}
-              canTransfer={view.host}
+              canTransfer={view.host && credentials.mode !== 'peer'}
               busy={busy}
               onTransfer={room.transferHost}
             />
