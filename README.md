@@ -72,6 +72,8 @@ Las salas locales se pierden al reiniciar el servidor. No necesitas credenciales
   - **Producción (Vercel)**: las funciones en `/api/*` usan `@upstash/redis` para actualizar el estado de las salas de forma atómica.
   - Ambos comparten la lógica de `lib/rooms.js`. Las salas vencen 6 horas después de la última escritura, o 2 horas después de terminar la carrera.
   - En `POST /api/room/:code`, el campo `revision` del comando `action` lleva `state.revision` y el campo `round` del comando `plan` lleva `state.round`. La propiedad `revision` en la raíz de la respuesta corresponde a la sala.
+
+  Antes de desplegar, ejecuta una sola vez `npm run smoke:upstash` con `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` en el entorno, o con el par `KV_REST_API_URL` y `KV_REST_API_TOKEN`. La prueba usa el almacén de producción para verificar escrituras concurrentes, scripts Lua y vencimientos, y elimina las llaves de su prefijo temporal al terminar. Con `SMOKE_FAKE=1` puedes hacer una prueba local sin credenciales ni red.
 - **Assets web optimizados**: `public/assets/card-art.webp` y `public/assets/tracks/*.webp` generados con `sharp` a partir de los archivos maestros de `assets/`.
 
 ---
