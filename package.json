@@ -12,6 +12,7 @@
     "test:api": "node tests-api.js",
     "test:network": "node tests-network.js",
     "test:simultaneous": "node tests-concurrent.js",
+    "smoke:upstash": "node scripts/smoke-upstash.cjs",
     "optimize:assets": "node scripts/optimize-assets.cjs"
   },
   "dependencies": {
