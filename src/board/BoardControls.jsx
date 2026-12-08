@@ -2,7 +2,7 @@ import { LocateFixed, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 
 const BUTTON =
   'inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md border-2 border-rivet ' +
-  'bg-carbon/95 px-2.5 text-sm font-bold text-ivory shadow-sm hover:bg-gunmetal ' +
+  'bg-carbon/95 px-2 text-xs sm:text-sm font-bold text-ivory shadow-sm hover:bg-gunmetal ' +
   'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brass-light ' +
   'disabled:cursor-not-allowed disabled:text-steel disabled:opacity-60';
 
@@ -10,7 +10,7 @@ function ControlButton({ icon: Icon, label, showLabel = false, ...props }) {
   return (
     <button type="button" aria-label={label} title={label} className={BUTTON} {...props}>
       <Icon size={20} aria-hidden="true" />
-      {showLabel && <span className="hidden sm:inline">{label}</span>}
+      {showLabel && <span className="inline">{label}</span>}
     </button>
   );
 }
@@ -18,12 +18,12 @@ function ControlButton({ icon: Icon, label, showLabel = false, ...props }) {
 /** Zoom, locate and reset buttons. `canLocate` false disables "Localizar" and says why. */
 export default function BoardControls({ canLocate, onZoomIn, onZoomOut, onLocate, onReset }) {
   return (
-    <div role="group" aria-label="Controles del tablero" className="absolute right-2 top-2 flex gap-1.5">
+    <div role="group" aria-label="Controles del tablero" className="absolute right-2 top-2 flex gap-1">
       <ControlButton icon={ZoomOut} label="Alejar" onClick={onZoomOut} />
       <ControlButton icon={ZoomIn} label="Acercar" onClick={onZoomIn} />
       <ControlButton
         icon={LocateFixed}
-        label="Localizar mi coche"
+        label="Localizar"
         showLabel
         disabled={!canLocate}
         title={canLocate ? 'Localizar mi coche' : 'No tienes un coche en pista'}

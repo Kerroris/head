@@ -54,9 +54,10 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
-      {/* On desktop the race fills the viewport: an auto row for the header, the rest for the screen. */}
-      <div className={isRacing ? 'lg:grid lg:h-dvh lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden' : ''}>
+      {/* The race grid uses the space below the header. Results can scroll inside main. */}
+      <div className={isRacing ? 'grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden' : ''}>
         <AppHeader
+          compact={isRacing}
           roomCode={isOnline ? session.room.credentials.code : ''}
           canShowHistory={isRacing}
           exitLabel={isRacing ? 'Salir' : ''}
@@ -66,7 +67,7 @@ export default function App() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.main
             key={screen}
-            className="min-h-0"
+            className={isRacing ? 'min-h-0 overflow-auto' : 'min-h-0'}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}

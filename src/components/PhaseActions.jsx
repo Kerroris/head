@@ -1,5 +1,5 @@
 import Motor from '../lib/motor.js';
-import { planForecast, slipForecast } from '../lib/forecast.js';
+import { planForecast, slipForecast, turnCurveHeat } from '../lib/forecast.js';
 import { slipGain } from '../lib/gameModes.js';
 import { hasHeatInHand } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
@@ -8,7 +8,7 @@ import ActionButton from './ActionButton.jsx';
 const SENDING = 'Enviando…';
 
 function forecastText(forecast, speed) {
-  if (forecast.count === 0) return 'Elige cartas para ver la velocidad prevista.';
+  if (forecast.count === 0) return 'Velocidad prevista: —';
   if (forecast.isJammed) return 'Mano bloqueada: este turno no avanzas.';
   const jump = forecast.jumpCost > 0 ? ' · salto: 1 calor' : '';
   return 'Velocidad ' + speed + ' · curvas: ' + forecast.curveHeat + ' de calor' + jump;
@@ -20,11 +20,11 @@ function PlanActions({ state, me, gear, selected, busy, onPlan }) {
   const speed = forecast.stressCount ? forecast.minSpeed + '–' + forecast.maxSpeed : forecast.maxSpeed;
   const plural = gear === 1 ? '' : 's';
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-0.5">
       <p className="text-sm font-bold text-ivory">
-        Marcha {gear}: juegas {gear} carta{plural} ({selected.length}/{gear})
+        Marcha {gear} · Cartas {selected.length}/{gear}
       </p>
-      <p className="min-h-5 text-sm text-steel">{forecastText(forecast, speed)}</p>
+      <p className="text-xs leading-4 text-steel">{forecastText(forecast, speed)}</p>
       <ActionButton
         primary
         isReady
@@ -49,7 +49,7 @@ function reactButtons(me, turn) {
     buttons.push({
       type: 'coolGear',
       label: 'Enfriar por marcha',
-      hint: 'Devuelve hasta ' + (me.gear === 1 ? 3 : 1) + ' calor de tu mano al motor.',
+      hint: 'Devuelve hasta ' + (me.gear === 1 ? 3 : 1) + ' de calor.',
       reason: turn.gearCooled ? 'Ya lo usaste este turno.' : heatBlock,
     });
   }
@@ -57,30 +57,34 @@ function reactButtons(me, turn) {
     buttons.push({
       type: 'coolAdrenaline',
       label: 'Enfriar por adrenalina',
-      hint: 'Devuelve 1 calor de tu mano al motor.',
+      hint: 'Devuelve 1 de calor.',
       reason: turn.adrenalineCooled ? 'Ya lo usaste este turno.' : heatBlock,
     });
     buttons.push({
       type: 'adrenaline',
       label: 'Adrenalina +1',
-      hint: 'Avanzas 1 casilla y sumas 1 de velocidad.',
+      hint: '1 casilla y 1 de velocidad.',
       reason: turn.adrenalineUsed ? 'Ya la usaste este turno.' : '',
     });
   }
   buttons.push({
     type: 'boost',
     label: 'Impulso por 1 calor',
-    hint: 'Pagas 1 calor y revelas una carta básica extra.',
+    hint: 'Revela una carta básica extra.',
     reason: boostReason(me, turn),
   });
   return buttons;
 }
 
-function ReactActions({ me, turn, busy, onAction }) {
+function ReactActions({ state, me, busy, onAction }) {
+  const { turn } = state;
+  const curves = turnCurveHeat(state, me);
   return (
-    <div className="space-y-2">
-      <p className="text-sm font-bold text-ivory">Elige tus ajustes y termina la reacción.</p>
-      <div className="grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2">
+    <div className="space-y-1">
+      <p className={'text-sm font-bold ' + (curves.willSpin ? 'text-ember-glow' : 'text-ivory')}>
+        Velocidad {turn.speed} · Curvas: {curves.heat} de calor{curves.willSpin ? ' · Habrá trompo' : ''}
+      </p>
+      <div className="grid grid-cols-2 gap-1.5 [&>:last-child:nth-child(odd)]:col-span-2">
         {reactButtons(me, turn).map((button) => (
           <ActionButton
             key={button.type}
@@ -94,7 +98,6 @@ function ReactActions({ me, turn, busy, onAction }) {
       <ActionButton
         primary
         label="Terminar reacción"
-        hint="Sigue el rebufo y la revisión de curvas."
         disabledReason={busy ? SENDING : ''}
         onClick={() => onAction({ type: 'finishReact' })}
       />
@@ -113,8 +116,8 @@ function slipHint(state, me) {
 function SlipActions({ state, me, busy, onAction }) {
   const reason = busy ? SENDING : '';
   return (
-    <div className="space-y-2">
-      <p className="text-sm font-bold text-ivory">¿Aprovechas el rebufo?</p>
+    <div className="space-y-1">
+      <p className="text-sm font-bold">Velocidad {state.turn.speed}</p>
       <ActionButton
         primary
         label={'Usar rebufo +' + slipGain(state)}
@@ -124,7 +127,6 @@ function SlipActions({ state, me, busy, onAction }) {
       />
       <ActionButton
         label="No usar"
-        hint="Te quedas donde estás."
         disabledReason={reason}
         onClick={() => onAction({ type: 'slip', use: false })}
       />
@@ -140,8 +142,7 @@ function discardHint(count) {
 function DiscardActions({ selected, busy, onAction }) {
   const count = selected.length;
   return (
-    <div className="space-y-2">
-      <p className="text-sm font-bold text-ivory">Marca las cartas de velocidad que quieras descartar.</p>
+    <div className="space-y-1">
       <ActionButton
         primary
         label="Descartar y terminar turno"
@@ -159,7 +160,7 @@ export default function PhaseActions({ mode, state, me, gear, selected, busy, on
     return <PlanActions state={state} me={me} gear={gear} selected={selected} busy={busy} onPlan={onPlan} />;
   }
   if (mode === MODES.REACT) {
-    return <ReactActions me={me} turn={state.turn} busy={busy} onAction={onAction} />;
+    return <ReactActions state={state} me={me} busy={busy} onAction={onAction} />;
   }
   if (mode === MODES.SLIP) return <SlipActions state={state} me={me} busy={busy} onAction={onAction} />;
   if (mode === MODES.DISCARD) return <DiscardActions selected={selected} busy={busy} onAction={onAction} />;

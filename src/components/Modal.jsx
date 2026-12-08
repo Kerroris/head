@@ -13,7 +13,7 @@ const SURFACE = 'm-auto max-h-[90dvh] overflow-hidden rounded-xl border border-r
  * background. Mount it only while open; `onClose` runs on Esc, the X button and a backdrop click.
  * Focus returns to the element that opened it.
  */
-export default function Modal({ title, onClose, wide = false, children }) {
+export default function Modal({ title, onClose, wide = false, bottomOnMobile = false, children }) {
   const dialogRef = useRef(null);
   const titleId = useId();
 
@@ -37,7 +37,8 @@ export default function Modal({ title, onClose, wide = false, children }) {
       aria-labelledby={titleId}
       onClose={(event) => { if (!event.currentTarget.open) onClose(); }}
       onClick={handleBackdropClick}
-      className={(wide ? WIDE : NARROW) + SURFACE}
+      className={(wide ? WIDE : NARROW) + SURFACE
+        + (bottomOnMobile ? ' max-lg:mb-0 max-lg:w-full max-lg:rounded-b-none' : '')}
     >
       <motion.div
         initial={{ opacity: 0, y: 16 }}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Board from '../board/Board.jsx';
 import { TEAM_COLORS } from '../board/palette.js';
 import Cockpit from '../components/Cockpit.jsx';
@@ -12,18 +12,6 @@ import ResultsScreen from './ResultsScreen.jsx';
 
 const CELEBRATION_MS = 2500;
 
-// Phones: one column (board, then the cockpit pieces ordered by Cockpit). Desktop: the board and the
-// hand on the left, the cockpit on the right, filling the row App gives it below the header; the board
-// shrinks to fit and only the side column scrolls.
-const ROOT = 'on-dark relative mx-auto flex w-full max-w-[1760px] flex-col gap-3 p-3 text-ivory '
-  + 'lg:grid lg:h-full lg:gap-x-3 lg:gap-y-2 lg:overflow-hidden '
-  + 'lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_25rem] ';
-const GRID = "lg:grid-rows-[minmax(0,1fr)_auto] lg:[grid-template-areas:'board_side'_'hand_action'] ";
-const GRID_WITH_NOTICE = 'lg:grid-rows-[auto_minmax(0,1fr)_auto] '
-  + "lg:[grid-template-areas:'notice_notice'_'board_side'_'hand_action'] ";
-// The board box sizes itself from its aspect ratio; on desktop it must take the height of its row.
-const BOARD_SLOT = 'order-1 min-w-0 lg:min-h-0 lg:[grid-area:board] lg:[&>div]:!h-full lg:[&>div]:!max-h-none';
-const FINISH_PANEL = 'order-2 border border-brass bg-gunmetal p-5 text-center lg:[grid-area:side]';
 // Hidden until it receives keyboard focus; a translate alone left it visible over the header on phones.
 const SKIP_LINK = 'sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 '
   + 'focus:inline-flex focus:min-h-11 focus:items-center bg-ivory px-3 py-2 font-bold text-oil';
@@ -32,17 +20,18 @@ const SKIP_LINK = 'sr-only focus:not-sr-only focus:absolute focus:left-3 focus:t
 function announcement(state, me) {
   const turn = state.active === null ? '' : '. Turno de ' + state.players[state.active].name;
   const danger = me.engine <= 1 && state.phase !== 'finished' ? '. Motor con ' + me.engine + ' de calor' : '';
-  return PHASE_NAMES[state.phase] + ', ronda ' + state.round + turn + danger;
+  const arrived = state.players.filter((player) => player.finish !== null)
+    .sort((a, b) => a.finish - b.finish);
+  const finish = arrived.length ? '. Llegada: ' + arrived.map((player) => player.name).join(', ') : '';
+  return PHASE_NAMES[state.phase] + ', ronda ' + state.round + turn + danger + finish;
 }
 
-/**
- * Race layout: the board and the hand on the left (board on top on phones), the cockpit with the
- * standings and the action bar on the right. `race` is the shared session object (state, meId, busy, error, actions, exit). When the last car
- * finishes the board stays for a moment (confetti, last moves) before the results appear.
- */
+// Keep the board visible briefly for the final moves and celebration.
 export default function RaceScreen({ race }) {
   const { state, meId } = race;
   const reducedMotion = usePrefersReducedMotion();
+  const boardRef = useRef(null);
+  const finishCount = state.players.filter((player) => player.finish !== null).length;
   const isFinished = state.phase === 'finished';
   // A race that is already over when the screen opens goes straight to the results.
   const [showResults, setShowResults] = useState(isFinished);
@@ -86,6 +75,11 @@ export default function RaceScreen({ race }) {
     };
   }, [isFinished, reducedMotion]);
 
+  // The finish strip stays readable on the board. RaceScreen announces arrivals with the phase.
+  useLayoutEffect(() => {
+    if (finishCount) boardRef.current?.querySelector('[aria-label="Llegada"] ol')?.setAttribute('aria-live', 'off');
+  }, [finishCount, state.track, showResults]);
+
   if (isFinished && showResults) {
     return <ResultsScreen state={state} meId={meId} isHotSeat={race.isHotSeat} onNewRace={race.exit} />;
   }
@@ -97,20 +91,25 @@ export default function RaceScreen({ race }) {
   const hasNotice = Boolean(race.isReconnecting || race.error);
 
   return (
-    <div className={ROOT + (hasNotice ? GRID_WITH_NOTICE : GRID)}>
-      {!isFinished && <a href="#mis-controles" className={SKIP_LINK}>Ir a mis controles</a>}
+    <div className="race-screen on-dark">
+      {!isFinished && (
+        <>
+          <a href="#mis-controles" className={SKIP_LINK + ' lg:hidden lg:focus:hidden'}>Ir a mis controles</a>
+          <a href="#mis-controles-escritorio" className={SKIP_LINK + ' hidden lg:focus:inline-flex lg:block'}>Ir a mis controles</a>
+        </>
+      )}
       <p aria-live="polite" className="sr-only">{announcement(state, me)}</p>
       {hasNotice && (
-        <div className="order-first space-y-2 lg:[grid-area:notice]">
+        <div className="race-notice space-y-1">
           {race.isReconnecting && <Notice>Conexión interrumpida. Reintentando…</Notice>}
           {race.error && <Notice tone="error" onDismiss={race.dismissError}>{race.error}</Notice>}
         </div>
       )}
-      <section aria-label={'Tablero de ' + track.name} className={BOARD_SLOT}>
+      <section aria-label={'Tablero de ' + track.name} ref={boardRef} className="race-board min-h-0 min-w-0">
         <Board state={state} tracks={Motor.tracks} meId={meId} palette={TEAM_COLORS} />
       </section>
       {isFinished ? (
-        <div role="status" className={FINISH_PANEL}>
+        <div className="race-side rounded-md border border-brass bg-gunmetal p-3 text-center">
           <h2 className="display text-3xl">¡Bandera a cuadros!</h2>
           <p className="mt-1 text-sm font-semibold">Todos cruzaron la meta. Calculando el podio…</p>
         </div>
@@ -125,7 +124,7 @@ export default function RaceScreen({ race }) {
           onAction={race.submitAction}
           raceId={race.raceId}
         >
-          <Standings state={state} meId={meId} isHotSeat={race.isHotSeat} />
+          <Standings state={state} meId={meId} />
         </Cockpit>
       )}
     </div>

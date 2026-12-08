@@ -2,34 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import useCardSelection from '../hooks/useCardSelection.js';
 import Motor from '../lib/motor.js';
-import { slipGain } from '../lib/gameModes.js';
-import { heatInHand, pendingPlayers } from '../lib/race.js';
+import { heatInHand, rankPlayers } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
 import EngineMeter from './EngineMeter.jsx';
 import GearShifter from './GearShifter.jsx';
 import Hand from './Hand.jsx';
 import PhaseActions from './PhaseActions.jsx';
 import PhaseBanner from './PhaseBanner.jsx';
-import PilotStats from './PilotStats.jsx';
-import TurnFeed from './TurnFeed.jsx';
+import RaceDetails from './race/RaceDetails.jsx';
 
-// RaceScreen's grid holds the pieces of the cockpit directly (this component renders `contents`):
-//  - desktop: the side column scrolls, the hand sits under the board and the action bar under the side column;
-//  - phones: one column ordered banner, feed, dock, gauges. While cards must be chosen (planning,
-//    discarding) the dock goes last and sticks to the bottom of the screen; the reaction buttons are
-//    too tall to stay pinned.
-const SIDE = 'flex min-w-0 flex-col gap-3 max-lg:contents lg:relative lg:min-h-0 lg:[grid-area:side] '
-  + 'lg:overflow-y-auto lg:pr-1';
-const PANEL = 'border border-rivet bg-carbon p-3';
-const DOCK = 'flex flex-col lg:contents ';
-const DOCK_PINNED = 'max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:order-last max-lg:-mx-3 max-lg:-mb-3 '
-  + 'max-lg:shadow-[0_-8px_16px_rgb(0_0_0/0.5)]';
-const DOCK_FLOW = 'max-lg:order-4';
-// --card-w sets the width of the hand's cards for each size.
-const HAND_TRAY = 'min-w-0 border-t-2 border-rosso bg-gunmetal [--card-w:72px] sm:[--card-w:84px] '
-  + 'lg:border lg:border-rivet lg:[--card-w:92px] lg:[grid-area:hand] lg:[@media(max-height:780px)]:[--card-w:76px]';
-const ACTION_BAR = 'empty:hidden border-t border-rivet bg-carbon px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 '
-  + 'lg:[grid-area:action] lg:border lg:pb-3';
 const HEAT_REASON = 'El calor no se juega: se recupera enfriando.';
 const DISCARD_REASON = 'Solo se descartan cartas de velocidad.';
 const FLY_OUT_MS = 280;
@@ -38,8 +19,7 @@ const countOf = (hand, type) => (hand || []).filter((card) => card.type === type
 
 /**
  * The viewer's control panel for one phase. It owns the draft (chosen gear and cards), so the race
- * screen remounts it with a new `key` whenever the round, phase or acting car changes. `children`
- * (the standings) go at the end of the side column.
+ * screen remounts it with a new `key` whenever the round, phase or acting car changes.
  */
 export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceId, children }) {
   const [gear, setGear] = useState(me.gear);
@@ -49,8 +29,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
   const timer = useRef(0);
   const isPlanning = mode === MODES.PLAN;
   const isDiscarding = mode === MODES.DISCARD;
-  // On phones the reaction buttons need the room: the hand is only a reference then.
-  const isReacting = mode === MODES.REACT || mode === MODES.SLIP;
+  const showHand = mode !== MODES.REACT && mode !== MODES.SLIP;
   const isJammed = isPlanning && Motor.blocked(me, gear);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -79,45 +58,59 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
       if (!(await onAction(action))) setLeaving([]);
     }, FLY_OUT_MS);
   };
-  const bannerContext = {
-    active: state.active === null ? null : state.players[state.active],
-    pending: pendingPlayers(state),
-    isJammed,
-    slip: slipGain(state),
-  };
+  const position = rankPlayers(state).findIndex((player) => player.id === me.id) + 1;
+  const shifter = (
+    <GearShifter
+      currentGear={me.gear}
+      chosenGear={gear}
+      engineHeat={me.engine}
+      interactive={isPlanning}
+      onSelect={handleGear}
+    />
+  );
+  const actions = (
+    <PhaseActions
+      mode={mode}
+      state={state}
+      me={me}
+      gear={gear}
+      selected={selected}
+      busy={busy || leaving.length > 0}
+      onPlan={onPlan}
+      onAction={handleAction}
+    />
+  );
 
   return (
-    <div className="contents">
-      <div className={SIDE}>
-        <div className="max-lg:order-2"><PhaseBanner state={state} mode={mode} context={bannerContext} /></div>
-        <div className="empty:hidden max-lg:order-3"><TurnFeed state={state} me={me} mode={mode} raceId={raceId} /></div>
+    <>
+      <aside className="race-side flex min-h-0 min-w-0 flex-col gap-1.5 lg:gap-2" aria-label="Estado de carrera">
+        <section className="rounded-md border border-rivet border-l-rosso-bright bg-carbon px-2 py-1 lg:px-2 lg:py-1.5">
+          <PhaseBanner state={state} mode={mode} me={me} position={position} isJammed={isJammed} />
+        </section>
         <section
-          id="mis-controles"
+          id="mis-controles-escritorio"
           tabIndex={-1}
           aria-label="Cabina"
-          className={PANEL + ' space-y-3 max-lg:order-5'}
+          className="hidden shrink-0 space-y-1 rounded-md border border-rivet bg-carbon p-2 lg:block"
         >
-          <EngineMeter
-            engine={me.engine}
-            total={me.heatTotal}
-            handHeat={heatInHand(me)}
-            handStress={countOf(me.hand, 'stress')}
-          />
-          <GearShifter
-            currentGear={me.gear}
-            chosenGear={isPlanning ? gear : me.gear}
-            engineHeat={me.engine}
-            interactive={isPlanning}
-            onSelect={handleGear}
-          />
+          <EngineMeter engine={me.engine} total={me.heatTotal} handHeat={heatInHand(me)}
+            handStress={countOf(me.hand, 'stress')} />
+          {shifter}
         </section>
-        <div className="max-lg:order-6">{children}</div>
-        <section aria-label="Tu coche" className={PANEL + ' max-lg:order-7'}>
-          <PilotStats state={state} me={me} />
+        <RaceDetails state={state} me={me} mode={mode} raceId={raceId} />
+        <section aria-labelledby="race-standings-title" className="hidden min-h-0 flex-col gap-1 lg:flex">
+          <h2 id="race-standings-title" className="display text-sm text-steel">Clasificación</h2>
+          <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
         </section>
-      </div>
-      <div className={DOCK + (isPlanning || isDiscarding ? DOCK_PINNED : DOCK_FLOW)}>
-        <section aria-label="Tu mano" className={HAND_TRAY + (isReacting ? ' max-lg:hidden' : '')}>
+      </aside>
+      <section
+        id="mis-controles"
+        tabIndex={-1}
+        aria-label="Controles de turno"
+        className="race-dock min-w-0 rounded-md border border-rivet bg-carbon"
+      >
+        {isPlanning && <div className="px-2 pt-2 lg:hidden">{shifter}</div>}
+        <section aria-label="Cartas en mano" className={'race-hand min-w-0 bg-gunmetal ' + (showHand ? '' : 'max-lg:hidden')}>
           <Hand
             hand={me.hand || []}
             selected={selected}
@@ -127,19 +120,8 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
             onToggle={(index) => toggle(index, isPlanning ? gear : Infinity)}
           />
         </section>
-        <div className={ACTION_BAR}>
-          <PhaseActions
-            mode={mode}
-            state={state}
-            me={me}
-            gear={gear}
-            selected={selected}
-            busy={busy || leaving.length > 0}
-            onPlan={onPlan}
-            onAction={handleAction}
-          />
-        </div>
-      </div>
-    </div>
+        <div className="race-actions min-w-0 px-2 py-1.5 empty:hidden lg:p-2">{actions}</div>
+      </section>
+    </>
   );
 }
