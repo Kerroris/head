@@ -107,7 +107,7 @@ try {
   assert.doesNotMatch(localSdp('v=0\r\na=candidate:1 1 udp 12 192.168.1.20 5000 typ host\r\n' +
     'a=candidate:2 1 udp 12 203.0.113.20 5001 typ srflx\r\n'), /203\.0\.113/);
   const nearby = await guest.discoverPeerRooms();
-  assert.deepEqual(nearby, [{ code, host: 'Anfitrión', seats: 1, capacity: 2 }]);
+  assert.deepEqual(nearby, [{ code, host: 'Anfitrión', seats: 1, capacity: 2, status: 'lobby', available: 1 }]);
   assert.deepEqual(await network.run('another-network', () => guest.discoverPeerRooms()), []);
   const chosenCode = nearby[0].code;
   await assert.rejects(guest.joinPeerRoom({ code: chosenCode, name: 'Invitado', team: 0 }), (error) => error.takenTeams.includes(0));
@@ -155,8 +155,11 @@ try {
 }
 
 const nextHost = await host.createPeerRoom({ name: 'Anfitrión', track: 0, count: 2, laps: 1, pace: 'mediano' });
+const replacement = await import('./src/lib/lan-peer.js?role=replacement');
 try {
   const nextGuest = await guest.joinPeerRoom({ code: nextHost.code, name: 'Invitado' });
+  await guest.peerRoomRequest(nextGuest, 'act', { type: 'ready', ready: true });
+  assert.equal((await host.peerRoomRequest(nextHost, 'view')).seats[1].ready, true);
   const start = await host.peerRoomRequest(nextHost, 'act', { type: 'start' });
   assert.equal(start.clock.deadline - start.serverNow, 60_000);
   await host.peerRoomRequest(nextHost, 'act', { type: 'leave' });
@@ -169,8 +172,16 @@ try {
   });
   assert.equal(view.state.active, 1);
   assert.equal(view.clock.deadline - view.serverNow, 30_000);
-  console.log('OK la IA releva al anfitrión LAN y el invitado puede seguir jugando con el tiempo elegido.');
+  const races = await replacement.discoverPeerRooms();
+  assert(races.some((listed) => listed.code === nextHost.code && listed.status === 'racing' && listed.available === 1));
+  const late = await replacement.joinPeerRoom({ code: nextHost.code, name: 'Relevo' });
+  assert.equal(late.me, 0);
+  assert.equal(late.state.players[late.me].human, true);
+  assert.equal(late.state.players[late.me].name, 'Relevo');
+  assert.equal(late.state.players[late.me].pos, view.state.players[late.me].pos);
+  console.log('OK Listo y relevo por IA en LAN, con ingreso a la carrera en curso.');
 } finally {
   host.closePeerRoom(nextHost.code);
   guest.closePeerRoom(nextHost.code);
+  replacement.closePeerRoom(nextHost.code);
 }

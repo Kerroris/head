@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, Crown, LogOut, Play } from 'lucide-react';
+import { Check, Copy, Crown, LogOut, Play } from 'lucide-react';
 import Notice from '../components/Notice.jsx';
 import ColorPicker from '../components/ColorPicker.jsx';
 import PilotBadge from '../components/PilotBadge.jsx';
@@ -82,7 +82,12 @@ function SeatRow({ seat, canTransfer, busy, onTransfer }) {
       <TeamCar id={seat.id} team={teamOf(seat)} width={72} decorative className="hidden min-[360px]:block" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{seat.name}</span>
-        <span className="block text-xs capitalize text-steel">{teamCarName(teamOf(seat))}</span>
+        <span className="flex flex-wrap items-center gap-x-2 text-xs">
+          <span className="capitalize text-steel">{teamCarName(teamOf(seat))}</span>
+          <span className={'font-bold ' + (seat.ready ? 'text-signal' : 'text-steel')}>
+            {seat.ready ? 'Listo' : 'Pendiente'}
+          </span>
+        </span>
         {seat.id === HOST_SEAT && (
           <span className="eyebrow inline-flex items-center gap-1 text-brass-light">
             <Crown aria-hidden="true" className="h-3.5 w-3.5" />Anfitrión
@@ -114,6 +119,7 @@ export default function LobbyScreen({ room }) {
   const { view, busy, error, credentials } = room;
   const seats = Array.from({ length: view.count }, (_, index) => view.seats[index] || null);
   const mine = view.seats.find((seat) => seat.id === view.me);
+  const readyCount = view.seats.filter((seat) => seat.ready).length;
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 p-4 py-8">
@@ -129,7 +135,12 @@ export default function LobbyScreen({ room }) {
       {error && <Notice tone="error" onDismiss={room.dismissError}>{error}</Notice>}
       <section aria-label="Pilotos" className="space-y-2">
         <h2 className="display text-2xl text-ivory">Pilotos ({view.seats.length} de {view.count})</h2>
-        <p className="text-sm font-semibold text-steel">Modo: {gameMode(view.mode).name}</p>
+        <div className="flex flex-wrap justify-between gap-2 text-sm font-semibold">
+          <p className="text-steel">Modo: {gameMode(view.mode).name}</p>
+          <p className={readyCount === view.seats.length ? 'text-signal' : 'text-steel'}>
+            {readyCount === view.seats.length ? 'Todos listos' : `${readyCount} de ${view.seats.length} listos`}
+          </p>
+        </div>
         <ul className="space-y-2" aria-live="polite">
           {seats.map((seat, index) => (
             <SeatRow
@@ -147,6 +158,12 @@ export default function LobbyScreen({ room }) {
           onChange={room.changeTeam} taken={view.seats.filter((seat) => seat !== mine).map(teamOf)} />
       )}
       <div className="flex flex-wrap gap-3">
+        {mine && (
+          <button type="button" aria-pressed={Boolean(mine.ready)} disabled={busy}
+            className="btn aria-pressed:border-signal aria-pressed:text-signal" onClick={() => room.setReady(!mine.ready)}>
+            <Check aria-hidden="true" className="h-4 w-4" />Listo
+          </button>
+        )}
         {view.host ? (
           <button type="button" disabled={busy} onClick={room.start} className="btn btn-primary">
             <Play aria-hidden="true" className="h-4 w-4" />Iniciar carrera
