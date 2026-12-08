@@ -20,6 +20,8 @@ El sitio usa internet para cargar el juego y conectar los navegadores. Las jugad
 
 Si un jugador elige **Salir** durante la carrera, la IA toma su coche. Si sale el anfitrión de una partida en el navegador, su pestaña debe seguir abierta para que los demás puedan continuar.
 
+Al crear la partida, elige **Tiempo**. **Corto** da 30 s para planear y 15 s para resolver el turno. **Mediano** da 60 s y 30 s. **Por turnos** espera a que cada piloto termine. Si se acaba el tiempo, la IA completa lo que falte y el piloto vuelve a jugar en su próximo turno.
+
 ### Hospedar sin internet
 
 Si necesitas abrir el juego en una red sin internet, puedes servirlo desde una computadora con el proyecto compilado.

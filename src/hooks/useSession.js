@@ -26,6 +26,7 @@ function roomRace(room) {
     raceId: room.credentials.mode + '-' + view.code,
     isReconnecting: room.connection === 'retrying',
     isHotSeat: false,
+    deadline: view.deadline ?? null,
   };
 }
 
@@ -42,6 +43,7 @@ function localRace(local) {
     roomCode: '',
     raceId: 'local-' + local.raceId,
     isReconnecting: false,
+    deadline: local.deadline,
     // Several people share this device, so "tú" would be wrong for everyone but the one holding it.
     isHotSeat: local.game.players.filter((player) => player.human).length > 1,
   };
@@ -68,7 +70,7 @@ export default function useSession() {
     setInvite(null);
   }, []);
   const room = useRoom(invite, dismissInvite);
-  const local = useLocalGame();
+  const local = useLocalGame(!room.credentials && !invite);
   const screen = pickScreen(room, local, invite);
   let race = null;
   if (screen === SCREENS.RACE || screen === SCREENS.CURTAIN) {

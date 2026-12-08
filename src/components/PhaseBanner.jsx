@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { gameMode } from '../lib/gameModes.js';
 import { PHASE_NAMES, resolutionLabel } from '../lib/race.js';
 import { MODES } from '../lib/turnMode.js';
@@ -11,32 +12,66 @@ const INSTRUCTIONS = {
   [MODES.OUT]: 'Cruzaste la meta. Sigue la carrera.',
 };
 
-export default function PhaseBanner({ state, mode, me, position, isJammed }) {
+function TurnCountdown({ deadline }) {
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    let timer;
+    function tick() {
+      const current = Date.now();
+      const remaining = deadline - current;
+      setNow(current);
+      if (remaining > 0) timer = window.setTimeout(tick, Math.ceil(remaining % 1000 || 1000));
+    }
+    tick();
+    return () => window.clearTimeout(timer);
+  }, [deadline]);
+
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const display = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  const tone = seconds <= 5 ? 'text-ember-glow' : 'text-brass-light';
+  return (
+    <span role="timer" aria-label={`${seconds} segundos restantes`} aria-live="off"
+      className={`tabular inline-flex h-4 shrink-0 items-center rounded bg-gunmetal px-1 text-xs font-bold ${tone}`}>
+      {display}
+    </span>
+  );
+}
+
+/** Presents the current phase and the authority's deadline within the existing status row. */
+export default function PhaseBanner({ state, mode, me, position, isJammed, deadline }) {
   const active = state.players[state.active];
   const resolution = resolutionLabel(state, me.id);
   const instruction = isJammed
     ? 'Mano bloqueada: completa la jugada con calor.'
     : INSTRUCTIONS[mode] || (active ? 'Turno de ' + active.name : 'Se resuelve la ronda.');
   const phase = PHASE_NAMES[state.phase] + ' · Ronda ' + state.round;
+  const modeName = gameMode(state.mode).name;
   const heat = 'Calor ' + me.engine + '/' + me.heatTotal + ' · ' + position + '.º';
   const compactText = [phase, resolution, heat, instruction].filter(Boolean).join(' · ');
+  const isTimed = Number.isFinite(deadline);
+
   return (
     <div className="min-w-0">
-      <p className="race-phase-compact hidden truncate text-xs font-bold text-brass-light" title={compactText}>
-        {compactText}
-      </p>
-      <div className="race-phase-full flex items-center justify-between gap-x-2 text-xs font-bold leading-4">
-        <p className="min-w-0 text-brass-light">
-          {resolution || (
-            <>
-              {phase}
-              <span className="hidden lg:inline"> · {gameMode(state.mode).name}</span>
-            </>
-          )}
+      <div className="flex min-w-0 items-start gap-2">
+        <p className="race-phase-compact hidden flex-1 truncate text-xs font-bold text-brass-light" title={compactText}>
+          {compactText}
         </p>
-        <p className={'shrink-0 lg:hidden ' + (me.engine <= 1 ? 'text-ember-glow' : '')}>
-          {heat}
-        </p>
+        <div className="race-phase-full flex min-w-0 flex-1 items-center justify-between gap-2 text-xs font-bold leading-4">
+          <p className={'min-w-0 text-brass-light' + (isTimed ? ' truncate' : '')}
+            title={isTimed ? (resolution || `${phase} · ${modeName}`) : undefined}>
+            {resolution || (
+              <>
+                {phase}
+                <span className="hidden lg:inline"> · {modeName}</span>
+              </>
+            )}
+          </p>
+          <p className={'shrink-0 lg:hidden ' + (me.engine <= 1 ? 'text-ember-glow' : '')}>
+            {heat}
+          </p>
+        </div>
+        {isTimed && <TurnCountdown deadline={deadline} />}
       </div>
       <p className="race-phase-full mt-0.5 text-xs leading-4 text-ivory">
         {resolution && <>{PHASE_NAMES[state.phase]} · </>}

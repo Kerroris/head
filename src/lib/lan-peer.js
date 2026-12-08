@@ -1,12 +1,13 @@
 import '../../engine.js';
 import '../../lib/errors.js';
+import '../../lib/race-clock.js';
 import '../../lib/memory-store.js';
 import '../../lib/room-service.js';
 import { ApiError, request } from './api.js';
 import { connectChannel, describe, lanError, localSdp, newPeer, serveChannel, waitForChannel } from './lan-channel.js';
 
-const { Motor, KillEngineErrors, KillEngineMemoryStore, KillEngineRoomService } = globalThis;
-const { createRoomService, joinableRoom, TTL } = KillEngineRoomService(Motor, KillEngineErrors);
+const { Motor, KillEngineErrors, KillEngineClock, KillEngineMemoryStore, KillEngineRoomService } = globalThis;
+const { createRoomService, joinableRoom, TTL } = KillEngineRoomService(Motor, KillEngineErrors, KillEngineClock);
 const createMemoryStore = KillEngineMemoryStore(KillEngineErrors.fail);
 
 const HOST_KEY = 'kill-engine-lan-host';

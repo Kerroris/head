@@ -35,7 +35,9 @@ const countOf = (hand, type) => (hand || []).filter((card) => card.type === type
  * The viewer's control panel for one phase. It owns the draft (chosen gear and cards), so the race
  * screen remounts it with a new `key` whenever the round, phase or acting car changes.
  */
-export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceId, isHotSeat, raceStatusSlot, children }) {
+export default function Cockpit({
+  state, me, mode, busy, onPlan, onAction, raceId, isHotSeat, raceStatusSlot, deadline, children,
+}) {
   const [gear, setGear] = useState(me.gear);
   const raceAudio = useContext(RaceAudioContext);
   const [leaving, setLeaving] = useState([]);
@@ -81,10 +83,10 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
     }
     return accepted;
   };
-  // The discarded cards fly out first, then the action is sent.
+  // Timed actions reach the authority before any discard animation.
   const handleAction = (action) => {
     if (leaving.length) return;
-    if (action.type !== 'discard' || !selected.length || reducedMotion) {
+    if (action.type !== 'discard' || !selected.length || reducedMotion || Number.isFinite(deadline)) {
       submitAction(action);
       return;
     }
@@ -120,7 +122,7 @@ export default function Cockpit({ state, me, mode, busy, onPlan, onAction, raceI
   const status = (
     <aside className="race-side flex min-h-0 min-w-0 flex-col gap-1.5 lg:gap-2" aria-label="Estado de carrera">
       <section className="race-phase rounded-md border border-rivet border-l-rosso-bright bg-carbon px-2 py-1 lg:px-2 lg:py-1.5">
-        <PhaseBanner state={state} mode={mode} me={me} position={position} isJammed={isJammed} />
+        <PhaseBanner state={state} mode={mode} me={me} position={position} isJammed={isJammed} deadline={deadline} />
       </section>
       <section
         aria-label="Cabina"

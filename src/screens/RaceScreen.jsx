@@ -96,6 +96,7 @@ export default function RaceScreen({ race, raceStatusSlot }) {
       ) : (
         <Cockpit
           key={draftKey}
+          deadline={race.deadline}
           raceStatusSlot={raceStatusSlot}
           state={state}
           me={me}
