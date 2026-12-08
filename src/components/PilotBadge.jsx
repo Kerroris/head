@@ -1,13 +1,22 @@
-import { readableInk, teamColor } from '../board/palette.js';
+import { teamColor } from '../board/palette.js';
 
-/** Round badge with the pilot's team colour and car number (id + 1). */
+/**
+ * Round badge (roundel) with the car number (id + 1). The number is always ivory on gunmetal, so it
+ * reads at 4.5:1 whatever the team colour; the colour shows as a thick ring and an inner band.
+ */
 export default function PilotBadge({ id, size = 28 }) {
   const color = teamColor(id);
   return (
     <span
       aria-hidden="true"
-      style={{ background: color, color: readableInk(color), width: size, height: size }}
-      className="inline-grid shrink-0 place-items-center rounded-full border-2 border-ink text-xs font-black"
+      style={{
+        borderColor: color,
+        width: size,
+        height: size,
+        fontSize: size * 0.46,
+        boxShadow: 'inset 0 0 0 2px var(--color-gunmetal), inset 0 -' + Math.max(3, size * 0.12) + 'px 0 0 ' + color,
+      }}
+      className="display inline-grid shrink-0 place-items-center rounded-full border-[3px] bg-gunmetal leading-none text-ivory"
     >
       {id + 1}
     </span>

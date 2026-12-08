@@ -1,29 +1,29 @@
 import { memo, useMemo } from 'react';
 import { cornerMarks, offsetPoint, trackMetrics } from './geometry';
 import { gridSlots, spaceLabels, spaceTicks, startLine } from './trackShapes';
+import { ASPHALT, ASPHALT_SHEEN, BRASS, IVORY, OIL, ROSSO } from './palette';
 
-const INK = '#20272d';
-const PAPER = '#f7f0dc';
-const SERIF = "Georgia, 'Times New Roman', serif";
+const DISPLAY_FONT = { fontFamily: 'var(--font-display)' };
 
 function Road({ track, unit, width }) {
   const hasImage = Boolean(track.image);
   const road = { d: track.path, fill: 'none', strokeLinejoin: 'round' };
   return (
     <>
-      <path {...road} stroke={INK} strokeWidth={width * 1.5} opacity="0.22" />
-      <path {...road} stroke="#c8382c" strokeWidth={width * 1.26} opacity={hasImage ? 0.8 : 1} />
+      <path {...road} stroke={OIL} strokeWidth={width * 1.5} opacity="0.4" />
+      <path {...road} stroke={ROSSO} strokeWidth={width * 1.26} opacity={hasImage ? 0.8 : 1} />
       <path
         {...road}
-        stroke={PAPER}
+        stroke={IVORY}
         strokeWidth={width * 1.26}
         strokeDasharray={`${12 * unit} ${12 * unit}`}
         opacity={hasImage ? 0.8 : 1}
       />
-      <path {...road} stroke="#3a4144" strokeWidth={width} opacity={hasImage ? 0.62 : 1} />
+      <path {...road} stroke={ASPHALT} strokeWidth={width} opacity={hasImage ? 0.7 : 1} />
+      <path {...road} stroke={ASPHALT_SHEEN} strokeWidth={width * 0.45} opacity="0.35" />
       <path
         {...road}
-        stroke={PAPER}
+        stroke={IVORY}
         strokeWidth={1.6 * unit}
         strokeDasharray={`${6 * unit} ${9 * unit}`}
         opacity="0.4"
@@ -40,16 +40,16 @@ function CornerBadge({ mark, unit, width, light }) {
   const radius = (light ? 14 : 21) * unit;
   return (
     <g>
-      {!light && <line x1={near.x} y1={near.y} x2={edge.x} y2={edge.y} stroke="#f2c24b" strokeWidth={5 * unit} />}
-      <circle cx={badge.x} cy={badge.y} r={radius} fill={PAPER} stroke="#c8382c" strokeWidth={5.5 * unit} />
+      {!light && <line x1={near.x} y1={near.y} x2={edge.x} y2={edge.y} stroke={BRASS} strokeWidth={5 * unit} />}
+      <circle cx={badge.x} cy={badge.y} r={radius} fill={ROSSO} stroke={BRASS} strokeWidth={4.5 * unit} />
       <text
         x={badge.x}
         y={badge.y + (light ? 5.2 : 7.5) * unit}
         textAnchor="middle"
-        fontFamily={SERIF}
+        style={DISPLAY_FONT}
         fontSize={(light ? 15 : 22) * unit}
         fontWeight="800"
-        fill={INK}
+        fill={IVORY}
       >
         {mark.limit}
         <title>{`Curva en la casilla ${mark.at}: límite de velocidad ${mark.limit}`}</title>
@@ -68,7 +68,7 @@ function StartLine({ line, unit }) {
           y={-line.cell / 2}
           width={line.cell}
           height={line.cell}
-          fill={cell.isDark ? INK : PAPER}
+          fill={cell.isDark ? OIL : IVORY}
           transform={`translate(${cell.x} ${cell.y}) rotate(${line.angle})`}
         />
       ))}
@@ -76,12 +76,12 @@ function StartLine({ line, unit }) {
         x={line.label.x}
         y={line.label.y}
         textAnchor="middle"
-        fontFamily={SERIF}
+        style={DISPLAY_FONT}
         fontSize={15 * unit}
         fontWeight="800"
         letterSpacing={2 * unit}
-        fill={INK}
-        stroke={PAPER}
+        fill={IVORY}
+        stroke={OIL}
         strokeWidth={4 * unit}
         paintOrder="stroke"
       >
@@ -108,7 +108,7 @@ function TrackLayer({ track }) {
   return (
     <g role="group" aria-label="Pista, curvas y línea de meta">
       {!hasImage && <Road track={track} unit={unit} width={width} />}
-      {!hasImage && <path d={shapes.ticks} stroke={PAPER} strokeWidth={unit} opacity="0.3" fill="none" />}
+      {!hasImage && <path d={shapes.ticks} stroke={IVORY} strokeWidth={unit} opacity="0.3" fill="none" />}
       {!hasImage && shapes.slots.map((slot) => (
         <rect
           key={slot.key}
@@ -118,7 +118,7 @@ function TrackLayer({ track }) {
           height={19 * unit}
           rx={2 * unit}
           fill="none"
-          stroke={PAPER}
+          stroke={IVORY}
           strokeWidth={1.8 * unit}
           opacity="0.75"
           transform={`translate(${slot.x} ${slot.y}) rotate(${slot.angle})`}
@@ -133,8 +133,8 @@ function TrackLayer({ track }) {
           textAnchor="middle"
           fontSize={13 * unit}
           fontWeight="800"
-          fill={INK}
-          stroke={PAPER}
+          fill={IVORY}
+          stroke={OIL}
           strokeWidth={4 * unit}
           paintOrder="stroke"
         >

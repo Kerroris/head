@@ -12,8 +12,9 @@ const SKIDS = 36;
 const SKID_SECONDS = 6;
 const MAX_DEFERRED = 12;
 
-const SPARK_COLORS = ['#ffd75a', '#ff9a2e', '#fff3c2'];
-const CHEQUER_COLORS = ['#19150f', '#f4ecd6'];
+const SPARK_COLORS = ['#ffb347', '#ff7a1a', '#ffd9a0'];
+const EXHAUST_COLOR = '#ff7a1a';
+const CHEQUER_COLORS = ['#0d0c0b', '#efe7d6'];
 
 const random = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -55,7 +56,7 @@ export function createParticles(layer, { unit = 1 } = {}) {
   const dots = makePool(layer, 'circle', DOTS, {});
   const confetti = makePool(layer, 'rect', CONFETTI, {});
   const streaks = makePool(layer, 'line', STREAKS, { 'stroke-linecap': 'round' });
-  const skids = makePool(layer, 'line', SKIDS, { 'stroke-linecap': 'round', stroke: '#19150f' });
+  const skids = makePool(layer, 'line', SKIDS, { 'stroke-linecap': 'round', stroke: '#000' });
   const pools = [dots, confetti, streaks, skids];
   const timers = new Set();
   const deferred = [];
@@ -125,7 +126,7 @@ export function createParticles(layer, { unit = 1 } = {}) {
       if (!p.alive) continue;
       p.age += dt;
       if (p.age >= p.life) { hide(p); continue; }
-      p.node.setAttribute('opacity', (0.42 * (1 - p.age / p.life)).toFixed(3));
+      p.node.setAttribute('opacity', (0.75 * (1 - p.age / p.life)).toFixed(3));
     }
   }
 
@@ -162,7 +163,7 @@ export function createParticles(layer, { unit = 1 } = {}) {
     const speed = random(14, 40) * unit;
     dot(x, y, {
       life: random(0.5, 0.8), vx: Math.cos(back) * speed, vy: Math.sin(back) * speed, drag: 1.2,
-      r0: 1.8, r1: random(5.5, 8), o0: 0.5, color: '#e9e2cb',
+      r0: 1.8, r1: random(5.5, 8), o0: 0.5, color: EXHAUST_COLOR,
     });
   }
 
@@ -183,7 +184,7 @@ export function createParticles(layer, { unit = 1 } = {}) {
       const speed = random(6, 30) * unit;
       dot(x + random(-4, 4) * unit, y + random(-4, 4) * unit, {
         life: random(0.6, 0.9), vx: Math.cos(heading) * speed, vy: Math.sin(heading) * speed, drag: 0.9,
-        r0: random(3, 5), r1: random(9, 14), o0: light ? 0.6 : 0.5, color: light ? '#efeae0' : '#8f8b82',
+        r0: random(3, 5), r1: random(9, 14), o0: light ? 0.6 : 0.5, color: light ? '#c4c1ba' : '#8f8b82',
       });
     }
   }
@@ -194,7 +195,7 @@ export function createParticles(layer, { unit = 1 } = {}) {
     show(p, SKID_SECONDS);
     ['x1', 'y1', 'x2', 'y2'].forEach((name, i) => p.node.setAttribute(name, [x1, y1, x2, y2][i].toFixed(1)));
     p.node.setAttribute('stroke-width', (3.2 * unit).toFixed(2));
-    p.node.setAttribute('opacity', '0.42');
+    p.node.setAttribute('opacity', '0.75');
     wake();
   }
 
@@ -208,7 +209,7 @@ export function createParticles(layer, { unit = 1 } = {}) {
       x, y, vx: Math.cos(heading) * speed, vy: Math.sin(heading) * speed,
       dx: Math.cos(heading) * length * unit, dy: Math.sin(heading) * length * unit,
     });
-    p.node.setAttribute('stroke', '#ffffff');
+    p.node.setAttribute('stroke', '#efe7d6');
     p.node.setAttribute('stroke-width', (1.8 * unit).toFixed(2));
     stepStreaks(0);
     wake();
@@ -231,7 +232,7 @@ export function createParticles(layer, { unit = 1 } = {}) {
       const box = { x: -w / 2, y: -h / 2, width: w, height: h };
       Object.entries(box).forEach(([name, value]) => p.node.setAttribute(name, value.toFixed(2)));
       p.node.setAttribute('fill', pick(palette));
-      p.node.setAttribute('stroke', '#19150f');
+      p.node.setAttribute('stroke', '#0d0c0b');
       p.node.setAttribute('stroke-width', (0.5 * unit).toFixed(2));
     }
     stepConfetti(0);

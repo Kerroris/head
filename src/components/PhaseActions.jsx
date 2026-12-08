@@ -6,31 +6,29 @@ import ActionButton from './ActionButton.jsx';
 
 const SENDING = 'Enviando…';
 
+function forecastText(forecast, speed) {
+  if (forecast.count === 0) return 'Elige cartas para ver la velocidad prevista.';
+  if (forecast.isJammed) return 'Mano bloqueada: este turno no avanzas.';
+  const jump = forecast.jumpCost > 0 ? ' · salto: 1 calor' : '';
+  return 'Velocidad ' + speed + ' · curvas: ' + forecast.curveHeat + ' de calor' + jump;
+}
+
 function PlanActions({ state, me, gear, selected, busy, onPlan }) {
   const problem = Motor.validate(me, { gear, cards: selected });
   const forecast = planForecast(state, me, gear, selected);
   const speed = forecast.stressCount ? forecast.minSpeed + '–' + forecast.maxSpeed : forecast.maxSpeed;
   const plural = gear === 1 ? '' : 's';
   return (
-    <div className="space-y-2">
-      <p
-        aria-live="polite"
-        className={'text-sm font-bold ' + (problem ? 'text-racing-deep' : 'text-forest')}
-      >
-        {problem || 'Listo para guardar tu jugada en secreto.'}
+    <div className="space-y-1.5">
+      <p className="text-sm font-bold text-ivory">
+        Marcha {gear}: juegas {gear} carta{plural} ({selected.length}/{gear})
       </p>
-      {forecast.count > 0 && (
-        <p className="text-sm font-medium">
-          {forecast.isJammed
-            ? 'Mano bloqueada: este turno no avanzas.'
-            : 'Velocidad ' + speed + ' · curvas previstas: ' + forecast.curveHeat + ' de calor'}
-          {forecast.jumpCost > 0 && ' · salto de marcha: 1 calor'}
-        </p>
-      )}
+      <p className="min-h-5 text-sm text-steel">{forecastText(forecast, speed)}</p>
       <ActionButton
         primary
+        isReady
         label={'Confirmar ' + gear + ' carta' + plural}
-        hint="Se envía en secreto"
+        hint="Listo para guardar tu jugada en secreto."
         disabledReason={busy ? SENDING : problem}
         onClick={() => onPlan({ gear, cards: selected })}
       />
@@ -79,16 +77,19 @@ function reactButtons(me, turn) {
 
 function ReactActions({ me, turn, busy, onAction }) {
   return (
-    <div className="space-y-3">
-      {reactButtons(me, turn).map((button) => (
-        <ActionButton
-          key={button.type}
-          label={button.label}
-          hint={button.hint}
-          disabledReason={busy ? SENDING : button.reason}
-          onClick={() => onAction({ type: button.type })}
-        />
-      ))}
+    <div className="space-y-2">
+      <p className="text-sm font-bold text-ivory">Elige tus ajustes y termina la reacción.</p>
+      <div className="grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2">
+        {reactButtons(me, turn).map((button) => (
+          <ActionButton
+            key={button.type}
+            label={button.label}
+            hint={button.hint}
+            disabledReason={busy ? SENDING : button.reason}
+            onClick={() => onAction({ type: button.type })}
+          />
+        ))}
+      </div>
       <ActionButton
         primary
         label="Terminar reacción"
@@ -111,7 +112,8 @@ function slipHint(state, me) {
 function SlipActions({ state, me, busy, onAction }) {
   const reason = busy ? SENDING : '';
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
+      <p className="text-sm font-bold text-ivory">¿Aprovechas el rebufo?</p>
       <ActionButton
         primary
         label="Usar rebufo +2"
@@ -137,13 +139,16 @@ function discardHint(count) {
 function DiscardActions({ selected, busy, onAction }) {
   const count = selected.length;
   return (
-    <ActionButton
-      primary
-      label="Descartar y terminar turno"
-      hint={discardHint(count)}
-      disabledReason={busy ? SENDING : ''}
-      onClick={() => onAction({ type: 'discard', cards: selected })}
-    />
+    <div className="space-y-2">
+      <p className="text-sm font-bold text-ivory">Marca las cartas de velocidad que quieras descartar.</p>
+      <ActionButton
+        primary
+        label="Descartar y terminar turno"
+        hint={discardHint(count)}
+        disabledReason={busy ? SENDING : ''}
+        onClick={() => onAction({ type: 'discard', cards: selected })}
+      />
+    </div>
   );
 }
 

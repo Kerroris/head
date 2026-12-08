@@ -1,19 +1,27 @@
-cards/speed-1.webp | OpenAI ImageGen | 2026-12-07 | Auto rojo saliendo de una horquilla lenta, visto a ras de llanta. | arte original para Motor Rojo
-cards/speed-2.webp | OpenAI ImageGen | 2026-12-07 | Auto azul en una recta arbolada con luz entre las ramas. | arte original para Motor Rojo
-cards/speed-3.webp | OpenAI ImageGen | 2026-12-07 | Auto color latón junto a los bordillos, en plena curva. | arte original para Motor Rojo
-cards/speed-4.webp | OpenAI ImageGen | 2026-12-07 | Auto verde a fondo frente a la tribuna, con barrido lateral. | arte original para Motor Rojo
-cards/upgrade-0.webp | OpenAI ImageGen | 2026-12-07 | Mecánicos atendiendo un monoplaza detenido en pits. | arte original para Motor Rojo
-cards/upgrade-5.webp | OpenAI ImageGen | 2026-12-07 | Auto rojo de frente a máxima velocidad, con calima. | arte original para Motor Rojo
-cards/stress.webp | OpenAI ImageGen | 2026-12-07 | Guantes apretando un volante de madera, instrumentos difusos. | arte original para Motor Rojo
-cards/heat.webp | OpenAI ImageGen | 2026-12-07 | Motor sobrecalentado, escapes incandescentes y aire ondulante. | arte original para Motor Rojo
-cards/back.webp | OpenAI ImageGen | 2026-12-07 | Patrón art déco simétrico de ruedas y pistones, rojo, crema y tinta. | arte original para Motor Rojo
-boards/desert.webp | OpenAI ImageGen | 2026-12-07 | Dunas suaves, matorral disperso y afloramientos. | arte original para Motor Rojo
-boards/fields.webp | OpenAI ImageGen | 2026-12-07 | Parcelas agrícolas en salvia y paja. | arte original para Motor Rojo
-boards/forest.webp | OpenAI ImageGen | 2026-12-07 | Copas de árboles en verdes suaves con claros. | arte original para Motor Rojo
-boards/coast-harbour.webp | OpenAI ImageGen | 2026-12-07 | Mar a un costado y muelles de piedra. | arte original para Motor Rojo
-boards/hills-vineyards.webp | OpenAI ImageGen | 2026-12-07 | Lomas suaves con hileras de viñedos. | arte original para Motor Rojo
-boards/airfield.webp | OpenAI ImageGen | 2026-12-07 | Aeródromo de pasto, franjas de corte y praderas. | arte original para Motor Rojo
-boards/city-street.webp | OpenAI ImageGen | 2026-12-07 | Tejados, patios y plazas de una ciudad de época. | arte original para Motor Rojo
-hero.webp | OpenAI ImageGen | 2026-12-07 | Parrilla de salida panorámica al amanecer, con público y banderas. | arte original para Motor Rojo
-emblem.webp | OpenAI ImageGen | 2026-12-07 | Rueda roja esmaltada con laurel y fondo transparente. | arte original para Motor Rojo
-public/favicon.png | OpenAI ImageGen y redimensionado con sharp | 2026-12-07 | Reducción del emblema de rueda roja con laurel a 64 × 64. | arte original para Motor Rojo
+cards/speed-1.webp | 2026-12-07 | Auto amarillo saliendo de una horquilla con neblina matutina. | arte original para Motor Rojo · tema Resistencia 1966
+cards/speed-2.webp | 2026-12-07 | Autos azul y plateado en fila en una recta arbolada al mediodía. | arte original para Motor Rojo · tema Resistencia 1966
+cards/speed-3.webp | 2026-12-07 | Prototipo rojo en una curva rápida con bordillos y polvo a media tarde. | arte original para Motor Rojo · tema Resistencia 1966
+cards/speed-4.webp | 2026-12-07 | Sport naranja a fondo frente a la tribuna al anochecer. | arte original para Motor Rojo · tema Resistencia 1966
+cards/upgrade-0.webp | 2026-12-07 | Parada matutina en pits del auto verde con mecánicos y equipo de carga de combustible. | arte original para Motor Rojo · tema Resistencia 1966
+cards/upgrade-5.webp | 2026-12-07 | Vista baja del auto negro bajo un chubasco con claros de sol. | arte original para Motor Rojo · tema Resistencia 1966
+cards/stress.webp | 2026-12-07 | Guantes sobre un volante de madera bajo la lluvia al anochecer. | arte original para Motor Rojo · tema Resistencia 1966
+cards/heat.webp | 2026-12-07 | Motor V12 abierto, colectores al rojo vivo, aceite, humo y llamas. | arte original para Motor Rojo · tema Resistencia 1966
+cards/back.webp | 2026-12-07 | Patrón simétrico de escapes cruzados, pistones y radios. | arte original para Motor Rojo · tema Resistencia 1966
+boards/desert.webp | 2026-12-07 | Dunas y matorral vistos desde arriba a la hora dorada. | arte original para Motor Rojo · tema Resistencia 1966
+boards/fields.webp | 2026-12-07 | Parcelas y setos vistos desde arriba a la hora dorada. | arte original para Motor Rojo · tema Resistencia 1966
+boards/forest.webp | 2026-12-07 | Copas y claros del bosque vistos desde arriba a la hora dorada. | arte original para Motor Rojo · tema Resistencia 1966
+boards/coast-harbour.webp | 2026-12-07 | Costa rocosa y agua vistas desde arriba a la hora dorada. | arte original para Motor Rojo · tema Resistencia 1966
+boards/hills-vineyards.webp | 2026-12-07 | Lomas y viñedos vistos desde arriba a la hora dorada. | arte original para Motor Rojo · tema Resistencia 1966
+boards/airfield.webp | 2026-12-07 | Pastizal de aeródromo visto desde arriba a la hora dorada. | arte original para Motor Rojo · tema Resistencia 1966
+boards/city-street.webp | 2026-12-07 | Azoteas y patios urbanos vistos desde arriba a la hora dorada. | arte original para Motor Rojo · tema Resistencia 1966
+hero.webp | 2026-12-07 | Salida con los pilotos a pie, ocho autos, tribuna y banderas a la hora dorada. | arte original para Motor Rojo · tema Resistencia 1966
+emblem.webp | Ilustración digital original | 2026-12-07 | Rueda roja esmaltada con aro de latón y una llama pequeña sobre transparencia. | Motor Rojo · tema Resistencia 1966
+public/favicon.png | 2026-12-07 | Emblema reducido a 64 × 64 píxeles. | arte original para Motor Rojo · tema Resistencia 1966
+cars/blue.webp | 2026-12-07 | Coupé V8 azul oscuro con una banda blanca. | arte original para Motor Rojo · tema Resistencia 1966
+cars/orange.webp | 2026-12-07 | Sport abierto naranja papaya de carrocería ancha. | arte original para Motor Rojo · tema Resistencia 1966
+cars/yellow.webp | 2026-12-07 | Gran turismo amarillo de motor central y cubierta con lamas. | arte original para Motor Rojo · tema Resistencia 1966
+cars/green.webp | 2026-12-07 | Biplaza abierto verde con cofre largo. | arte original para Motor Rojo · tema Resistencia 1966
+cars/black.webp | 2026-12-07 | Berlinetta negra de motor delantero con filete rojo. | arte original para Motor Rojo · tema Resistencia 1966
+cars/purple.webp | 2026-12-07 | Coupé aerodinámico violeta de cola larga. | arte original para Motor Rojo · tema Resistencia 1966
+cars/red.webp | 2026-12-07 | Prototipo V12 curvo rojo con ruedas crema. | arte original para Motor Rojo · tema Resistencia 1966
+cars/silver.webp | 2026-12-07 | Coupé compacto plateado de motor trasero con acento blanco. | arte original para Motor Rojo · tema Resistencia 1966

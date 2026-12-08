@@ -10,10 +10,13 @@ const ITEM = {
   },
 };
 
-// Phones: one row that scrolls sideways, cards snap into place. Wider screens: a grid.
-const ROW = '-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-2 pt-4 '
-  + 'sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5';
-const SLOT = 'w-[74px] shrink-0 snap-start sm:w-auto';
+// One row that scrolls sideways at every size; cards snap into place and take their width from the
+// --card-w variable of the tray (76 px by default). The row keeps room for a lifted card's focus outline
+// (lift 12 px + outline 5 px) on every side: padding all around plus an ::after spacer, because some
+// engines drop the end padding of a scrolling flex row.
+const ROW = 'flex snap-x snap-mandatory scroll-px-3 gap-2 overflow-x-auto px-3 pb-3 pt-6 '
+  + "after:w-px after:shrink-0 after:content-['']";
+const SLOT = 'w-[var(--card-w,76px)] shrink-0 snap-start';
 
 /**
  * The viewer's hand. `canPick(card, index)` says whether a card can be toggled and
@@ -21,7 +24,7 @@ const SLOT = 'w-[74px] shrink-0 snap-start sm:w-auto';
  */
 export default function Hand({ hand, selected, leaving = [], canPick, blockedReason, onToggle }) {
   if (!hand.length) {
-    return <p className="py-6 text-center text-sm font-semibold text-paper">Sin cartas en la mano.</p>;
+    return <p className="py-6 text-center text-sm font-semibold text-steel">Sin cartas en la mano.</p>;
   }
   return (
     <motion.ul aria-label="Tu mano" variants={LIST} initial="hidden" animate="show" className={ROW}>

@@ -19,6 +19,25 @@ export const CARD_BACK_URL = ART_ROOT + '/cards/back.webp';
 
 export const cardArtUrl = (key) => ART_ROOT + '/cards/' + key + '.webp';
 
+// Team car portraits (640x400, transparent), in the order of TEAM_COLORS in board/palette.js.
+const TEAM_CARS = [
+  { file: 'red', name: 'rojo' },
+  { file: 'blue', name: 'azul' },
+  { file: 'yellow', name: 'amarillo' },
+  { file: 'green', name: 'verde' },
+  { file: 'purple', name: 'morado' },
+  { file: 'orange', name: 'naranja' },
+  { file: 'silver', name: 'plateado' },
+  { file: 'black', name: 'negro' },
+];
+export const TEAM_CAR_COUNT = TEAM_CARS.length;
+
+/** Image path of the car of team `id`, or null for teams without a portrait. */
+export const teamCarArt = (id) => (TEAM_CARS[id] ? ART_ROOT + '/cars/' + TEAM_CARS[id].file + '.webp' : null);
+
+/** Spanish name of the colour of team `id`, for alt texts; empty for teams without a portrait. */
+export const teamCarName = (id) => (TEAM_CARS[id] ? TEAM_CARS[id].name : '');
+
 /** Board texture of a track theme, or '' when the theme has none. */
 export const boardArtUrl = (theme) => (
   BOARD_FILES[theme] ? ART_ROOT + '/boards/' + BOARD_FILES[theme] + '.webp' : ''

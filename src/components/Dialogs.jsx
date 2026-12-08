@@ -6,6 +6,9 @@ const HistoryModal = lazy(() => import('./modals/HistoryModal.jsx'));
 const LeaveModal = lazy(() => import('./modals/LeaveModal.jsx'));
 const RulesModal = lazy(() => import('./modals/RulesModal.jsx'));
 
+// Announced while a dialog chunk loads, so the click never seems to do nothing.
+const LOADING = <span role="status" className="sr-only">Abriendo ventana…</span>;
+
 function openDialog({ dialog, state, isOnline, onClose, onConfirmLeave }) {
   if (dialog === 'rules') return <RulesModal onClose={onClose} />;
   if (dialog === 'credits') return <CreditsModal onClose={onClose} />;
@@ -21,5 +24,5 @@ function openDialog({ dialog, state, isOnline, onClose, onConfirmLeave }) {
  * history needs the race `state`.
  */
 export default function Dialogs(props) {
-  return <Suspense fallback={null}>{openDialog(props)}</Suspense>;
+  return <Suspense fallback={LOADING}>{openDialog(props)}</Suspense>;
 }

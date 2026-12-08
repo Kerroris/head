@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { cornerMarks, parseViewBox, spacePoint, trackMetrics } from './geometry';
-
-const INK = '#20272d';
-const PAPER = '#f7f0dc';
+import { ASPHALT, BRASS, IVORY, OIL, ROSSO, nightLand } from './palette';
 
 function previewShapes(track) {
   const { width } = trackMetrics(track);
@@ -28,18 +26,18 @@ export default function TrackPreview({ track }) {
   return (
     <svg viewBox={`${x} ${y} ${w} ${h}`} role="img" className="block h-auto w-full">
       <title>{`Trazado de ${track.name}`}</title>
-      <rect x={x} y={y} width={w} height={h} fill={track.land || '#b6c889'} />
-      <path {...road} stroke={INK} strokeWidth={width * 1.5} opacity="0.3" />
-      <path {...road} stroke={PAPER} strokeWidth={width * 1.25} />
-      <path {...road} stroke={INK} strokeWidth={width * 0.85} />
+      <rect x={x} y={y} width={w} height={h} fill={nightLand(track)} />
+      <path {...road} stroke={OIL} strokeWidth={width * 1.5} opacity="0.4" />
+      <path {...road} stroke={ROSSO} strokeWidth={width * 1.25} />
+      <path {...road} stroke={ASPHALT} strokeWidth={width * 0.85} />
       {shapes.corners.map((mark) => (
-        <circle key={mark.at} cx={mark.point.x} cy={mark.point.y} r={15 * unit} fill="#df4537"
-          stroke={PAPER} strokeWidth={4 * unit} />
+        <circle key={mark.at} cx={mark.point.x} cy={mark.point.y} r={15 * unit} fill={ROSSO}
+          stroke={BRASS} strokeWidth={4 * unit} />
       ))}
-      <line {...shapes.start} stroke={PAPER} strokeWidth={9 * unit} />
+      <line {...shapes.start} stroke={IVORY} strokeWidth={9 * unit} />
       <line
         {...shapes.start}
-        stroke={INK}
+        stroke={OIL}
         strokeWidth={9 * unit}
         strokeDasharray={`${9 * unit} ${9 * unit}`}
       />

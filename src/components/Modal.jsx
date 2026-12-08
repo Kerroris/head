@@ -4,10 +4,9 @@ import { X } from 'lucide-react';
 
 const NARROW = 'w-[min(94vw,620px)] ';
 const WIDE = 'w-[min(94vw,860px)] ';
-const HEADER = 'on-dark flex items-center justify-between gap-3 border-b-4 border-racing bg-ink '
-  + 'px-5 py-3 text-paper';
-const SURFACE = 'm-auto max-h-[90dvh] overflow-hidden border-2 border-ink bg-paper p-0 text-ink '
-  + 'shadow-[6px_6px_0_var(--color-ink)] backdrop:bg-ink/70';
+const HEADER = 'flex items-center justify-between gap-3 border-b-2 border-rosso bg-gunmetal px-5 py-3 text-ivory';
+const SURFACE = 'm-auto max-h-[90dvh] overflow-hidden rounded-xl border border-rivet bg-carbon p-0 text-ivory '
+  + 'shadow-[0_24px_60px_rgb(0_0_0/0.7)] backdrop:bg-oil/80 backdrop:backdrop-blur-[2px]';
 
 /**
  * Accessible dialog on the native <dialog>: showModal gives the focus trap, Esc and an inert
@@ -52,7 +51,7 @@ export default function Modal({ title, onClose, wide = false, children }) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="grid h-11 w-11 place-items-center border-2 border-paper/60 hover:bg-paper/15"
+            className="grid h-11 w-11 place-items-center rounded-md border border-rivet text-steel hover:border-brass hover:text-ivory"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
