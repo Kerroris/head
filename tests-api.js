@@ -239,8 +239,10 @@ test('Diez coches y modos de juego: validación, sala llena y carrera', async ()
   const raced = await service.view(ip, seats[0].code, seats[0].token);
   assert.equal(raced.state.players.length, 10);
   assert.equal(raced.state.mode, 'clasico', 'sin modo, Clásico');
+  assert.equal(seats[0].mode, 'clasico', 'la sala sin modo muestra Clásico');
   for (const mode of M.modes.map(m => m.id)) {
     const host = await service.create(ip, { name: 'A', track: 0, laps: 1, count: 2, mode });
+    assert.equal(host.mode, mode, 'la sala en espera ya muestra el modo');
     await service.join(ip, { code: host.code, name: 'B' });
     await service.act(ip, host.code, host.token, { type: 'start' });
     assert.equal((await service.view(ip, host.code, host.token)).state.mode, mode);
