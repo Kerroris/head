@@ -24,8 +24,9 @@ const GRID_WITH_NOTICE = 'lg:grid-rows-[auto_minmax(0,1fr)_auto] '
 // The board box sizes itself from its aspect ratio; on desktop it must take the height of its row.
 const BOARD_SLOT = 'order-1 min-w-0 lg:min-h-0 lg:[grid-area:board] lg:[&>div]:!h-full lg:[&>div]:!max-h-none';
 const FINISH_PANEL = 'order-2 border border-brass bg-gunmetal p-5 text-center lg:[grid-area:side]';
-const SKIP_LINK = 'absolute left-3 top-3 z-50 -translate-y-[200%] bg-ivory px-3 py-2 font-bold text-oil '
-  + 'focus:translate-y-0';
+// Hidden until it receives keyboard focus; a translate alone left it visible over the header on phones.
+const SKIP_LINK = 'sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 '
+  + 'bg-ivory px-3 py-2 font-bold text-oil';
 
 // One persistent live region (outside the keyed Cockpit) announces phase, turn and engine danger.
 function announcement(state, me) {
