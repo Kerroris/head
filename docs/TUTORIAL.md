@@ -92,8 +92,137 @@ Mounts the director and the coach in RaceScreen, wires the home entry to start t
 - Monta una sola instancia de `useTutorialGame()` en el componente que coordina Inicio y Carrera. Devuelve `{ tutorial, race, start }`. Envuelve el menú y la carrera con `<TutorialProvider director={tutorial}>`. En los descendientes, `useTutorialDirector()` devuelve ese mismo director. Ambos se importan de `src/tutorial/useTutorial.js`. Si Coach recibe el director como prop, pásale el valor del contexto.
 - Usa `start()` para continuar, `start('bienvenida')` para empezar desde el principio o `start(id)` para abrir una lección. El menú puede usar `LESSONS`, `tutorial.openLesson(id)` y `tutorial.progress`.
 - Monta RaceScreen con `race={race}` y `key={race.raceId}`. En Cockpit pasa `allowed={race.allowed}`, `tutorialInput={race.tutorialInput}` y `hidePreview={race.hidePreview}`. `allowed` es un `Set` de anclas cuando el paso restringe controles. `tutorialInput` incluye `{ draft: { gear, cards }, onGear, onCard }` y restaura las selecciones al volver o recargar.
-- En Board pasa `tutorial={Boolean(race.tutorialInput)}`, `allowed={race.allowed}` y `onTutorialLocate={race.onTutorialLocate}`. En la clasificación de escritorio pasa `data-tutorial={race.tutorialInput ? 'standings' : undefined}`. RaceAnnouncer recibe la misma `race` y anuncia su `tutorialAnnouncement`. Para palanca, calor y clasificación, usa el ancla visible del diseño activo.
+- En Board pasa `tutorial={Boolean(race.tutorialInput)}`, `allowed={race.allowed}` y `onTutorialLocate={race.onTutorialLocate}`. En la clasificación de escritorio pasa `data-tutorial={race.tutorialInput ? 'standings' : undefined}`. App pasa el aviso de Coach a `RaceAnnouncer` con la prop `message`; la burbuja se lee al recibir el foco. Para palanca, calor y clasificación, usa el ancla visible del diseño activo.
 - El tablero usa la casilla de cada curva del motor para formar su ancla. «Curvas y calor» apunta a `corner-15` (límite 4), y «Trompo» apunta a `corner-23` (límite 5). El repaso de la carrera calcula el calor de la curva 36 (límite 2) con el motor.
 - `tutorial.next()` avanza o, cuando `step.skipLabel` dice «Omitir repaso», salta las preguntas restantes. `tutorial.back()` restaura el último paso visitado. `tutorial.restartLesson()` vuelve al primer paso con el escenario inicial. En la explicación del trompo, «Reintentar» usa `tutorial.next()` para abrir el intento seguro con el escenario reconstruido.
 - En RaceScreen, cuando `tutorial.active` y `race.state.phase === 'finished'`, llama a `tutorial.finishPractice()` desde un efecto. La llamada es idempotente y la transición del motor ya la aplica al cerrar la última ronda. Aplaza `ResultsScreen` mientras el tutorial esté activo en ese cierre. Conserva el tablero y Coach para mostrar `step.id === 'resumen'` con `step.summary` (`position`, `heatUsed`, `slipstreams`, `spins`). «Jugar una carrera real» llama a `tutorial.next()`, que cierra el tutorial. Si el flujo abre los resultados después del resumen, conserva el estado final de la carrera para esa pantalla.
 - El paso y el estado necesarios para reanudar y volver se guardan en `motor-rojo-tutorial-v1` al cambiar de paso, terminar una ronda u ocultar la página. Las partidas guardadas antes del ajuste de curvas reinician «Curvas y calor», «Rebufo», «Trompo» o «Saltar dos marchas» si estabas en una de ellas, y conservan las marcas de progreso. `npm run test:tutorial` verifica los escenarios, la navegación y la frecuencia de escritura con el motor real y almacenamiento simulado.
+
+## Montaje (interfaz del instructor)
+
+Everything lives in `src/components/tutorial/`. No new dependencies; the only existing modules imported are `src/hooks/useLatest.js`, `src/components/Notice.jsx` and `lucide-react`.
+
+| File | Job |
+|---|---|
+| `Coach.jsx` | Composes the coach over the race: spotlight, scrim, preview mask, step bubble. Imports `tutorial.css`. |
+| `CoachBubble.jsx` | The bubble of one visit to a step: progress, copy, prediction options, `do` prompt, "Recuerda", buttons, exit confirmation, compact bar. |
+| `TutorialMenu.jsx` | Lesson list with done marks, "Continuar donde me quedé", "Empezar desde el principio". |
+| `TutorialEntry.jsx` | "Aprende a jugar" card for the home screen plus the dismissible first-visit suggestion. |
+| `BoldText.jsx` | Renders `**n**` as `<strong>` with React elements (never HTML). |
+| `coachLayout.js` | Pure: spotlight box, bubble placement (compact bar included), bold parsing, progress copy, skipped-feedback copy, action anchors, `do` prompt mode, pass keys, lesson progress. |
+| `anchors.js` | DOM lookups of `[data-tutorial="<id>"]` (first visible copy wins), reachability (enabled, uncovered on screen), reveal inside a scrolling panel. |
+| `useTargetTracking.js` | Target rect + viewport: requestAnimationFrame only while a step with a target is active; without a target, one measure plus window resize. |
+| `useNaturalHeight.js` | The bubble's natural height (its content child, through a ResizeObserver), never the clipped one. |
+| `useControlAvailability.js` | Whether a `do` step's control is reachable (checked twice a second). |
+| `usePreviewMask.js` | Box and `aria-hidden` for the `preview` anchor while `step.hidePreview` and no answer. |
+| `useCoachBlocker.js` | Stops presses, clicks, keys and wheel turns that act outside `allow` (capture on `document`). |
+| `useCoachControls.js` | State per visit (nudges, notices, answer, compact bar, exit confirmation, skip), Escape, focus for the session. |
+| `mockDirector.js` | Contract-shaped stand-in for `useTutorial`, used by the check. Not imported by the app. |
+| `__checks__/coach.check.mjs` | `node src/components/tutorial/__checks__/coach.check.mjs` |
+
+### Coach
+
+```jsx
+import Coach from '../components/tutorial/Coach.jsx';
+
+<Coach director={tutorial} onAnnounce={setCoachMessage} />
+```
+
+- `director` (required): the object `useTutorial` returns (section 3 and the contract below). The coach renders nothing while `director.active` is false, so it can stay mounted.
+- `onAnnounce(message)` (optional): `message` is `{ id, text }` or `null`. It sends `{ id, text }` when a tap or key is blocked ("Por ahora solo puedes usar lo que está iluminado.") with a new `id` every time, so the same text is announced again; `null` on every visit to a step and once when the session ends. Nothing is sent while the coach is mounted but inactive.
+- It renders through a portal into `document.body` (the race sits inside a transformed `<main>`, which would trap `position: fixed`), so it can be mounted anywhere: next to `RaceAnnouncer` in `App.jsx` or inside `RaceScreen`.
+- Layers: `z-index: 45`, above the race header (20) and the sound popover (40), below native `<dialog>` (top layer).
+- Never adds page scroll: every layer is `position: fixed`, `placeBubble` keeps the bubble inside the viewport with an inner scroll, and "Ir al control" only scrolls the panel that holds the control (never the page or the race `<main>`). Focus moved inside the bubble (Siguiente after a prediction, the exit confirmation) scrolls only the bubble.
+- Placement:
+  - It is computed from the bubble's natural height (its content, measured once per text and width), never from the clipped height, so it cannot oscillate; each side caps the bubble at the room on that side.
+  - On a `do` step it is placed from the control to use (the first anchor of `allow`, target first), not from the spotlight.
+  - Phones (portrait and landscape) dock it to the top or bottom edge away from that control; desktop puts it beside the target, else above or below, shortened.
+  - When a reachable control leaves less than 120 px on both sides, the bubble collapses to a 64 px bar (progress, one line of copy, "Ver paso", close). "Ver paso" expands it over the control and "Reducir" collapses it again. Other steps may overlap their target at 120 px instead.
+  - A target with no part on screen gets no cut-out and the bubble centres.
+- Blocking (`allow` set): every press, click, key and wheel turn is checked against the anchor it acts on and stopped before the game sees it.
+  - Keys act on the focused element's anchor, except 1-6, which belong to `gear` because the lever listens on `window`; so `+`, `-`, `0` and the arrows do not reach the board.
+  - Modifier combinations (Ctrl+0, Ctrl+=, Ctrl+-) are checked against the anchor first: outside an allowed anchor the board's handlers never run, but the browser's own shortcut (page zoom) still does. The same for Ctrl+wheel: page zoom yes, board zoom no.
+  - Clicks and keys inside an open `<dialog>` pass, and so do Tab, Escape, modifier keys alone, function keys (`F1`-`F12`) and page keys (`PageUp`, `PageDown`, `Home`, `End`) wherever focus is. Key repeats never nudge.
+- `do` steps:
+  - A control is reachable when it is enabled (no `disabled`, no `aria-disabled="true"` on it or an ancestor) and its centre is on screen with no game element over it (`elementFromPoint`; the coach's own layers do not count), or it sits in a panel that can scroll it into view.
+  - "Ir al control" tries the anchors in order: reveals each control inside its panel and focuses the first one that ends up uncovered on screen. If none does, the step counts as unreachable for that visit.
+  - With `allow` set and nothing reachable, the bubble says so and offers "Saltar paso", so a locked step never strands the player. Without `allow` (spotlight only) the whole game is usable, so it only says "Te toca: hazlo en el juego."
+  - "Saltar paso" calls `next()` without the awaited play. If the next step is a `feedback`, its copy becomes "Saltaste este paso; aquí tienes la idea clave." followed by the lesson's `recap` (the "Recuerda" card is then not repeated), because its `ctx` numbers never happened. The director still owns any other step that reads `ctx`.
+- `step.retry`: the forward button reads `step.nextLabel` («Reintentar») and calls `next()`, which replays the exercise from the same state; there is no second retry button.
+- `step.hidePreview`: a blurred plate ("Se revela al contestar") covers `data-tutorial="preview"` and every preview node, also one mounted later, gets `aria-hidden`. Both go away as soon as the player answers, even if the director stays on the step to explain the answer; the director does not need to switch `hidePreview` off.
+- State per visit: every arrival at a step (A, B, then A again is three visits) starts with no answer, no nudge, no notice, no exit confirmation and the bar collapsed.
+- Focus: the bubble takes focus on every visit; after a prediction, focus goes to Siguiente. Escape opens the exit confirmation from anywhere (a second Escape closes it) unless a `<dialog>` is open or a popover already handled the key. While the tutorial is active the coach remembers the last game element focused; when the session ends (exit, last lesson or unmount) it gives focus back to it one frame later, only if focus was left on `<body>` and the element is still on the page. A restore scheduled by a cleanup that is immediately undone (StrictMode, quick re-entry) is cancelled.
+- Reduced motion relies on the global `prefers-reduced-motion` rule in `src/index.css`.
+- The Escape handlers of `src/board/BoardControls.jsx` and `src/components/race/RaceDetails.jsx` call `preventDefault()`, so closing a popover never also opens the exit confirmation.
+
+**Announcements.** The step copy needs no live region: the bubble is a non-modal `role="dialog"` with `aria-describedby` on its text and takes focus on every visit, so screen readers read it on arrival. Only notices go through `onAnnounce`, into the existing `RaceAnnouncer` (still the single `aria-live` region). Foreman wiring:
+
+```jsx
+// App.jsx
+const [coachMessage, setCoachMessage] = useState(null);
+<RaceAnnouncer key={race.raceId} race={race} message={coachMessage} />
+<Coach director={tutorial} onAnnounce={setCoachMessage} />
+
+// RaceAnnouncer.jsx, inside its existing <div aria-live="polite" className="sr-only">
+{message && <p key={message.id}>{message.text}</p>}
+```
+
+The `key` remounts the paragraph for every new id, which is what makes a repeated text announced again.
+
+**Director contract assumed by the coach** (from the Codex cross-reviews; outside section 3 until the Foreman confirms each one against the real `useTutorial`):
+
+1. `lesson.id` and `step.id` are stable and unique within the tutorial; the pair names a step.
+2. While `active` is true, `lesson` is a non-null object with `id`, `title` and optionally `recap`, and `step` is the current step object.
+3. `lessonIndex` and `stepIndex` are 0-based; `lessonCount` and `stepCount` are totals.
+4. `text` and `question` are already resolved strings (lesson functions are called by the director); `text` may use `**n**` for bold.
+5. `options` (on `predict`) are primitives, not null, with distinct `String(option)` labels; the label is shown and used as the key, and `null` means "not answered".
+6. Every action (`next`, `back`, `skipLesson`, `restartLesson`, `exit`, `answer`, `openLesson`) works when called bare, detached from the object, with only its own arguments.
+7. `allow` null means nothing is locked; `[]` keeps the overlay open but the race disables every game control; ids in `allow` and `target` are anchor ids of section 3.
+8. Open dialogs are always exempt from the lock (rules, exit), and the director does not depend on them being blocked.
+9. `answer(option)` either moves on or stays on the step; after an answer `next()` must move on.
+10. `next()` also works on `watch` and `feedback` steps, on a `do` step without the awaited play ("Saltar paso"), and from the last step of a lesson into the next lesson.
+11. `back()` stays inside a lesson: «Atrás» shows only from the second step of a lesson.
+12. The last step of a lesson shows `lesson.recap` in a "Recuerda" card and offers "Repetir lección" (`restartLesson()`); its forward button reads `step.nextLabel` when the script sets one («Jugar una carrera real» on the practice summary), otherwise "Siguiente lección" or "Terminar".
+13. `step.retry` true: the forward button shows `step.nextLabel` and calls `next()`; the director replays the exercise from the same state.
+14. `step.hidePreview` true on a `predict` step hides the preview until the player answers; the director need not switch it off.
+15. Exactly one copy of `data-tutorial="preview"` is visible at a time (others hidden by CSS); all copies get `aria-hidden` while masked.
+16. `progress` is `{ [lessonId]: 'done' }`; "Continuar donde me quedé" calls `start()` without an id and resumes the saved step; the menu marks the first lesson not `'done'` as next.
+17. Progress copy counts lessons by position: "Lección 1 de 12" is Bienvenida (number 0 in the script); `progressText` in `coachLayout.js` is the one place to change it.
+
+### TutorialMenu
+
+```jsx
+import TutorialMenu from '../components/tutorial/TutorialMenu.jsx';
+
+<TutorialMenu lessons={LESSONS} progress={tutorial.progress} onOpenLesson={startLesson} />
+```
+
+- `lessons`: `[{ id, title, recap }]` in order, from `src/tutorial/lessons.js`.
+- `progress`: `{ [lessonId]: 'done' }` (defaults to `{}`).
+- `onOpenLesson(id)`: start that lesson (switch to the tutorial game and call `director.openLesson(id)`).
+- It is a `panel` section with its own `<h2>`: place it on the home screen below the entry card, or inside the house `Modal` opened from `TutorialEntry`. Empty `lessons` shows "No hay lecciones disponibles por ahora."
+
+### TutorialEntry
+
+```jsx
+import TutorialEntry from '../components/tutorial/TutorialEntry.jsx';
+import { countDone } from '../components/tutorial/coachLayout.js';
+
+<TutorialEntry onStart={openTutorial} doneCount={countDone(LESSONS, progress)} lessonCount={LESSONS.length} />
+```
+
+- Place it in `HomeScreen.jsx` between `<GridStrip>` and the `<form>`, so a first-time player sees it before the race settings.
+- `onStart()`: open the tutorial (the menu, or resume directly). The button reads "Empezar tutorial", "Continuar tutorial" or "Repasar lecciones" from the counts.
+- The first-visit suggestion shows while nothing is done and it was not dismissed; dismissing it or pressing the button stores `motor-rojo-tutorial-hint-v3` in `localStorage` (same namespace as `src/lib/storage.js`). When `storage.js` exports a generic helper, move the two small functions there.
+
+### Cableado en el juego
+
+- `useSession` crea el director con `useTutorialGame()`; mientras `tutorial.active` y no haya sala, la pantalla es la carrera de práctica; si llega una sala, el tutorial se cierra y la sala manda.
+- `App` envuelve todo en `TutorialProvider`, monta `<Coach>` sobre la carrera y pasa sus avisos a `RaceAnnouncer` con la prop `message`.
+- `RaceScreen` pasa `allowed`, `tutorialInput` y `hidePreview` a `Cockpit`, el ancla `standings`, llama `finishPractice()` al terminar y no muestra resultados durante el tutorial.
+- La portada muestra `TutorialEntry`; con progreso abre `TutorialMenu` para elegir lección.
+- El botón «Salir» del encabezado sale sin confirmar (el progreso se guarda en cada paso) y el bloqueo nunca lo detiene (`data-coach-pass`). La X de la burbuja y Escape piden confirmación; si la burbuja estaba compacta, se expande para mostrarla.
+- Una sala gana siempre: si llegan credenciales de sala (unión tardía, invitación), el tutorial se cierra solo. La portada no abre el tutorial mientras `room.busy`.
+- «Atrás» solo aparece dentro de una lección (paso > 0). Las preguntas de repaso con `step.optional` muestran `step.skipLabel` («Omitir repaso»).
+- «Continuar donde me quedé» llama `start()` sin id para reanudar el paso guardado.
+- Pendiente conocido: «Saltar paso» (sin control alcanzable) deja que el director ejecute la jugada esperada; las pistas cambiantes de la carrera de prueba no se anuncian por la región viva.

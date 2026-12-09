@@ -74,7 +74,7 @@ const lessons = [
     recap: '«Enfriar marcha» devuelve calor al motor, hasta **3** en marcha **1** y hasta **1** en marcha **2**.',
     steps: [
       task('primera', 'gear', 'Baja a marcha **1** para poder enfriar más calor.', 'gear', 1, ['gear']),
-      task('juega-primera', 'confirm', 'Elige la primera carta, de **3**, y confirma.', 'confirm', plan(1, 0), ['card-0', 'confirm']),
+      task('juega-primera', 'hand', 'Elige la primera carta, de **3**, y confirma.', 'confirm', plan(1, 0), ['card-0', 'confirm']),
       task('enfria', 'react-cool', 'Pulsa «Enfriar marcha» para devolver calor de tu mano al motor.', 'react', 'coolGear', ['react-cool']),
       feedback('calor-recuperado', 'heat', ({ cooled, engine }) =>
         `Devolviste ${bold(cooled)} de calor al motor. Ahora tienes ${bold(engine)} disponible.`, { allow: [] }),
@@ -129,7 +129,7 @@ const lessons = [
     autoFinishReact: true,
     recap: 'Si el calor no alcanza, gastas todo el que te queda, paras antes de la curva y bajas a marcha **1**. Tomas **1** carta de estrés si ibas en marcha **1** o **2**, o **2** si ibas en **3** o **4**, según la reserva.',
     steps: [
-      task('demasiado-rapido', 'corner-23', 'En marcha **3**, juega las primeras **3** cartas (**5**, **2** y **2**) y confirma. Vas a velocidad **9** hacia una curva con límite de **5**.',
+      task('demasiado-rapido', 'hand', 'En marcha **3**, juega las primeras **3** cartas (**5**, **2** y **2**) y confirma. Vas a velocidad **9** hacia la curva de la casilla **23**, con límite de **5**.',
         'confirm', plan(3, 0, 1, 2)),
       feedback('trompo', 'my-car', ({ position, heatPaid, gear, stressGained }) =>
         `La curva pedía **4** de calor (**9** − **5**), así que gastaste el ${bold(heatPaid)} que te quedaba y paraste en la casilla ${bold(position)}. Bajaste a marcha ${bold(gear)} y recibiste ${bold(stressGained)} cartas de estrés.`,

@@ -13,6 +13,7 @@
     "test:api": "node tests-api.js",
     "test:lan": "node tests-lan-peer.mjs",
     "test:tutorial": "node tests-tutorial.mjs",
+    "test:coach": "node src/components/tutorial/__checks__/coach.check.mjs",
     "test:network": "node tests-network.js",
     "test:simultaneous": "node tests-concurrent.js",
     "check:sound": "node scripts/check-sound-bank.mjs",

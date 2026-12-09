@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import Motor from '../lib/motor.js';
 import { useTutorialController } from '../tutorial/useTutorial.js';
+import { allowedSet } from '../tutorial/controls.js';
 import { canAdvanceAI } from '../tutorial/session.js';
 import { DRIVER } from '../tutorial/scenarios.js';
 
@@ -16,6 +17,7 @@ export default function useTutorialGame() {
   const onGear = useCallback((value) => dispatch({ type: 'gear', value }), [dispatch]);
   const onCard = useCallback((value) => dispatch({ type: 'card', value }), [dispatch]);
   const onLocate = useCallback(() => dispatch({ type: 'locate' }), [dispatch]);
+  const allowed = useMemo(() => allowedSet(allow), [allow]);
   const state = useMemo(() => active ? Motor.publicState(game, DRIVER) : null, [active, game]);
 
   useEffect(() => {
@@ -28,9 +30,8 @@ export default function useTutorialGame() {
     state, meId: DRIVER, raceId: 'tutorial-' + session.runId,
     busy: false, deadline: null, isHotSeat: false, isReconnecting: false, roomCode: '',
     error, dismissError, submitPlan, submitAction, exit,
-    allowed: allow, tutorialInput: { draft, onGear, onCard }, hidePreview: tutorial.hidePreview,
+    allowed, tutorialInput: { draft, onGear, onCard }, hidePreview: tutorial.hidePreview,
     onTutorialLocate: tutorial.step.await?.type === 'locate' ? onLocate : undefined,
-    tutorialAnnouncement: [tutorial.text, tutorial.question].filter(Boolean).join(' '),
   };
   return { tutorial, race, start };
 }

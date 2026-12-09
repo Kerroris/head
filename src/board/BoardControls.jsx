@@ -42,7 +42,9 @@ export default function BoardControls({ canLocate, tutorial, cameraLocked, locat
       if (!group.current?.contains(event.target)) close(false);
     };
     const escape = (event) => {
-      if (event.key === 'Escape' && group.current?.contains(document.activeElement)) close(true);
+      if (event.key !== 'Escape' || !group.current?.contains(document.activeElement)) return;
+      event.preventDefault();
+      close(true);
     };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);

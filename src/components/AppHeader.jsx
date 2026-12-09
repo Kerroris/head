@@ -14,7 +14,7 @@ export default function AppHeader({ compact, raceStatusRef, roomCode, canShowHis
   const hasEmblem = useArt(EMBLEM_URL);
   const button = BUTTON + (compact ? ' max-[380px]:min-w-9 max-[380px]:px-2' : '');
   return (
-    <header className={(compact ? 'race-app-header ' : '') + 'border-b border-rivet bg-carbon/95 shadow-[0_6px_18px_rgb(0_0_0/0.4)]'}>
+    <header data-app-header className={(compact ? 'race-app-header ' : '') + 'border-b border-rivet bg-carbon/95 shadow-[0_6px_18px_rgb(0_0_0/0.4)]'}>
       <div aria-hidden="true" className="app-header-pinstripe h-1 bg-gradient-to-r from-rosso-deep via-rosso-bright to-rosso-deep" />
       <div
         className={
@@ -58,7 +58,7 @@ export default function AppHeader({ compact, raceStatusRef, roomCode, canShowHis
             <ScrollText aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>Créditos</span>
           </button>
           {exitLabel && (
-            <button type="button" className={button} aria-label={exitLabel} onClick={onExit}>
+            <button type="button" className={button} aria-label={exitLabel} onClick={onExit} data-coach-pass>
               <LogOut aria-hidden="true" className="h-4 w-4" /><span className={compact ? 'sr-only lg:not-sr-only' : LABEL}>{exitLabel}</span>
             </button>
           )}

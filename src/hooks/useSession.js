@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { clearInviteFromUrl, readInvite } from '../lib/invite.js';
 import useLocalGame from './useLocalGame.js';
+import useTutorialGame from './useTutorialGame.js';
 import useRoom from './useRoom.js';
 
 export const SCREENS = {
@@ -80,10 +81,21 @@ export default function useSession() {
   }, []);
   const room = useRoom(invite, dismissInvite);
   const local = useLocalGame(!room.credentials && !invite);
+  const { tutorial, race: tutorialRace, start: startTutorial } = useTutorialGame();
+  // A room that arrives (a late join, an invite) always wins: the practice closes, its progress is saved.
+  const { active: tutorialActive, exit: exitTutorial } = tutorial;
+  const hasRoom = Boolean(room.credentials);
+  useEffect(() => {
+    if (hasRoom && tutorialActive) exitTutorial();
+  }, [hasRoom, tutorialActive, exitTutorial]);
+  // The tutorial is opened from the home screen and covers it until the player leaves it.
+  if (tutorialRace && !hasRoom) {
+    return { screen: SCREENS.RACE, room, local, race: tutorialRace, invite, tutorial, startTutorial };
+  }
   const screen = pickScreen(room, local, invite);
   let race = null;
   if (screen === SCREENS.RACE || screen === SCREENS.CURTAIN) {
     race = room.credentials ? roomRace(room) : localRace(local, room);
   }
-  return { screen, room, local, race, invite };
+  return { screen, room, local, race, invite, tutorial, startTutorial };
 }

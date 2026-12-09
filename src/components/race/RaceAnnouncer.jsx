@@ -3,7 +3,7 @@ import { PHASE_NAMES, resolutionLabel } from '../../lib/race.js';
 
 export const RECONNECTING = 'Conexión interrumpida. Reintentando…';
 
-export default function RaceAnnouncer({ race, curtain = false }) {
+export default function RaceAnnouncer({ race, curtain = false, message = null }) {
   const { state, meId } = race;
   const announced = useRef(state.results.length);
   const [arrivals, setArrivals] = useState([]);
@@ -22,7 +22,7 @@ export default function RaceAnnouncer({ race, curtain = false }) {
   return (
     <div aria-live="polite" className="sr-only">
       {!curtain && <p>{PHASE_NAMES[state.phase]}, ronda {state.round}{turn}{danger}</p>}
-      {!curtain && race.tutorialAnnouncement && <p>{race.tutorialAnnouncement.replaceAll('**', '')}</p>}
+      {!curtain && message && <p key={message.id}>{message.text}</p>}
       {arrivals.map((id) => <p key={id}>{state.players[id].name} cruzó la meta.</p>)}
       {race.isReconnecting && <p>{RECONNECTING}</p>}
       {race.error && <p>{race.error}</p>}

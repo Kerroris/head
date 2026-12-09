@@ -32,6 +32,9 @@ function stepText(step, session) {
   return typeof step.say === 'function' ? step.say(session.frame.ctx) : step.say ?? '';
 }
 
+/** A step's allowed anchors: [] keeps the coach overlay open but the race disables every control. */
+export const allowOf = (step) => step.allow ?? null;
+
 export function useTutorialController() {
   const [session, setSession] = useState(() => restoreSession(loadTutorialProgress()));
   const current = useRef(session);
@@ -89,9 +92,10 @@ export function useTutorialController() {
   const dispatch = useCallback((event) => change((previous) => playSession(previous, event)), [change]);
   const dismissError = useCallback(() => setError(''), []);
   const exit = useCallback(() => {
+    persist(current.current);
     setError('');
     setActive(false);
-  }, []);
+  }, [persist]);
 
   const lesson = lessonOf(session);
   const sourceStep = session.recovery ? RETRY : stepOf(session);
@@ -99,7 +103,7 @@ export function useTutorialController() {
     if (sourceStep.id !== 'resumen') return sourceStep;
     return { ...sourceStep, summary: session.frame.ctx.summary };
   }, [sourceStep, session.frame.ctx.summary]);
-  const allow = useMemo(() => step.allow && new Set(step.allow), [step.allow]);
+  const allow = allowOf(step);
   const tutorial = {
     active, lesson, step, stepIndex: session.stepIndex, stepCount: lesson.steps.length,
     lessonIndex: lesson.number, lessonCount: LESSONS.length,

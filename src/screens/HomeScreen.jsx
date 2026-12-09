@@ -7,6 +7,10 @@ import NearbyRooms from '../components/NearbyRooms.jsx';
 import Notice from '../components/Notice.jsx';
 import TrackPicker from '../components/TrackPicker.jsx';
 import TeamCar from '../components/TeamCar.jsx';
+import TutorialEntry from '../components/tutorial/TutorialEntry.jsx';
+import TutorialMenu from '../components/tutorial/TutorialMenu.jsx';
+import { countDone } from '../components/tutorial/coachLayout.js';
+import LESSONS from '../tutorial/lessons.js';
 import { HERO_URL, useArt } from '../lib/art.js';
 import useHomeForm from '../hooks/useHomeForm.js';
 import useLanOrigins from '../hooks/useLanOrigins.js';
@@ -211,8 +215,14 @@ function LanStatus({ origins, direct }) {
 /**
  * Entry screen for selecting where to play, setting up a race, or joining a room.
  */
-export default function HomeScreen({ room, local, invite }) {
+export default function HomeScreen({ room, local, invite, tutorial, onStartTutorial }) {
   const [discoveryMessage, setDiscoveryMessage] = useState('');
+  const [showLessons, setShowLessons] = useState(false);
+  const doneLessons = countDone(LESSONS, tutorial.progress);
+  // A first lesson starts at once; with progress the player picks where to go back in.
+  // A room on its way would take over the practice, so nothing starts while one is pending.
+  const startLesson = (id) => { if (!room.busy) onStartTutorial(id); };
+  const openTutorial = () => (doneLessons === 0 ? startLesson() : setShowLessons((shown) => !shown));
   const hasHero = useArt(HERO_URL);
   const form = useHomeForm(invite);
   const isLan = form.mode === 'lan';
@@ -272,6 +282,8 @@ export default function HomeScreen({ room, local, invite }) {
         </div>
       </section>
       <GridStrip players={gridTeams.map((team, id) => ({ id, team }))} />
+      <TutorialEntry onStart={openTutorial} doneCount={doneLessons} lessonCount={LESSONS.length} />
+      {showLessons && <TutorialMenu lessons={LESSONS} progress={tutorial.progress} onOpenLesson={startLesson} />}
       <form onSubmit={handleSubmit} className="panel rivets space-y-6 p-5 sm:p-6">
         <p role="status" className="sr-only">
           {[room.notice, lanMessage, showNearby && discoveryMessage].filter(Boolean).join(' ')}

@@ -10,6 +10,7 @@ import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import Motor from '../lib/motor.js';
 import { trackOf } from '../lib/race.js';
 import { getMode } from '../lib/turnMode.js';
+import { useTutorialDirector } from '../tutorial/useTutorial.js';
 import ResultsScreen from './ResultsScreen.jsx';
 
 const CELEBRATION_MS = 2500;
@@ -38,7 +39,15 @@ function RaceMessage({ children, onDismiss, error }) {
 export default function RaceScreen({ race, raceStatusSlot }) {
   const { state, meId } = race;
   const reducedMotion = usePrefersReducedMotion();
+  const tutorial = useTutorialDirector();
+  const inTutorial = Boolean(race.tutorialInput);
   const isFinished = state.phase === 'finished';
+  const finishPractice = tutorial?.finishPractice;
+
+  // The practice race ends on the coach's summary, over the board, before any results screen.
+  useEffect(() => {
+    if (tutorial?.active && inTutorial && isFinished) finishPractice();
+  }, [tutorial?.active, inTutorial, isFinished, finishPractice]);
   // A race that is already over when the screen opens goes straight to the results.
   const [showResults, setShowResults] = useState(isFinished);
 
@@ -90,7 +99,7 @@ export default function RaceScreen({ race, raceStatusSlot }) {
     </>
   );
 
-  if (isFinished && showResults) {
+  if (isFinished && showResults && !inTutorial) {
     return (
       <>
         {notices && <div className="mx-auto max-w-2xl space-y-1 px-4 pt-4">{notices}</div>}
@@ -108,7 +117,8 @@ export default function RaceScreen({ race, raceStatusSlot }) {
     <div className="race-screen on-dark">
       {!isFinished && <a href="#mis-controles" className={SKIP_LINK}>Ir a mis controles</a>}
       <section aria-label={'Tablero de ' + track.name} className="race-board min-h-0 min-w-0" style={boardStyle}>
-        <Board state={state} tracks={Motor.tracks} meId={meId} palette={TEAM_COLORS} />
+        <Board state={state} tracks={Motor.tracks} meId={meId} palette={TEAM_COLORS}
+          tutorial={inTutorial} allowed={race.allowed} onTutorialLocate={race.onTutorialLocate} />
         {notices && <div className="race-notice space-y-1">{notices}</div>}
       </section>
       {isFinished ? (
@@ -129,8 +139,12 @@ export default function RaceScreen({ race, raceStatusSlot }) {
           onAction={race.submitAction}
           raceId={race.raceId}
           isHotSeat={race.isHotSeat}
+          allowed={race.allowed}
+          tutorialInput={race.tutorialInput}
+          hidePreview={race.hidePreview}
         >
-          <Standings state={state} meId={meId} isHotSeat={race.isHotSeat} />
+          <Standings state={state} meId={meId} isHotSeat={race.isHotSeat}
+            data-tutorial={inTutorial ? 'standings' : undefined} />
         </Cockpit>
       )}
     </div>

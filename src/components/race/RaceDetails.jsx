@@ -42,6 +42,7 @@ export default function RaceDetails({ state, me, mode, raceId, isHotSeat, allowe
     };
     const onKeyDown = (event) => {
       if (event.key !== 'Escape' || isDialogOpen() || !phoneButton.current?.getClientRects().length) return;
+      event.preventDefault();
       closePhone();
       if (phonePanel.current?.contains(document.activeElement)) phoneButton.current.focus();
     };

@@ -17,3 +17,6 @@ export function permits(allowed, id) {
 }
 
 export const permitsCard = (allowed, index) => permits(allowed, 'hand') || permits(allowed, 'card-' + index);
+
+/** race.allowed from a step's allow list: null leaves every control free, [] disables them all. */
+export const allowedSet = (allow) => allow && new Set(allow);

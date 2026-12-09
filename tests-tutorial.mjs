@@ -6,14 +6,14 @@ import Motor from './src/lib/motor.js';
 import { loadTutorialProgress, saveTutorialProgress } from './src/lib/storage.js';
 import { slipGain } from './src/lib/gameModes.js';
 import LESSONS from './src/tutorial/lessons.js';
-import { permits, permitsCard } from './src/tutorial/controls.js';
+import { allowedSet, permits, permitsCard } from './src/tutorial/controls.js';
 import { createTutorialPersistence, restoreSession } from './src/tutorial/persistence.js';
 import { buildScenario, SCENARIOS, seededRng } from './src/tutorial/scenarios.js';
 import {
   answerSession, backSession, canAdvanceAI, finishPracticeSession, GuideError, nextSession, openSession,
   playSession, practiceHint, restartSession, skipSession, stepOf,
 } from './src/tutorial/session.js';
-import { TutorialProvider, useTutorialDirector } from './src/tutorial/useTutorial.js';
+import { allowOf, TutorialProvider, useTutorialDirector } from './src/tutorial/useTutorial.js';
 
 let passed = 0;
 function test(name, check) {
@@ -393,6 +393,16 @@ test('El guardado al ocultar recupera progreso, paso, selección y partida tras 
   saveTutorialProgress(null);
   assert.equal(loadTutorialProgress(), null);
 }));
+
+test('Un paso con allow vacío deshabilita los controles del juego', () => {
+  const lockedSteps = LESSONS.flatMap((lesson) => lesson.steps).filter((step) => Array.isArray(step.allow) && !step.allow.length);
+  assert(lockedSteps.length > 0);
+  for (const step of lockedSteps) {
+    const allowed = allowedSet(allowOf(step)); // the same path as race.allowed in useTutorialGame
+    for (const id of ['gear', 'confirm', 'board', 'discard']) assert.equal(permits(allowed, id), false, step.id + ' ' + id);
+    assert.equal(permitsCard(allowed, 0), false, step.id);
+  }
+});
 
 test('Sin allowed no hay bloqueo ni efecto de tutorial en los controles compartidos', () => {
   const ordinaryRace = nextSession(openSession('carrera'));
