@@ -1,0 +1,603 @@
+@import "tailwindcss";
+
+/* "Resistencia 1966" palette (contract C2): oil and carbon surfaces, racing red, ember only for heat. */
+@theme {
+  --color-oil: #0d0c0b;
+  --color-carbon: #17161a;
+  --color-gunmetal: #25272c;
+  --color-rivet: #3a3d44;
+  --color-steel: #9aa0a8;
+  --color-ivory: #efe7d6;
+  --color-rosso: #a8141c;
+  --color-rosso-bright: #d42a22;
+  --color-rosso-deep: #6e0c12;
+  --color-ember: #ff7a1a;
+  --color-ember-glow: #ffb347;
+  --color-brass: #c99a3e;
+  --color-brass-light: #e8c27a;
+  --color-signal: #3fae6a;
+  --color-stress: #c9b8ff;
+
+  --color-surface: var(--color-carbon);
+  --color-surface-raised: var(--color-gunmetal);
+  --color-text: var(--color-ivory);
+  --color-text-muted: var(--color-steel);
+  --color-line: var(--color-rivet);
+  --color-accent: var(--color-rosso);
+  --color-heat: var(--color-ember);
+
+  /* Round 1 names, kept until every component uses the tokens above. */
+  --color-paper: #f4ecd6;
+  --color-paper-deep: #e8dcb8;
+  --color-ink: #19150f;
+  --color-ink-soft: #4a4132;
+  --color-racing: #c4271d;
+  --color-racing-deep: #96190f;
+  --color-forest: #1d4a37;
+  --color-forest-deep: #12301f;
+
+  --font-display: "Bahnschrift SemiCondensed", "Bahnschrift", "DIN Condensed", "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-oil);
+    color: var(--color-ivory);
+    font-family: var(--font-sans);
+    scrollbar-color: var(--color-rivet) var(--color-oil);
+  }
+
+  /* Dusk glow over the top of the page and a faint brushed-metal grain, all drawn in CSS. */
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-oil);
+    background-image:
+      radial-gradient(ellipse 90% 420px at 50% -120px, rgb(168 20 28 / 0.16), transparent 70%),
+      repeating-linear-gradient(90deg, rgb(255 255 255 / 0.014) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 4px);
+  }
+
+  ::selection {
+    background-color: var(--color-rosso);
+    color: var(--color-ivory);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus, var(--color-brass-light));
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input::placeholder {
+    color: var(--color-steel);
+    opacity: 1;
+  }
+}
+
+/* Kept for files that still mark dark surfaces; the brass ring is now the default everywhere. */
+@utility on-dark {
+  --focus: var(--color-brass-light);
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility eyebrow {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility panel {
+  border: 1px solid var(--color-rivet);
+  border-radius: 8px;
+  background-color: var(--color-carbon);
+  color: var(--color-ivory);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+@utility panel-raised {
+  border: 1px solid var(--color-rivet);
+  border-radius: 8px;
+  background-color: var(--color-gunmetal);
+  color: var(--color-ivory);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 12px rgb(0 0 0 / 0.3);
+}
+
+/* Four rivet heads in the corners of a panel, as on a riveted aluminium plate. */
+@utility rivets {
+  --rivet: radial-gradient(circle, var(--color-steel) 0 1.6px, var(--color-rivet) 2px 2.6px, transparent 3px);
+  background-image: var(--rivet), var(--rivet), var(--rivet), var(--rivet);
+  background-size: 14px 14px;
+  background-repeat: no-repeat;
+  background-position: 4px 4px, calc(100% - 4px) 4px, 4px calc(100% - 4px), calc(100% - 4px) calc(100% - 4px);
+}
+
+/* Default button: gunmetal plate with ivory text; brass edge on hover. */
+@utility btn {
+  display: inline-flex;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-rivet);
+  border-radius: 6px;
+  background-color: var(--color-gunmetal);
+  color: var(--color-ivory);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-brass);
+    background-color: #2d3036;
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--color-carbon);
+  }
+
+  &:disabled {
+    border-color: var(--color-rivet);
+    background-color: var(--color-carbon);
+    color: var(--color-steel);
+  }
+}
+
+@utility btn-primary {
+  border-color: var(--color-rosso-bright);
+  background-color: var(--color-rosso);
+  color: var(--color-ivory);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 2px 0 var(--color-rosso-deep);
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-brass-light);
+    box-shadow: inset 0 0 0 1px var(--color-rosso-bright), 0 2px 0 var(--color-rosso-deep);
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--color-rosso-deep);
+    box-shadow: none;
+  }
+
+  &:disabled {
+    border-color: var(--color-rivet);
+    background-color: var(--color-gunmetal);
+    box-shadow: none;
+  }
+}
+
+@utility btn-ghost {
+  border-color: var(--color-rivet);
+  background-color: transparent;
+
+  &:hover:not(:disabled) {
+    background-color: rgb(255 255 255 / 0.05);
+  }
+}
+
+@utility field {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 1px solid var(--color-rivet);
+  border-radius: 6px;
+  background-color: var(--color-oil);
+  padding: 0.5rem 0.75rem;
+  color: var(--color-ivory);
+  transition: border-color 120ms;
+
+  &:hover {
+    border-color: var(--color-steel);
+  }
+
+  &:focus-visible {
+    border-color: var(--color-brass);
+  }
+}
+
+/* Tyre tread marks scroll while a car moves (the class is set by useCarMotion). */
+@keyframes mr-tread {
+  to { stroke-dashoffset: -3.1; }
+}
+
+.mr-tread {
+  stroke-dashoffset: 0;
+}
+
+.is-moving .mr-tread {
+  animation: mr-tread 0.16s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.sound-popover {
+  position: fixed;
+  z-index: 40;
+  width: min(17rem, calc(100vw - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.race-screen {
+  display: grid;
+  grid-template:
+    "side" auto
+    "board" minmax(0, 1fr)
+    "dock" auto / minmax(0, 1fr);
+  height: 100%;
+  padding-inline: 6px;
+  gap: 0;
+}
+
+.race-screen > :is(.race-side, .race-board, .race-dock) {
+  margin-top: 6px;
+}
+
+.race-notice {
+  position: absolute;
+  z-index: 11;
+  inset: auto 4px 4px;
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.race-side { grid-area: side; }
+.race-board { position: relative; grid-area: board; }
+
+.race-car-dropdown {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  z-index: 5;
+  max-height: min(320px, 55dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Phone panel: compact tiles so all of them fit over the board without an inner scroll. */
+.race-car-dropdown dl { gap: 4px; }
+.race-car-dropdown dt { font-size: 0.6875rem; }
+.race-car-dropdown dd { font-size: 0.9375rem; }
+
+.race-board > div:first-child {
+  height: 100%;
+  min-height: 0;
+  max-height: none !important;
+}
+
+.board-camera { display: flex; flex-direction: column; }
+.board-camera-trigger { display: none; }
+.board-camera-stack { display: flex; flex-direction: column; }
+.board-camera-locate:not([aria-disabled="true"]) { border-color: var(--color-brass); color: var(--color-brass-light); }
+.board-camera-locate[aria-disabled="true"] { cursor: not-allowed; color: var(--color-steel); opacity: 0.6; }
+.app-header-race-status:empty { display: none; }
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .board-camera { display: flex; flex-direction: row-reverse; gap: 2px; }
+  .board-camera-trigger { display: grid; }
+  .board-camera[data-open="false"] .board-camera-stack { display: none; }
+  .board-track-title { border-width: 1px; padding: 1px 4px; }
+  .board-track-title p:first-child { font-size: 10px; letter-spacing: 0.04em; }
+  .board-track-title p + p { display: none; }
+}
+
+.race-dock {
+  grid-area: dock;
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
+}
+
+.race-hand { --card-w: 76px; }
+
+.gear-plate {
+  position: relative;
+  height: 100px;
+  isolation: isolate;
+  border-radius: 6px;
+  background-color: var(--color-gunmetal);
+  box-shadow: inset 0 1px 0 var(--color-steel), inset 0 -1px 0 var(--color-rivet);
+}
+
+.gear-plate::before {
+  content: "";
+  position: absolute;
+  inset: 4px 16px;
+  z-index: -1;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2px, rgb(255 255 255 / 0.04) 2px 3px),
+    linear-gradient(115deg, var(--color-rivet), var(--color-steel), var(--color-rivet));
+}
+
+.gear-slot {
+  fill: none;
+  stroke: var(--color-oil);
+  stroke-width: 9px;
+  stroke-linecap: round;
+}
+
+.gear-knob, .gear-position {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.gear-knob {
+  pointer-events: none;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--color-rosso-bright);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, var(--color-brass-light), var(--color-brass) 64%, var(--color-oil));
+  box-shadow: 0 2px 4px var(--color-oil);
+}
+
+.gear-position {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 5px;
+}
+
+.gear-position:focus-visible {
+  outline: 2px solid var(--color-brass-light);
+  outline-offset: 0;
+}
+
+.gear-number {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-oil);
+  color: var(--color-ivory);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.gear-position[aria-checked="true"] .gear-number {
+  background: transparent;
+  color: var(--color-oil);
+  text-shadow: 0 0 3px var(--color-brass-light);
+}
+
+.gear-position:disabled .gear-number,
+.gear-position:disabled .gear-cost { color: var(--color-steel); }
+
+.gear-cost {
+  position: absolute;
+  left: calc(50% + 17px);
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--color-oil);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+}
+
+@media (max-width: 767px) {
+  .race-screen {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .race-side { flex: none; }
+
+  .race-board {
+    order: 1;
+    flex: 0 1 var(--track-height);
+    min-height: 160px;
+    margin-bottom: 6px;
+  }
+
+  .race-screen > .race-dock {
+    order: 2;
+    flex: none;
+    margin-top: auto;
+  }
+
+  .race-dock[data-mode="plan"] {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .race-dock[data-mode="plan"] .race-hand {
+    --card-w: clamp(84px, calc(28dvh - 112px), 100px);
+  }
+
+  /* Outside planning the dock is short (no hand, no lever): the board takes the freed height. */
+  .race-screen:has(.race-dock:not([data-mode="plan"])) .race-board {
+    flex: 1 1 auto;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 390px) and (max-height: 760px) {
+  .race-board { min-height: 120px; }
+  .race-dock[data-mode="plan"] .race-hand { --card-w: 80px; }
+}
+
+@media (min-width: 1024px) {
+  .gear-plate { height: 126px; }
+
+  .gear-cost {
+    top: calc(50% + 15px);
+    left: 50%;
+    translate: -50%;
+  }
+
+  .race-screen {
+    grid-template:
+      "board side" minmax(0, 1fr)
+      "dock dock" auto / minmax(0, 1fr) clamp(19rem, 23vw, 24rem);
+    column-gap: 10px;
+    padding: 4px 10px 10px;
+  }
+
+  .race-side:has(.race-car-details [aria-expanded="true"]) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .race-side:has(.race-car-details [aria-expanded="true"]) > section {
+    flex-shrink: 0;
+  }
+
+  .race-dock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 32%);
+    align-items: center;
+    padding-bottom: 0;
+  }
+
+  .race-hand { --card-w: clamp(72px, 8.15dvh, 88px); }
+  .race-dock:has(.race-actions:empty) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Phone landscape: keep in sync with LANDSCAPE_QUERY in src/components/Cockpit.jsx. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .race-app-header {
+    position: relative;
+    z-index: 20;
+    height: 44px;
+  }
+
+  .race-app-header .app-header-pinstripe { height: 2px; }
+  .race-app-header .app-header-row {
+    height: 41px;
+    max-width: none;
+    justify-content: flex-end;
+    padding: 0 max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
+  }
+  .race-app-header .app-header-brand {
+    margin-right: auto;
+  }
+  .race-app-header:has(.app-header-race-status > *) .app-header-brand { display: none; }
+  .app-header-race-status { flex: 1; min-width: 0; }
+  .race-app-header nav { gap: 2px; }
+  .race-app-header nav > .btn {
+    width: 40px;
+    min-width: 40px;
+    min-height: 38px;
+    padding: 0;
+  }
+  .race-app-header nav > .btn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .race-screen {
+    position: relative;
+    display: grid;
+    grid-template: "board dock" minmax(0, 1fr) / minmax(0, 1fr) min(55vw, clamp(340px, 42vw, 380px));
+    gap: 6px;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+
+  .race-screen > :is(.race-side, .race-board, .race-dock) { margin: 0; }
+  .race-board { min-height: 0; }
+  .race-board > div:first-child { border-radius: 0 6px 6px 0; }
+  .race-screen > div.race-side { grid-area: dock; }
+
+  .app-header-race-status > .race-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+  }
+  .app-header-race-status > .race-side > :not(.race-phase, .race-details-tabs, dialog) { display: none; }
+  .race-phase {
+    border: 0;
+    padding: 0 4px;
+  }
+  .race-phase-full { display: none; }
+  .race-phase-compact { display: flex; }
+  .race-phase-heat::before { content: "· "; }
+  .race-details-tabs {
+    display: flex;
+    gap: 2px;
+  }
+  .race-details-tabs .race-tab {
+    display: inline-flex;
+    min-height: 38px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .race-details-tabs .race-car-dropdown { inset: calc(100% + 4px) 0 auto auto; width: min(300px, 75vw); }
+  .race-details-tabs .race-car-dropdown:not([hidden]) { display: block; }
+
+  .race-dock, .race-dock[data-mode="plan"] {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .race-dock[data-mode="plan"] { justify-content: space-between; }
+  .race-dock > * { flex-shrink: 0; }
+  .race-dock-shifter { display: block; }
+  .race-dock-shifter .gear-plate { height: 80px; }
+  .race-dock-shifter .gear-position { height: 40px; }
+  .race-dock-shifter .gear-cost {
+    top: auto;
+    left: calc(50% + 17px);
+    translate: none;
+  }
+  .race-dock .race-hand { --card-w: 64px; }
+  .race-dock .race-hand[data-show="false"] { display: none; }
+  .race-dock .race-hand ul {
+    padding-top: 17px;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .race-actions { padding: 4px 8px; }
+  .race-actions .btn { min-height: 40px; padding-block: 4px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 650px) {
+  .race-phase-compact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+  }
+  .race-phase-name { grid-column: 1 / -1; }
+  .race-phase-heat::before { content: none; }
+}

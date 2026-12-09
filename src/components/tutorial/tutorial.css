@@ -1,0 +1,143 @@
+/* Tutorial coach: spotlight, scrim and the step bubble. Theme tokens from src/index.css only.
+   Every layer lets pointer events through except the bubble; blocking is done by useCoachBlocker.
+   prefers-reduced-motion: the global rule in src/index.css stops these animations and transitions;
+   a blocked tap is still explained by the hint text. */
+
+.coach {
+  --coach-dim: color-mix(in srgb, var(--color-oil) 45%, transparent);
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+
+/* Lessons that lock the game dim harder, so the lit control is the obvious place to look. */
+.coach[data-blocking="true"] {
+  --coach-dim: color-mix(in srgb, var(--color-oil) 68%, transparent);
+}
+
+/* The cut-out: a rounded hole whose huge shadow dims everything else, with a brass ring. */
+.coach-spotlight {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px var(--color-brass-light),
+    0 0 16px 4px color-mix(in srgb, var(--color-brass) 45%, transparent),
+    0 0 0 200vmax var(--coach-dim);
+  transition: top 160ms ease-out, left 160ms ease-out, width 160ms ease-out, height 160ms ease-out;
+}
+
+.coach-scrim {
+  position: fixed;
+  inset: 0;
+  background-color: var(--coach-dim);
+}
+
+/* Covers the speed/heat preview until the player predicts (step.hidePreview). */
+.coach-mask {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  padding: 0 0.5rem;
+  border: 1px dashed var(--color-brass);
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--color-carbon) 78%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--color-brass-light);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow: hidden;
+}
+
+.coach-bubble {
+  position: fixed;
+  z-index: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 3px solid var(--color-rosso-bright);
+  pointer-events: auto;
+  animation: coach-in 180ms ease-out;
+}
+
+/* The padding lives on the single content child, so useNaturalHeight measures the full height. */
+.coach-content {
+  padding: 0.875rem 1rem 1rem;
+}
+
+/* Collapsed bar (COMPACT_HEIGHT in coachLayout.js): one row, no inner scroll. */
+.coach-compact {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+}
+
+.coach-bubble:focus-visible {
+  outline-offset: -3px;
+}
+
+.coach-progress {
+  height: 4px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: var(--color-rivet);
+}
+
+.coach-progress > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-brass), var(--color-brass-light));
+  transition: width 220ms ease-out;
+}
+
+.coach-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.coach-options .btn[aria-pressed="true"] {
+  border-color: var(--color-brass-light);
+  color: var(--color-brass-light);
+}
+
+.coach-hint {
+  padding: 0.375rem 0.625rem;
+  border-left: 4px solid var(--color-rosso-bright);
+  border-radius: 4px;
+  background-color: var(--color-gunmetal);
+  color: var(--color-ivory);
+}
+
+.coach-recap {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-rivet);
+  border-left: 4px solid var(--color-brass);
+  border-radius: 6px;
+  background-color: var(--color-gunmetal);
+}
+
+/* Two identical shakes, alternated by data-nudge, so every blocked tap replays the animation. */
+.coach-bubble[data-nudge="0"] { animation: coach-shake-a 320ms ease-in-out; }
+.coach-bubble[data-nudge="1"] { animation: coach-shake-b 320ms ease-in-out; }
+
+@keyframes coach-in {
+  from { opacity: 0; translate: 0 8px; }
+}
+
+@keyframes coach-shake-a {
+  25% { translate: -6px 0; }
+  50% { translate: 5px 0; }
+  75% { translate: -3px 0; }
+}
+
+@keyframes coach-shake-b {
+  25% { translate: -6px 0; }
+  50% { translate: 5px 0; }
+  75% { translate: -3px 0; }
+}
